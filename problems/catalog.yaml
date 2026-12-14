@@ -1,0 +1,208 @@
+# The NeetCode 150, grouped into the 18 roadmap units.
+# Units are listed in path order (a unit never comes before one it builds on).
+# Problems within a unit go easy to hard. Each links to https://leetcode.com/problems/<slug>/.
+units:
+  - slug: arrays-hashing
+    title: "Arrays & Hashing"
+    problems:
+      - {slug: contains-duplicate, title: "Contains Duplicate", difficulty: easy}
+      - {slug: valid-anagram, title: "Valid Anagram", difficulty: easy}
+      - {slug: two-sum, title: "Two Sum", difficulty: easy}
+      - {slug: group-anagrams, title: "Group Anagrams", difficulty: medium}
+      - {slug: top-k-frequent-elements, title: "Top K Frequent Elements", difficulty: medium}
+      - {slug: encode-and-decode-strings, title: "Encode and Decode Strings", difficulty: medium}
+      - {slug: product-of-array-except-self, title: "Product of Array Except Self", difficulty: medium}
+      - {slug: valid-sudoku, title: "Valid Sudoku", difficulty: medium}
+      - {slug: longest-consecutive-sequence, title: "Longest Consecutive Sequence", difficulty: medium}
+  - slug: two-pointers
+    title: "Two Pointers"
+    problems:
+      - {slug: valid-palindrome, title: "Valid Palindrome", difficulty: easy}
+      - {slug: two-sum-ii-input-array-is-sorted, title: "Two Sum II - Input Array Is Sorted", difficulty: medium}
+      - {slug: 3sum, title: "3Sum", difficulty: medium}
+      - {slug: container-with-most-water, title: "Container With Most Water", difficulty: medium}
+      - {slug: trapping-rain-water, title: "Trapping Rain Water", difficulty: hard}
+  - slug: stack
+    title: "Stack"
+    problems:
+      - {slug: valid-parentheses, title: "Valid Parentheses", difficulty: easy}
+      - {slug: min-stack, title: "Min Stack", difficulty: medium}
+      - {slug: evaluate-reverse-polish-notation, title: "Evaluate Reverse Polish Notation", difficulty: medium}
+      - {slug: generate-parentheses, title: "Generate Parentheses", difficulty: medium}
+      - {slug: daily-temperatures, title: "Daily Temperatures", difficulty: medium}
+      - {slug: car-fleet, title: "Car Fleet", difficulty: medium}
+      - {slug: largest-rectangle-in-histogram, title: "Largest Rectangle in Histogram", difficulty: hard}
+  - slug: binary-search
+    title: "Binary Search"
+    problems:
+      - {slug: binary-search, title: "Binary Search", difficulty: easy}
+      - {slug: search-a-2d-matrix, title: "Search a 2D Matrix", difficulty: medium}
+      - {slug: koko-eating-bananas, title: "Koko Eating Bananas", difficulty: medium}
+      - {slug: find-minimum-in-rotated-sorted-array, title: "Find Minimum in Rotated Sorted Array", difficulty: medium}
+      - {slug: search-in-rotated-sorted-array, title: "Search in Rotated Sorted Array", difficulty: medium}
+      - {slug: time-based-key-value-store, title: "Time Based Key-Value Store", difficulty: medium}
+      - {slug: median-of-two-sorted-arrays, title: "Median of Two Sorted Arrays", difficulty: hard}
+  - slug: sliding-window
+    title: "Sliding Window"
+    problems:
+      - {slug: best-time-to-buy-and-sell-stock, title: "Best Time to Buy and Sell Stock", difficulty: easy}
+      - {slug: longest-substring-without-repeating-characters, title: "Longest Substring Without Repeating Characters", difficulty: medium}
+      - {slug: longest-repeating-character-replacement, title: "Longest Repeating Character Replacement", difficulty: medium}
+      - {slug: permutation-in-string, title: "Permutation in String", difficulty: medium}
+      - {slug: minimum-window-substring, title: "Minimum Window Substring", difficulty: hard}
+      - {slug: sliding-window-maximum, title: "Sliding Window Maximum", difficulty: hard}
+  - slug: linked-list
+    title: "Linked List"
+    problems:
+      - {slug: reverse-linked-list, title: "Reverse Linked List", difficulty: easy}
+      - {slug: merge-two-sorted-lists, title: "Merge Two Sorted Lists", difficulty: easy}
+      - {slug: linked-list-cycle, title: "Linked List Cycle", difficulty: easy}
+      - {slug: reorder-list, title: "Reorder List", difficulty: medium}
+      - {slug: remove-nth-node-from-end-of-list, title: "Remove Nth Node From End of List", difficulty: medium}
+      - {slug: copy-list-with-random-pointer, title: "Copy List with Random Pointer", difficulty: medium}
+      - {slug: add-two-numbers, title: "Add Two Numbers", difficulty: medium}
+      - {slug: find-the-duplicate-number, title: "Find the Duplicate Number", difficulty: medium}
+      - {slug: lru-cache, title: "LRU Cache", difficulty: medium}
+      - {slug: merge-k-sorted-lists, title: "Merge k Sorted Lists", difficulty: hard}
+      - {slug: reverse-nodes-in-k-group, title: "Reverse Nodes in k-Group", difficulty: hard}
+  - slug: trees
+    title: "Trees"
+    problems:
+      - {slug: invert-binary-tree, title: "Invert Binary Tree", difficulty: easy}
+      - {slug: maximum-depth-of-binary-tree, title: "Maximum Depth of Binary Tree", difficulty: easy}
+      - {slug: diameter-of-binary-tree, title: "Diameter of Binary Tree", difficulty: easy}
+      - {slug: balanced-binary-tree, title: "Balanced Binary Tree", difficulty: easy}
+      - {slug: same-tree, title: "Same Tree", difficulty: easy}
+      - {slug: subtree-of-another-tree, title: "Subtree of Another Tree", difficulty: easy}
+      - {slug: lowest-common-ancestor-of-a-binary-search-tree, title: "Lowest Common Ancestor of a BST", difficulty: medium}
+      - {slug: binary-tree-level-order-traversal, title: "Binary Tree Level Order Traversal", difficulty: medium}
+      - {slug: binary-tree-right-side-view, title: "Binary Tree Right Side View", difficulty: medium}
+      - {slug: count-good-nodes-in-binary-tree, title: "Count Good Nodes in Binary Tree", difficulty: medium}
+      - {slug: validate-binary-search-tree, title: "Validate Binary Search Tree", difficulty: medium}
+      - {slug: kth-smallest-element-in-a-bst, title: "Kth Smallest Element in a BST", difficulty: medium}
+      - {slug: construct-binary-tree-from-preorder-and-inorder-traversal, title: "Construct Binary Tree from Preorder and Inorder Traversal", difficulty: medium}
+      - {slug: binary-tree-maximum-path-sum, title: "Binary Tree Maximum Path Sum", difficulty: hard}
+      - {slug: serialize-and-deserialize-binary-tree, title: "Serialize and Deserialize Binary Tree", difficulty: hard}
+  - slug: tries
+    title: "Tries"
+    problems:
+      - {slug: implement-trie-prefix-tree, title: "Implement Trie (Prefix Tree)", difficulty: medium}
+      - {slug: design-add-and-search-words-data-structure, title: "Design Add and Search Words Data Structure", difficulty: medium}
+      - {slug: word-search-ii, title: "Word Search II", difficulty: hard}
+  - slug: heap
+    title: "Heap / Priority Queue"
+    problems:
+      - {slug: kth-largest-element-in-a-stream, title: "Kth Largest Element in a Stream", difficulty: easy}
+      - {slug: last-stone-weight, title: "Last Stone Weight", difficulty: easy}
+      - {slug: k-closest-points-to-origin, title: "K Closest Points to Origin", difficulty: medium}
+      - {slug: kth-largest-element-in-an-array, title: "Kth Largest Element in an Array", difficulty: medium}
+      - {slug: task-scheduler, title: "Task Scheduler", difficulty: medium}
+      - {slug: design-twitter, title: "Design Twitter", difficulty: medium}
+      - {slug: find-median-from-data-stream, title: "Find Median from Data Stream", difficulty: hard}
+  - slug: backtracking
+    title: "Backtracking"
+    problems:
+      - {slug: subsets, title: "Subsets", difficulty: medium}
+      - {slug: combination-sum, title: "Combination Sum", difficulty: medium}
+      - {slug: combination-sum-ii, title: "Combination Sum II", difficulty: medium}
+      - {slug: permutations, title: "Permutations", difficulty: medium}
+      - {slug: subsets-ii, title: "Subsets II", difficulty: medium}
+      - {slug: word-search, title: "Word Search", difficulty: medium}
+      - {slug: palindrome-partitioning, title: "Palindrome Partitioning", difficulty: medium}
+      - {slug: letter-combinations-of-a-phone-number, title: "Letter Combinations of a Phone Number", difficulty: medium}
+      - {slug: n-queens, title: "N-Queens", difficulty: hard}
+  - slug: graphs
+    title: "Graphs"
+    problems:
+      - {slug: number-of-islands, title: "Number of Islands", difficulty: medium}
+      - {slug: max-area-of-island, title: "Max Area of Island", difficulty: medium}
+      - {slug: clone-graph, title: "Clone Graph", difficulty: medium}
+      - {slug: walls-and-gates, title: "Walls and Gates", difficulty: medium}
+      - {slug: rotting-oranges, title: "Rotting Oranges", difficulty: medium}
+      - {slug: pacific-atlantic-water-flow, title: "Pacific Atlantic Water Flow", difficulty: medium}
+      - {slug: surrounded-regions, title: "Surrounded Regions", difficulty: medium}
+      - {slug: course-schedule, title: "Course Schedule", difficulty: medium}
+      - {slug: course-schedule-ii, title: "Course Schedule II", difficulty: medium}
+      - {slug: graph-valid-tree, title: "Graph Valid Tree", difficulty: medium}
+      - {slug: number-of-connected-components-in-an-undirected-graph, title: "Number of Connected Components in an Undirected Graph", difficulty: medium}
+      - {slug: redundant-connection, title: "Redundant Connection", difficulty: medium}
+      - {slug: word-ladder, title: "Word Ladder", difficulty: hard}
+  - slug: dp-1d
+    title: "1-D Dynamic Programming"
+    problems:
+      - {slug: climbing-stairs, title: "Climbing Stairs", difficulty: easy}
+      - {slug: min-cost-climbing-stairs, title: "Min Cost Climbing Stairs", difficulty: easy}
+      - {slug: house-robber, title: "House Robber", difficulty: medium}
+      - {slug: house-robber-ii, title: "House Robber II", difficulty: medium}
+      - {slug: longest-palindromic-substring, title: "Longest Palindromic Substring", difficulty: medium}
+      - {slug: palindromic-substrings, title: "Palindromic Substrings", difficulty: medium}
+      - {slug: decode-ways, title: "Decode Ways", difficulty: medium}
+      - {slug: coin-change, title: "Coin Change", difficulty: medium}
+      - {slug: maximum-product-subarray, title: "Maximum Product Subarray", difficulty: medium}
+      - {slug: word-break, title: "Word Break", difficulty: medium}
+      - {slug: longest-increasing-subsequence, title: "Longest Increasing Subsequence", difficulty: medium}
+      - {slug: partition-equal-subset-sum, title: "Partition Equal Subset Sum", difficulty: medium}
+  - slug: intervals
+    title: "Intervals"
+    problems:
+      - {slug: meeting-rooms, title: "Meeting Rooms", difficulty: easy}
+      - {slug: insert-interval, title: "Insert Interval", difficulty: medium}
+      - {slug: merge-intervals, title: "Merge Intervals", difficulty: medium}
+      - {slug: non-overlapping-intervals, title: "Non-overlapping Intervals", difficulty: medium}
+      - {slug: meeting-rooms-ii, title: "Meeting Rooms II", difficulty: medium}
+      - {slug: minimum-interval-to-include-each-query, title: "Minimum Interval to Include Each Query", difficulty: hard}
+  - slug: greedy
+    title: "Greedy"
+    problems:
+      - {slug: maximum-subarray, title: "Maximum Subarray", difficulty: medium}
+      - {slug: jump-game, title: "Jump Game", difficulty: medium}
+      - {slug: jump-game-ii, title: "Jump Game II", difficulty: medium}
+      - {slug: gas-station, title: "Gas Station", difficulty: medium}
+      - {slug: hand-of-straights, title: "Hand of Straights", difficulty: medium}
+      - {slug: merge-triplets-to-form-target-triplet, title: "Merge Triplets to Form Target Triplet", difficulty: medium}
+      - {slug: partition-labels, title: "Partition Labels", difficulty: medium}
+      - {slug: valid-parenthesis-string, title: "Valid Parenthesis String", difficulty: medium}
+  - slug: advanced-graphs
+    title: "Advanced Graphs"
+    problems:
+      - {slug: network-delay-time, title: "Network Delay Time", difficulty: medium}
+      - {slug: min-cost-to-connect-all-points, title: "Min Cost to Connect All Points", difficulty: medium}
+      - {slug: cheapest-flights-within-k-stops, title: "Cheapest Flights Within K Stops", difficulty: medium}
+      - {slug: reconstruct-itinerary, title: "Reconstruct Itinerary", difficulty: hard}
+      - {slug: swim-in-rising-water, title: "Swim in Rising Water", difficulty: hard}
+      - {slug: alien-dictionary, title: "Alien Dictionary", difficulty: hard}
+  - slug: dp-2d
+    title: "2-D Dynamic Programming"
+    problems:
+      - {slug: unique-paths, title: "Unique Paths", difficulty: medium}
+      - {slug: longest-common-subsequence, title: "Longest Common Subsequence", difficulty: medium}
+      - {slug: best-time-to-buy-and-sell-stock-with-cooldown, title: "Best Time to Buy and Sell Stock with Cooldown", difficulty: medium}
+      - {slug: coin-change-ii, title: "Coin Change II", difficulty: medium}
+      - {slug: target-sum, title: "Target Sum", difficulty: medium}
+      - {slug: interleaving-string, title: "Interleaving String", difficulty: medium}
+      - {slug: edit-distance, title: "Edit Distance", difficulty: medium}
+      - {slug: longest-increasing-path-in-a-matrix, title: "Longest Increasing Path in a Matrix", difficulty: hard}
+      - {slug: distinct-subsequences, title: "Distinct Subsequences", difficulty: hard}
+      - {slug: burst-balloons, title: "Burst Balloons", difficulty: hard}
+      - {slug: regular-expression-matching, title: "Regular Expression Matching", difficulty: hard}
+  - slug: bit-manipulation
+    title: "Bit Manipulation"
+    problems:
+      - {slug: single-number, title: "Single Number", difficulty: easy}
+      - {slug: number-of-1-bits, title: "Number of 1 Bits", difficulty: easy}
+      - {slug: counting-bits, title: "Counting Bits", difficulty: easy}
+      - {slug: reverse-bits, title: "Reverse Bits", difficulty: easy}
+      - {slug: missing-number, title: "Missing Number", difficulty: easy}
+      - {slug: sum-of-two-integers, title: "Sum of Two Integers", difficulty: medium}
+      - {slug: reverse-integer, title: "Reverse Integer", difficulty: medium}
+  - slug: math-geometry
+    title: "Math & Geometry"
+    problems:
+      - {slug: happy-number, title: "Happy Number", difficulty: easy}
+      - {slug: plus-one, title: "Plus One", difficulty: easy}
+      - {slug: rotate-image, title: "Rotate Image", difficulty: medium}
+      - {slug: spiral-matrix, title: "Spiral Matrix", difficulty: medium}
+      - {slug: set-matrix-zeroes, title: "Set Matrix Zeroes", difficulty: medium}
+      - {slug: powx-n, title: "Pow(x, n)", difficulty: medium}
+      - {slug: multiply-strings, title: "Multiply Strings", difficulty: medium}
+      - {slug: detect-squares, title: "Detect Squares", difficulty: medium}
