@@ -1,0 +1,71 @@
+slug: group-anagrams
+kind: function
+method: groupAnagrams
+compare: unordered_nested
+statement: |
+  Given a list of strings `strs`, put words that are anagrams of each other (the
+  same letters with the same counts) into the same group. Return the groups.
+
+  Groups can be in any order, and words inside a group can be in any order.
+constraints: [1 <= strs.length <= 10^4, '0 <= strs[i].length <= 100', 'strs[i] contains only lowercase English letters']
+starter: |
+  class Solution:
+      def groupAnagrams(self, strs: List[str]) -> List[List[str]]:
+          pass
+solution: |
+  class Solution:
+      def groupAnagrams(self, strs: List[str]) -> List[List[str]]:
+          groups = {}
+          for word in strs:
+              counts = [0] * 26
+              for ch in word:
+                  counts[ord(ch) - ord("a")] += 1
+              groups.setdefault(tuple(counts), []).append(word)
+          return list(groups.values())
+tests:
+- args:
+  - [pots, stop, tops, cat, act, dog]
+  expected:
+  - [pots, stop, tops]
+  - [cat, act]
+  - [dog]
+  example: true
+- args:
+  - ['']
+  expected:
+  - ['']
+  example: true
+- args:
+  - [a]
+  expected:
+  - [a]
+  example: false
+- args:
+  - ['', '']
+  expected:
+  - ['', '']
+  example: false
+- args:
+  - [abc, bca, cab, xyz]
+  expected:
+  - [abc, bca, cab]
+  - [xyz]
+  example: false
+- args:
+  - [ab, ba, abc]
+  expected:
+  - [ab, ba]
+  - [abc]
+  example: false
+- args:
+  - [aab, aba, baa, abb]
+  expected:
+  - [aab, aba, baa]
+  - [abb]
+  example: false
+- args:
+  - [x, y, x]
+  expected:
+  - [x, x]
+  - [y]
+  example: false

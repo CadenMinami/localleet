@@ -1,0 +1,72 @@
+slug: top-k-frequent-elements
+kind: function
+method: topKFrequent
+compare: unordered
+statement: |
+  Given a list of integers `nums` and an integer `k`, return the `k` values that
+  appear most often. The answer is always unique (no ties decide who gets in), and
+  you may return the values in any order.
+
+  Can you do better than sorting everything, which takes O(n log n)?
+constraints: [1 <= nums.length <= 10^5, 1 <= k <= number of distinct values, The answer is unique]
+starter: |
+  class Solution:
+      def topKFrequent(self, nums: List[int], k: int) -> List[int]:
+          pass
+solution: |
+  class Solution:
+      def topKFrequent(self, nums: List[int], k: int) -> List[int]:
+          counts = {}
+          for n in nums:
+              counts[n] = counts.get(n, 0) + 1
+          # Bucket i holds the values that appear exactly i times.
+          buckets = [[] for _ in range(len(nums) + 1)]
+          for value, count in counts.items():
+              buckets[count].append(value)
+          result = []
+          for count in range(len(buckets) - 1, 0, -1):
+              for value in buckets[count]:
+                  result.append(value)
+                  if len(result) == k:
+                      return result
+tests:
+- args:
+  - [7, 7, 7, 3, 3, 9]
+  - 2
+  expected: [7, 3]
+  example: true
+- args:
+  - [1]
+  - 1
+  expected: [1]
+  example: true
+- args:
+  - [4, 4, 4, 6, 6, 7]
+  - 1
+  expected: [4]
+  example: false
+- args:
+  - [-1, -1, 2]
+  - 1
+  expected: [-1]
+  example: false
+- args:
+  - [1, 2, 2, 3, 3, 3]
+  - 3
+  expected: [3, 2, 1]
+  example: false
+- args:
+  - [5, 5, 1, 1, 1, 2, 2, 2, 2]
+  - 2
+  expected: [2, 1]
+  example: false
+- args:
+  - [0, 0, 0, 9, 9, 8]
+  - 2
+  expected: [0, 9]
+  example: false
+- args:
+  - [3, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 7, 7, 8]
+  - 3
+  expected: [3, 2, 1]
+  example: false

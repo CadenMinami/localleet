@@ -1,0 +1,74 @@
+slug: encode-and-decode-strings
+kind: function
+method: encode
+roundtrip: decode
+statement: |
+  Write two methods. `encode` turns a list of strings into one single string.
+  `decode` takes that single string and gives back the original list exactly.
+
+  The strings can contain any characters, including whatever separator you might
+  be tempted to use, and can be empty. The judge calls `decode` on a fresh object,
+  so it must work only from the string `encode` returned.
+constraints: [0 <= strs.length <= 200, '0 <= strs[i].length <= 200', 'strs[i] can contain any ASCII character']
+starter: |
+  class Solution:
+      def encode(self, strs: List[str]) -> str:
+          pass
+
+      def decode(self, s: str) -> List[str]:
+          pass
+solution: |
+  class Solution:
+      def encode(self, strs: List[str]) -> str:
+          # Each word becomes "<length>#<word>", so any character inside it is safe.
+          return "".join(f"{len(w)}#{w}" for w in strs)
+
+      def decode(self, s: str) -> List[str]:
+          words, i = [], 0
+          while i < len(s):
+              j = s.index("#", i)
+              length = int(s[i:j])
+              words.append(s[j + 1 : j + 1 + length])
+              i = j + 1 + length
+          return words
+tests:
+- args:
+  - [hello, world]
+  expected: [hello, world]
+  example: true
+- args:
+  - [a#b, '', '3']
+  expected: [a#b, '', '3']
+  example: true
+- args:
+  - []
+  expected: []
+  example: false
+- args:
+  - ['']
+  expected: ['']
+  example: false
+- args:
+  - ['', '']
+  expected: ['', '']
+  example: false
+- args:
+  - [4#ab, '#', '12']
+  expected: [4#ab, '#', '12']
+  example: false
+- args:
+  - ['a,b', ',', ;;]
+  expected: ['a,b', ',', ;;]
+  example: false
+- args:
+  - [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+  expected: [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+  example: false
+- args:
+  - [with space, 'new
+
+      line', "tab\there"]
+  expected: [with space, 'new
+
+      line', "tab\there"]
+  example: false
