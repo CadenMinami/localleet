@@ -14,7 +14,10 @@ import { createBrowserRunner } from './runner/client';
 import { LocalStore } from './store/db';
 import { SyncClient } from './store/syncClient';
 import { App } from './ui/App';
-import { PathScreen } from './ui/PathScreen';
+import { Home } from './ui/Home';
+import { ImportChecklist } from './ui/ImportChecklist';
+import { ReviewSheet } from './ui/ReviewSheet';
+import { SettingsScreen } from './ui/SettingsScreen';
 import { ProblemsScreen } from './ui/ProblemsScreen';
 
 async function start(): Promise<void> {
@@ -34,10 +37,11 @@ async function start(): Promise<void> {
   render(
     <Services.Provider value={{ bundle, store, sync, runner, today: () => localToday() }}>
       <App screens={{
-        path: () => <PathScreen />,
+        path: () => <Home />,
         problems: () => <ProblemsScreen />,
-        review: () => <p class="screen">Review</p>,
-        settings: () => <p class="screen">Settings</p>,
+        review: () => <ReviewSheet />,
+        settings: () => <SettingsScreen />,
+        import: () => <ImportChecklist onDone={() => { location.hash = '#/'; }} />,
       }} />
     </Services.Provider>,
     root,

@@ -17,12 +17,13 @@ export interface ScreenSlots {
   problems: () => ComponentChildren;
   review: () => ComponentChildren;
   settings: () => ComponentChildren;
+  import: () => ComponentChildren;
   hints?: (props: HintSlotProps) => ComponentChildren;
 }
 
 export function App({ screens }: { screens: ScreenSlots }) {
   const route = useRoute();
-  const current = route.name === 'solve' ? 'path' : route.name;
+  const current = route.name === 'solve' ? 'path' : route.name === 'import' ? 'settings' : route.name;
   return (
     <div class={`app route-${route.name}`}>
       <nav class="nav" aria-label="Main">

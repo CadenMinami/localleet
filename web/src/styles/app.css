@@ -433,3 +433,57 @@ select, input[type='date'], input[type='text'], textarea {
 .status-due { color: var(--accent); font-weight: 700; }
 .status-solved { color: var(--accent); }
 .problem-list [aria-disabled='true'] { opacity: 0.55; }
+
+/* ---------- review sheet ---------- */
+
+.review-screen { max-width: none; }
+.review-screen h1 { margin-bottom: var(--space-4); }
+.check { display: flex !important; align-items: center; gap: var(--space-2); align-self: end; min-height: var(--tap); color: var(--ink) !important; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.table-scroll { overflow-x: auto; margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4); }
+.sheet-table { border-collapse: separate; border-spacing: 0; min-width: 62rem; width: 100%; font-size: var(--text-sm); }
+.sheet-table th, .sheet-table td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--bg); }
+.sheet-table th { color: var(--muted); font-weight: 400; position: sticky; top: 0; z-index: 1; }
+.sheet-table th button { min-height: 0; padding: var(--space-1) 0; color: inherit; font-size: inherit; }
+.sheet-table th[aria-sort] button { color: var(--ink); font-weight: 700; }
+/* The problem column stays put while the rest scrolls sideways. */
+.sheet-table .pinned, .sheet-table th:first-child { position: sticky; left: 0; z-index: 2; border-right: 1px solid var(--line); }
+.sheet-table .pinned a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.sheet-table tr.is-due .pinned a { color: var(--accent); }
+.sheet-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.sheet-table .cap { text-transform: capitalize; }
+.sheet-table input { min-height: 36px; font-size: var(--text-sm); }
+.sheet-table input[type='text'] { width: 14rem; }
+
+/* ---------- settings ---------- */
+
+.settings-screen h1 { margin-bottom: var(--space-5); }
+.settings-screen section { padding: var(--space-4) 0; border-bottom: 1px solid var(--line); display: grid; gap: var(--space-3); justify-items: start; }
+.settings-screen section p { margin: 0; }
+.row { display: grid; gap: var(--space-1); color: var(--muted); font-size: var(--text-sm); }
+
+/* ---------- import checklist ---------- */
+
+.import-screen h1 { margin-bottom: var(--space-3); }
+.import-screen { padding-bottom: calc(var(--space-7) + var(--space-6)); }
+.file-pick { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--muted); margin-bottom: var(--space-4); }
+.import-unit { border: none; border-top: 1px solid var(--line); margin: 0; padding: var(--space-3) 0; display: grid; gap: var(--space-1); }
+.import-unit legend { padding: var(--space-3) 0 var(--space-1); font-weight: 700; }
+.import-unit label { display: flex; align-items: center; gap: var(--space-3); min-height: 40px; }
+.import-unit input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
+.import-item { padding-left: var(--space-5); }
+.import-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  z-index: 6;
+}
+.import-bar span { flex: 1; font-weight: 700; }
+@media (min-width: 768px) { .import-bar { left: var(--rail-width); bottom: 0; } }
