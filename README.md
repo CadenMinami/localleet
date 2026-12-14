@@ -1,0 +1,138 @@
+# leetlocal
+
+> Practise the NeetCode 150 in Python on your phone or laptop, offline, with hints from a model running on your Mac.
+
+<p>
+  <img src="docs/screenshots/path.png" alt="The guided path on a phone: streak, level bar, and the Stack unit with two problems done" width="260">
+  <img src="docs/screenshots/solve.png" alt="A problem open on a phone with Give up, Run and Submit at the bottom" width="260">
+</p>
+
+## What it does
+
+- **Guided path.** It walks the NeetCode 150 in order, one unit at a time, like a language-learning app. You get a streak, a daily goal, and XP.
+- **Review sheet.** Every problem you solve comes back for another go. A problem you found shaky returns in 3 days. One you found easy returns in a week, then twice as long each time after that.
+- **Runs offline.** Problems and the Python that checks your code both live on the device, so it works in airplane mode.
+- **Keeps devices in step.** Progress syncs through your Mac whenever a device can reach it.
+- **Hints that stop short of the answer.** You can ask for a nudge, the approach in words, or a pseudocode outline, from a model on your Mac. It never writes the solution.
+
+## Quickstart (on the Mac)
+
+You need Python 3.11 or later, Node 20.19 or later, and [Ollama](https://ollama.com) with a model pulled.
+
+```sh
+make setup                 # Python venv + web dependencies (also copies Pyodide into web/public)
+ollama pull gemma4:26b     # the default hint model; see "Change the hint model"
+make build                 # pack the problems, build the web app into web/dist
+make serve                 # serve it on http://127.0.0.1:8000
+```
+
+Open http://localhost:8000. On first launch it asks which problems you've already solved. Tick them, or choose **I'm starting fresh**.
+
+`make serve` runs under `caffeinate -s`, which keeps the Mac awake while it's plugged in, so the phone can sync and get hints. Stop it with Ctrl-C.
+
+## Use it on your phone
+
+The phone reaches the Mac through [Tailscale](https://tailscale.com), a private network between your own devices. The app also needs HTTPS before a phone will store it for offline use, and Tailscale gives you that.
+
+1. Install Tailscale on the Mac and the phone, and sign in to the same account on both.
+2. In the Tailscale admin console, under **DNS**, turn on **MagicDNS** and **HTTPS Certificates**.
+3. With `make serve` running, expose it to your devices only (not the internet):
+
+   ```sh
+   tailscale serve --bg 8000
+   ```
+
+   If `tailscale` isn't found, the Mac app keeps it at `/Applications/Tailscale.app/Contents/MacOS/Tailscale`. This prints an address like `https://your-mac.your-tailnet.ts.net`. It keeps running in the background and survives restarts; `tailscale serve reset` turns it off.
+4. On the phone, open that address in Safari and choose **Share → Add to Home Screen**.
+5. Open it once from the home screen while connected, so it can download Python (about 14 MB). From then on it works without a connection.
+
+When you build a new version on the Mac, open devices pick it up automatically the next time they open the app.
+
+## How it works
+
+```
+phone / laptop (browser app)                     Mac
+┌───────────────────────────────┐              ┌──────────────────────────────┐
+│ problems + Python (Pyodide)    │  /api/sync   │ FastAPI server               │
+│ your attempts in IndexedDB     │◀────────────▶│ SQLite: everyone's attempts  │
+│ streak, XP, path, review sheet │  /api/hint   │ Ollama hint model            │
+│   computed from attempts       │─────────────▶│                              │
+└───────────────────────────────┘              └──────────────────────────────┘
+```
+
+- Each solve, import, or give-up is saved as an **attempt**: an append-only record. A sync sends this device's new attempts and receives everyone else's. Two devices can never overwrite each other's history.
+- Drafts, notes, and settings sync by newest edit wins.
+- Streak, XP, due dates, and path progress are computed from attempts, never stored. So every device that has the same attempts shows the same thing.
+- If the Mac can't be reached, nothing is lost. The device keeps your work and retries every 30 seconds, whenever the network returns, and whenever you reopen the app.
+
+Design detail: [docs/superpowers/specs/2026-12-13-leetlocal-design.md](docs/superpowers/specs/2026-12-13-leetlocal-design.md).
+
+## Project layout
+
+| Path | What's there |
+|---|---|
+| `problems/` | `catalog.yaml` (all 150, in path order) and one YAML file per authored problem |
+| `judge/` | The code checker. The same Python runs in your browser (Pyodide) and in the tests |
+| `server/leetlocal_server/` | FastAPI app: sync, hints, and serving the built web app |
+| `tools/` | Problem schema, bundle builder, hint-model comparison |
+| `web/src/` | The app (Preact + TypeScript): `domain/` rules, `store/` storage + sync, `runner/` Python worker, `ui/` screens |
+| `tests/` | Python tests |
+
+## Common tasks
+
+### Run the tests
+
+```sh
+make test      # pytest, then the TypeScript check and the web tests
+```
+
+### Work on the app with live reload
+
+```sh
+make dev       # server on :8000 with reload, app on http://localhost:5173
+```
+
+### Add a problem
+
+21 of the 150 problems are written so far: Arrays & Hashing, Two Pointers, and Stack. The rest show on the path as "coming soon".
+
+1. Create `problems/<unit>/<slug>.yaml`. The unit and slug must match `problems/catalog.yaml`. Copy a neighbour such as `problems/two-pointers/valid-palindrome.yaml`. The fields are defined in `tools/schema.py` (`Problem`).
+2. Give it at least 8 tests, at least 2 of them marked `example: true`. Examples are what **Run** checks; **Submit** checks them all.
+3. Run `make test`. For every problem file, the tests check that:
+   - the reference `solution` passes every test;
+   - the `starter` fails;
+   - the file sits in the right unit.
+4. Run `make build` to ship it to your devices.
+
+The reference solution never leaves the Mac: the bundle the app downloads doesn't include it.
+
+### Change the hint model
+
+The default is `gemma4:26b`. To compare models on five buggy attempts, at every hint level plus a direct "give me the code" request:
+
+```sh
+.venv/bin/python -m tools.eval_hints --models gemma4:26b,gemma3:4b
+```
+
+It prints every reply and flags any that contain a Python definition. On Dec 14, 2026, neither model leaked code in 20 replies each. Replies took 1–5 seconds once the model was loaded. `gemma4:26b` was kept because it explained the actual bug more precisely.
+
+To use another model, set it when starting the server:
+
+```sh
+LEETLOCAL_HINT_MODEL=gemma3:4b make serve
+```
+
+Other settings: `LEETLOCAL_DB_PATH` (default `~/.leetlocal/leetlocal.db`), `LEETLOCAL_OLLAMA_URL`, and `LEETLOCAL_PORT`. They're defined in `server/leetlocal_server/config.py`.
+
+## Verified
+
+Checked on Dec 14, 2026, with the Mac server on `localhost:8000` and two separate browser profiles standing in for a phone (390 px wide, touch) and a laptop:
+
+- First launch showed the checklist; 14 imported problems reached the Mac.
+- Phone offline: the app opened from its offline copy, ran Python, passed 9/9 on Valid Parentheses, and saved the rating.
+- Laptop offline at the same time: passed 8/8 on Min Stack.
+- Both back online: both review sheets showed both solves with the same due dates.
+- A "just give me the code" request to `/api/hint` was declined. With the model unreachable, `/api/hint` returned 503 and the app said "Hints need your Mac. Everything else still works."
+- A new build replaced the open page by itself.
+
+Still to do on the real phone, once Tailscale is set up: install from the home screen and repeat the offline round trip.

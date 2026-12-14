@@ -121,3 +121,12 @@ test('when hints are unreachable, Run and Submit still work', async () => {
   expect(await screen.findByText(/1 of 1 passed/)).toBeTruthy();
   expect((await ready('Submit')).disabled).toBe(false);
 });
+
+test('the saved message shows the real next review day (a first Easy is 7 days out)', async () => {
+  setup(() => ({ timedOut: false, results: [pass(0)] }));
+  fireEvent.click(await ready('Submit'));
+  fireEvent.click(await screen.findByRole('button', { name: /^Easy/ }));
+  const saved = await screen.findByRole('dialog', { name: 'Saved' });
+  await new Promise((r) => setTimeout(r, 50)); // let the store refresh land
+  expect(saved.textContent).toMatch(/Dec 21/);
+});

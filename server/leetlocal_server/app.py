@@ -12,6 +12,7 @@ from leetlocal_server.config import Settings
 from leetlocal_server.hints import routes as hint_routes
 from leetlocal_server.hints.ollama import OllamaProvider
 from leetlocal_server.hints.provider import HintProvider
+from leetlocal_server.static import static_router
 from leetlocal_server.storage import Store
 
 
@@ -33,4 +34,11 @@ def create_app(settings: Settings, hint_provider: HintProvider | None = None) ->
 
     app.include_router(sync.router)
     app.include_router(hint_routes.router)
+    # Last, so it only answers paths the API didn't claim.
+    app.include_router(static_router(settings.web_dist))
     return app
+
+
+def create_default_app() -> FastAPI:
+    """Entry point for `make serve`: settings come from LEETLOCAL_* environment variables."""
+    return create_app(Settings())

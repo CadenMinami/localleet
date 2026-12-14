@@ -485,7 +485,8 @@ select, input[type='date'], input[type='text'], textarea {
   border-top: 1px solid var(--line);
   z-index: 6;
 }
-.import-bar span { flex: 1; font-weight: 700; }
+.import-bar { justify-content: space-between; }
+.import-bar button { white-space: nowrap; }
 @media (min-width: 768px) { .import-bar { left: var(--rail-width); bottom: 0; } }
 
 /* ---------- hints ---------- */

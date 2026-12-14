@@ -92,8 +92,7 @@ export function ImportChecklist({ onDone }: { onDone: () => void }) {
       })}
 
       <div class="import-bar">
-        <span>{ticked.size} ticked</span>
-        <button type="button" class="quiet" disabled={saving} onClick={() => void finish([])}>Skip, I’m starting fresh</button>
+        <button type="button" class="quiet" disabled={saving} onClick={() => void finish([])}>I’m starting fresh</button>
         <button type="button" class="primary" disabled={saving || ticked.size === 0} onClick={save}>Save {ticked.size} as done</button>
       </div>
     </div>

@@ -120,7 +120,10 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
   const results = outcome && !outcome.result.timedOut ? outcome.result.results : [];
   const firstFailure = results.find((r) => !r.passed) ?? null;
-  const nextDue = saved && attempts ? reviewState([...attempts.filter((a) => a.problemSlug === slug), saved], null).dueDay : null;
+  // The store refresh may already include the saved attempt; count it once.
+  const nextDue = saved && attempts
+    ? reviewState([...attempts.filter((a) => a.problemSlug === slug && a.id !== saved.id), saved], null).dueDay
+    : null;
 
   const leftTab: Tab = tab === 'hints' ? 'hints' : 'problem';
   const paneClass = (name: Tab) => `pane pane-${name}${tab === name ? ' is-active' : ''}${leftTab === name ? ' is-left-active' : ''}`;

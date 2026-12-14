@@ -17,7 +17,7 @@ test('applying 75 ticks creates 75 import attempts spread 3 a day, none worth XP
   const { store } = renderWith(<ImportChecklist onDone={done} />, { bundle: bigBundle(), today: '2026-12-14' });
   for (let u = 0; u < 7; u++) fireEvent.click(await screen.findByRole('checkbox', { name: `All of Unit ${u}` }));
   for (let i = 70; i < 75; i++) fireEvent.click(screen.getByRole('checkbox', { name: `p${i}` }));
-  expect(screen.getByText('75 ticked')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save 75 as done' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Save 75 as done' }));
   await waitFor(() => expect(done).toHaveBeenCalled());
   const attempts = await store.allAttempts();
@@ -46,14 +46,14 @@ test('a pre-fill file ticks the listed problems and reports unknown names', asyn
   const input = await screen.findByLabelText('Load a list of done problems');
   const file = new File([JSON.stringify({ done: ['p3', 'p4', 'not-a-problem'] })], 'done.json', { type: 'application/json' });
   fireEvent.change(input, { target: { files: [file] } });
-  await waitFor(() => expect(screen.getByText('2 ticked')).toBeTruthy());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save 2 as done' })).toBeTruthy());
   expect(screen.getByText(/1 name in the file didn’t match/)).toBeTruthy();
 });
 
 test('skipping marks import done without adding anything', async () => {
   const done = vi.fn();
   const { store } = renderWith(<ImportChecklist onDone={done} />, { bundle: bigBundle() });
-  fireEvent.click(await screen.findByRole('button', { name: 'Skip, I’m starting fresh' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'I’m starting fresh' }));
   await waitFor(() => expect(done).toHaveBeenCalled());
   expect(await store.allAttempts()).toHaveLength(0);
   expect(await store.getKv('settings')).toMatchObject({ importDone: true });

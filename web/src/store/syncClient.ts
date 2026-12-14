@@ -13,18 +13,41 @@ export interface SyncStatus { state: SyncState; lastSyncedAt: string | null }
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 const KV_DEBOUNCE_MS = 5000;
+// After a failed sync, try again this often until the Mac answers. The browser's
+// "online" event isn't enough: the network can be fine while the Mac is asleep.
+const RETRY_MS = 30_000;
 
 export class SyncClient {
   private current: SyncStatus = { state: 'pending', lastSyncedAt: null };
   private chain: Promise<unknown> = Promise.resolve();
   private readonly listeners = new Set<(s: SyncStatus) => void>();
   private kvTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly retryMs: number;
 
   constructor(
     private readonly store: LocalStore,
     private readonly fetchFn: FetchFn = (url, init) => fetch(url, init),
     private readonly url = '/api/sync',
-  ) {}
+    options: { retryMs?: number } = {},
+  ) {
+    this.retryMs = options.retryMs ?? RETRY_MS;
+  }
+
+  /** Cancels any waiting retry or debounce (used by tests and on teardown). */
+  stop(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    if (this.kvTimer) clearTimeout(this.kvTimer);
+    this.retryTimer = this.kvTimer = null;
+  }
+
+  private scheduleRetry(): void {
+    if (this.retryTimer) return;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      void this.syncNow();
+    }, this.retryMs);
+  }
 
   status(): SyncStatus {
     return this.current;
@@ -65,6 +88,7 @@ export class SyncClient {
       reply = await response.json();
     } catch {
       this.setStatus({ state: 'unreachable' });
+      this.scheduleRetry();
       return 'unreachable';
     }
     await this.store.markAttemptsSent(attempts.map((a) => a.id));
@@ -78,7 +102,8 @@ export class SyncClient {
     return 'synced';
   }
 
-  /** Sync on open, when the connection returns, when the app comes back to the front, and after changes. */
+  /** Sync on open, when the connection returns, when the app comes back to the front, after changes,
+   *  and every 30 s while the Mac can't be reached. */
   async startAutoSync(): Promise<void> {
     const last = await this.store.getMeta<string>('lastSyncedAt');
     if (last) this.setStatus({ lastSyncedAt: last });

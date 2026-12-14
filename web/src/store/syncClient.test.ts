@@ -95,3 +95,22 @@ test('an edit made while a sync is in flight stays pending', async () => {
   const pending = await store.unsentKv();
   expect(pending.map((r) => r.value)).toEqual(['v2']);
 });
+
+test('after a failed sync it retries on its own until the Mac answers, then stops', async () => {
+  const server = fakeServer();
+  let calls = 0;
+  const counting = (url: string, init?: RequestInit) => { calls++; return server.fetchFn(url, init); };
+  const store = fresh();
+  const client = new SyncClient(store, counting, '/api/sync', { retryMs: 20 });
+  server.setUp(false);
+  await store.addAttempt(solve({ id: 'late' }));
+  expect(await client.syncNow()).toBe('unreachable');
+  server.setUp(true); // the Mac wakes up; no 'online' event, no app switch
+  await new Promise((r) => setTimeout(r, 150));
+  expect(server.attemptIds()).toEqual(['late']);
+  expect(client.status().state).toBe('synced');
+  const settled = calls;
+  await new Promise((r) => setTimeout(r, 100));
+  expect(calls).toBe(settled); // no more retries once everything is through
+  client.stop();
+});

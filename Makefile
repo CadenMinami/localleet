@@ -1,18 +1,35 @@
-# Common commands. Run `make test` before committing.
+# Everyday commands. Run from the repo root.
+#   make setup   one-time: Python and web dependencies
+#   make build   pack the problems and build the web app
+#   make serve   run the Mac server on port 8000 (keeps the Mac awake while it runs)
+#   make dev     live-reloading app on :5173 plus the server on :8000
+#   make test    every test (Python and web)
 PY := .venv/bin/python
+
+setup:
+	python3 -m venv .venv
+	.venv/bin/pip install -q -e '.[dev]'
+	cd web && npm install
+
+bundle:
+	$(PY) -m tools.build_bundle
+
+build: bundle
+	cd web && npm run build
+
+# caffeinate -s stops the Mac sleeping (while plugged in) for as long as the server runs.
+serve:
+	caffeinate -s .venv/bin/uvicorn --factory leetlocal_server.app:create_default_app --app-dir server --host 127.0.0.1 --port 8000
+
+dev: bundle
+	# The server runs in the background and is stopped when you quit Vite (Ctrl-C).
+	.venv/bin/uvicorn --factory leetlocal_server.app:create_default_app --app-dir server --host 127.0.0.1 --port 8000 --reload & trap "kill $$!" EXIT; cd web && npx vite
 
 test:
 	.venv/bin/pytest -q
 	cd web && npx tsc --noEmit && npm test --silent
 
-.PHONY: test
-
-bundle:
-	$(PY) -m tools.build_bundle
-
-.PHONY: bundle
-
 web-test:
 	cd web && npm test --silent
 
-.PHONY: web-test
+.PHONY: setup bundle build serve dev test web-test
