@@ -1,0 +1,10 @@
+.claude/
+.superpowers/
+.venv/
+node_modules/
+web/dist/
+web/public/bundle.json
+web/public/pyodide/
+*.db
+__pycache__/
+.pytest_cache/
