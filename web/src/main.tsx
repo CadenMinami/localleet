@@ -14,6 +14,8 @@ import { createBrowserRunner } from './runner/client';
 import { LocalStore } from './store/db';
 import { SyncClient } from './store/syncClient';
 import { App } from './ui/App';
+import { PathScreen } from './ui/PathScreen';
+import { ProblemsScreen } from './ui/ProblemsScreen';
 
 async function start(): Promise<void> {
   const root = document.getElementById('app')!;
@@ -32,8 +34,8 @@ async function start(): Promise<void> {
   render(
     <Services.Provider value={{ bundle, store, sync, runner, today: () => localToday() }}>
       <App screens={{
-        path: () => <p class="screen">Path</p>,
-        problems: () => <p class="screen">Problems</p>,
+        path: () => <PathScreen />,
+        problems: () => <ProblemsScreen />,
         review: () => <p class="screen">Review</p>,
         settings: () => <p class="screen">Settings</p>,
       }} />
