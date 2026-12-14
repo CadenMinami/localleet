@@ -1,0 +1,88 @@
+slug: car-fleet
+kind: function
+method: carFleet
+statement: |
+  There are cars on a one-lane road heading to the same `target` mile. Car `i`
+  starts at mile `position[i]` and drives at `speed[i]` miles per hour. Cars can't
+  pass each other: a faster car that catches a slower one slows down and they
+  travel together from then on as one fleet.
+
+  A car that catches up exactly at the target still counts as part of that fleet.
+  Return how many fleets arrive at the target.
+constraints: [1 <= n <= 10^5, 0 < target <= 10^6, '0 <= position[i] < target, all different', '0 < speed[i] <= 10^6']
+starter: |
+  class Solution:
+      def carFleet(self, target: int, position: List[int], speed: List[int]) -> int:
+          pass
+solution: |
+  class Solution:
+      def carFleet(self, target: int, position: List[int], speed: List[int]) -> int:
+          fleets = 0
+          slowest_ahead = 0.0  # arrival time of the fleet just in front
+          for pos, spd in sorted(zip(position, speed), reverse=True):
+              arrival = (target - pos) / spd
+              if arrival > slowest_ahead:
+                  fleets += 1
+                  slowest_ahead = arrival
+          return fleets
+tests:
+- args:
+  - 10
+  - [3]
+  - [3]
+  expected: 1
+  example: true
+- args:
+  - 10
+  - [0, 4, 2]
+  - [2, 1, 3]
+  expected: 1
+  example: true
+- args:
+  - 100
+  - [0, 2, 4]
+  - [4, 2, 1]
+  expected: 1
+  example: false
+- args:
+  - 10
+  - [6, 8]
+  - [3, 2]
+  expected: 2
+  example: false
+- args:
+  - 10
+  - [1, 2, 3, 4]
+  - [1, 1, 1, 1]
+  expected: 4
+  example: false
+- args:
+  - 20
+  - [5, 10, 15]
+  - [1, 1, 1]
+  expected: 3
+  example: false
+- args:
+  - 10
+  - [0, 5]
+  - [2, 1]
+  expected: 1
+  example: false
+- args:
+  - 1000
+  - [0, 37, 74, 111, 148, 185, 222, 259, 296, 333, 370, 407, 444, 481, 518, 555, 592, 629, 666, 703, 740, 777, 814, 851, 888,
+    925, 962, 2, 39, 76, 113, 150, 187, 224, 261, 298, 335, 372, 409, 446, 483, 520, 557, 594, 631, 668, 705, 742, 779, 816,
+    853, 890, 927, 964, 4, 41, 78, 115, 152, 189, 226, 263, 300, 337, 374, 411, 448, 485, 522, 559, 596, 633, 670, 707, 744,
+    781, 818, 855, 892, 929, 966, 6, 43, 80, 117, 154, 191, 228, 265, 302, 339, 376, 413, 450, 487, 524, 561, 598, 635, 672,
+    709, 746, 783, 820, 857, 894, 931, 968, 8, 45, 82, 119, 156, 193, 230, 267, 304, 341, 378, 415, 452, 489, 526, 563, 600,
+    637, 674, 711, 748, 785, 822, 859, 896, 933, 970, 10, 47, 84, 121, 158, 195, 232, 269, 306, 343, 380, 417, 454, 491, 528,
+    565, 602, 639, 676, 713, 750, 787, 824, 861, 898, 935, 972, 12, 49, 86, 123, 160, 197, 234, 271, 308, 345, 382, 419, 456,
+    493, 530, 567, 604, 641, 678, 715, 752, 789, 826, 863, 900, 937, 974, 14, 51, 88, 125, 162, 199, 236, 273, 310, 347, 384]
+  - [1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5,
+    7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4,
+    6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3,
+    5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2,
+    4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1, 3, 5, 7, 9, 2, 4, 6, 8, 1,
+    3]
+  expected: 58
+  example: false

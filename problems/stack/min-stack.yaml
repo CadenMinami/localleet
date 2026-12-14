@@ -1,0 +1,224 @@
+slug: min-stack
+kind: design
+class_name: MinStack
+statement: |
+  Build a stack class `MinStack` that, besides the usual operations, can report
+  its smallest value instantly:
+
+  - `MinStack()` creates an empty stack.
+  - `push(val)` puts `val` on top.
+  - `pop()` removes the top value.
+  - `top()` returns the top value.
+  - `getMin()` returns the smallest value currently in the stack.
+
+  Every operation must run in O(1) time. `pop`, `top`, and `getMin` are only
+  called when the stack is not empty.
+constraints: [-2^31 <= val <= 2^31 - 1, At most 3 * 10^4 calls in total]
+starter: |
+  class MinStack:
+
+      def __init__(self):
+          pass
+
+      def push(self, val: int) -> None:
+          pass
+
+      def pop(self) -> None:
+          pass
+
+      def top(self) -> int:
+          pass
+
+      def getMin(self) -> int:
+          pass
+solution: |
+  class MinStack:
+
+      def __init__(self):
+          self.items = []  # (value, smallest value at or below this one)
+
+      def push(self, val: int) -> None:
+          smallest = min(val, self.items[-1][1]) if self.items else val
+          self.items.append((val, smallest))
+
+      def pop(self) -> None:
+          self.items.pop()
+
+      def top(self) -> int:
+          return self.items[-1][0]
+
+      def getMin(self) -> int:
+          return self.items[-1][1]
+tests:
+- ops: [MinStack, push, push, push, getMin, pop, top, getMin]
+  args:
+  - []
+  - [5]
+  - [2]
+  - [8]
+  - []
+  - []
+  - []
+  - []
+  expected: [null, null, null, null, 2, null, 2, 2]
+  example: true
+- ops: [MinStack, push, push, pop, getMin]
+  args:
+  - []
+  - [1]
+  - [1]
+  - []
+  - []
+  expected: [null, null, null, null, 1]
+  example: true
+- ops: [MinStack, push, top, getMin]
+  args:
+  - []
+  - [7]
+  - []
+  - []
+  expected: [null, null, 7, 7]
+  example: false
+- ops: [MinStack, push, push, push, pop, getMin, pop, getMin]
+  args:
+  - []
+  - [3]
+  - [2]
+  - [1]
+  - []
+  - []
+  - []
+  - []
+  expected: [null, null, null, null, null, 2, null, 3]
+  example: false
+- ops: [MinStack, push, push, push, getMin, pop, top, getMin]
+  args:
+  - []
+  - [-2]
+  - [0]
+  - [-3]
+  - []
+  - []
+  - []
+  - []
+  expected: [null, null, null, null, -3, null, 0, -2]
+  example: false
+- ops: [MinStack, push, push, getMin, pop, getMin]
+  args:
+  - []
+  - [2147483647]
+  - [-2147483648]
+  - []
+  - []
+  - []
+  expected: [null, null, null, -2147483648, null, 2147483647]
+  example: false
+- ops: [MinStack, push, push, push, push, push, push, pop, pop, getMin, pop, getMin, top]
+  args:
+  - []
+  - [9]
+  - [4]
+  - [6]
+  - [4]
+  - [1]
+  - [8]
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  expected: [null, null, null, null, null, null, null, null, null, 4, null, 4, 6]
+  example: false
+- ops: [MinStack, push, push, push, push, push, push, push, push, push, push, push, push, push, push, push, push, push, push,
+    push, push, push, push, push, push, push, push, push, push, push, push, push, push, push, push, push, push, push, push,
+    push, push, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop,
+    getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin, pop, getMin,
+    pop, getMin, pop, getMin]
+  args:
+  - []
+  - [-25]
+  - [-12]
+  - [1]
+  - [14]
+  - [-23]
+  - [-10]
+  - [3]
+  - [16]
+  - [-21]
+  - [-8]
+  - [5]
+  - [18]
+  - [-19]
+  - [-6]
+  - [7]
+  - [20]
+  - [-17]
+  - [-4]
+  - [9]
+  - [22]
+  - [-15]
+  - [-2]
+  - [11]
+  - [24]
+  - [-13]
+  - [0]
+  - [13]
+  - [-24]
+  - [-11]
+  - [2]
+  - [15]
+  - [-22]
+  - [-9]
+  - [4]
+  - [17]
+  - [-20]
+  - [-7]
+  - [6]
+  - [19]
+  - [-18]
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  - []
+  expected: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+    null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+    null, null, null, -25, null, -25, null, -25, null, -25, null, -25, null, -25, null, -25, null, -25, null, -25, null, -25,
+    null, -25, null, -25, null, -25, null, -25, null, -25, null, -25, null, -25, null, -25, null, -25, null, -25]
+  example: false
