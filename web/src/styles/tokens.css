@@ -1,0 +1,57 @@
+/* Design tokens. One accent (fern green) marks progress everywhere; red is only for failing tests. */
+:root {
+  color-scheme: light dark;
+  --bg: #f5f6f3;
+  --surface: #ffffff;
+  --ink: #1f2421;
+  --muted: #6a716c;
+  --line: #dde1dc;
+  --accent: #2f7a4f;
+  --accent-ink: #ffffff;
+  --accent-wash: #e6f1e9;
+  --selection: #cfe5d6;
+  --danger: #b3261e;
+  --danger-wash: #fbeceb;
+
+  --font-ui: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  --font-code: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Type scale (1.2 ratio from a 17px base, comfortable on a phone). */
+  --text-sm: 0.875rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --code-size: 0.9375rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-small: 6px;
+  --radius-control: 10px;
+  --radius-node: 999px;
+  --nav-height: 64px;
+  --rail-width: 92px;
+  --tap: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141815;
+    --surface: #1b201c;
+    --ink: #e6eae5;
+    --muted: #9aa29c;
+    --line: #2c332e;
+    --accent: #6cc48f;
+    --accent-ink: #0f1a13;
+    --accent-wash: #1f2e24;
+    --selection: #2b4634;
+    --danger: #f2827a;
+    --danger-wash: #321c1a;
+  }
+}

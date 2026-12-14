@@ -1,3 +1,45 @@
-import { render } from 'preact';
+// Starts the app: loads the problem bundle, opens local storage, starts syncing
+// with the Mac when it can be reached, and gets Python loading in the background.
 
-render(<p>leetlocal</p>, document.getElementById('app')!);
+import { render } from 'preact';
+import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import './styles/tokens.css';
+import './styles/app.css';
+import { Services, localToday } from './app/services';
+import type { Bundle } from './domain/types';
+import { createBrowserRunner } from './runner/client';
+import { LocalStore } from './store/db';
+import { SyncClient } from './store/syncClient';
+import { App } from './ui/App';
+
+async function start(): Promise<void> {
+  const root = document.getElementById('app')!;
+  let bundle: Bundle;
+  try {
+    bundle = await (await fetch('/bundle.json')).json();
+  } catch {
+    root.textContent = 'The problem set could not be loaded. Open the app once while connected to your Mac.';
+    return;
+  }
+  const store = new LocalStore();
+  const sync = new SyncClient(store);
+  const runner = createBrowserRunner(bundle.judge);
+  void sync.startAutoSync();
+  void runner.warmUp().catch(() => undefined);
+  render(
+    <Services.Provider value={{ bundle, store, sync, runner, today: () => localToday() }}>
+      <App screens={{
+        path: () => <p class="screen">Path</p>,
+        problems: () => <p class="screen">Problems</p>,
+        review: () => <p class="screen">Review</p>,
+        settings: () => <p class="screen">Settings</p>,
+      }} />
+    </Services.Provider>,
+    root,
+  );
+}
+
+void start();
