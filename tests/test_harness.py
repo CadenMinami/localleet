@@ -53,3 +53,9 @@ def test_input_shows_original_args_even_if_user_mutates_them() -> None:
 def test_huge_print_output_is_capped() -> None:
     code = "class Solution:\n    def twoSum(self, nums, target):\n        print('x' * 50000); return [0, 1]"
     assert len(run_tests(code, TWO_SUM, "examples")[0]["stdout"]) <= 10_100
+
+
+def test_leetcode_style_type_annotations_work() -> None:
+    code = ("class Solution:\n    def twoSum(self, nums: List[int], target: int) -> Optional[List[int]]:\n"
+            "        return [0, 1]")
+    assert run_tests(code, TWO_SUM, "examples")[0]["error"] is None

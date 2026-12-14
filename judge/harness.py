@@ -9,12 +9,25 @@ import copy
 import io
 import json
 import traceback
+import typing
 from typing import Any
 
 from judge.compare import outputs_match
+from judge import structures
 
 STDOUT_LIMIT = 10_000
 SOURCE_NAME = "<solution>"
+
+# Names a LeetCode-style solution expects to exist without importing them.
+PRELUDE: dict[str, Any] = {
+    **{name: getattr(typing, name) for name in ("List", "Optional", "Dict", "Set", "Tuple", "Deque")},
+    "ListNode": structures.ListNode,
+    "TreeNode": structures.TreeNode,
+}
+
+# How test data (plain lists) becomes what the solution receives, and back.
+TO_SOLUTION = {"plain": lambda v: v, "linked_list": structures.list_to_linked, "tree": structures.list_to_tree}
+FROM_SOLUTION = {"plain": lambda v: v, "linked_list": structures.linked_to_list, "tree": structures.tree_to_list}
 
 
 def show(value: Any) -> str:
@@ -61,27 +74,69 @@ def _call_function(namespace: dict[str, Any], problem: dict[str, Any], args: lis
     method = getattr(solution_class(), method_name, None)
     if method is None:
         raise AttributeError(f"Solution has no method {method_name}")
-    return method(*args)
+    params = problem.get("params") or ["plain"] * len(args)
+    converted = [TO_SOLUTION[kind](value) for kind, value in zip(params, args)]
+    returned = method(*converted)
+    in_place = problem.get("in_place")
+    if in_place is not None:
+        # The answer is the argument the solution was told to modify.
+        return FROM_SOLUTION[params[in_place]](converted[in_place])
+    return FROM_SOLUTION[problem.get("returns", "plain")](returned)
+
+
+def _run_design(namespace: dict[str, Any], problem: dict[str, Any], test: dict[str, Any]) -> list[Any]:
+    """Build the class with the first op's args, then call each later op as a method."""
+    class_name = problem["class_name"]
+    cls = namespace.get(class_name)
+    if cls is None:
+        raise NameError(f"No class named {class_name} was defined")
+    ops, all_args = test["ops"], copy.deepcopy(test["args"])
+    instance = cls(*all_args[0])
+    outputs: list[Any] = [None]
+    for op, args in zip(ops[1:], all_args[1:]):
+        method = getattr(instance, op, None)
+        if method is None:
+            raise AttributeError(f"{class_name} has no method {op}")
+        outputs.append(method(*args))
+    return outputs
+
+
+def _design_outputs_match(actual: list[Any], expected: list[Any], mode: str) -> bool:
+    if len(actual) != len(expected):
+        return False
+    return all(a is None if e is None else outputs_match(a, e, mode) for a, e in zip(actual, expected))
+
+
+def _describe_input(problem: dict[str, Any], test: dict[str, Any]) -> str:
+    if problem["kind"] == "design":
+        return f"{show(test['ops'])}\n{show(test['args'])}"
+    return ", ".join(show(a) for a in test["args"])
 
 
 def run_tests(user_code: str, problem: dict[str, Any], which: str) -> list[dict[str, Any]]:
     """Run the example tests (which='examples') or every test (which='all')."""
     tests = [t for t in problem["tests"] if which == "all" or t.get("example")]
-    namespace, load_error = _load_solution(user_code, {})
+    namespace, load_error = _load_solution(user_code, PRELUDE)
+    mode = problem.get("compare", "exact")
     results = []
     for index, test in enumerate(tests):
-        args = test["args"]
         result: dict[str, Any] = {
-            "index": index, "passed": False, "input": ", ".join(show(a) for a in args),
+            "index": index, "passed": False, "input": _describe_input(problem, test),
             "expected": show(test["expected"]), "actual": "", "stdout": "", "error": load_error,
         }
         if namespace is not None:
             buffer = _CappedBuffer()
             try:
                 with contextlib.redirect_stdout(buffer):
-                    actual = _call_function(namespace, problem, copy.deepcopy(args))
+                    if problem["kind"] == "design":
+                        actual = _run_design(namespace, problem, test)
+                    else:
+                        actual = _call_function(namespace, problem, copy.deepcopy(test["args"]))
                 result["actual"] = show(actual)
-                result["passed"] = outputs_match(actual, test["expected"], problem.get("compare", "exact"))
+                if problem["kind"] == "design":
+                    result["passed"] = _design_outputs_match(actual, test["expected"], mode)
+                else:
+                    result["passed"] = outputs_match(actual, test["expected"], mode)
             except BaseException as exc:  # noqa: BLE001
                 result["error"] = _describe_error(exc)
             result["stdout"] = buffer.getvalue()
