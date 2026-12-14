@@ -22,8 +22,10 @@ Rules:
 
 LEVEL_INSTRUCTIONS = {
     1: "Give a nudge: one or two sentences pointing toward the key idea. Don't name the full approach.",
-    2: "Explain the approach in words, step by step, plus its time and space complexity. No code.",
-    3: "Give a numbered pseudocode outline of the approach, in plain words, not Python.",
+    2: ("Explain the approach in words that solves this problem within its constraints (not just what their code "
+        "does now), step by step, plus its time and space complexity. Say briefly how it differs from their attempt. No code."),
+    3: ("Give a numbered pseudocode outline of an approach that solves this problem within its constraints, "
+        "in plain words, not Python. Keep it to the steps; leave the coding to them."),
 }
 
 

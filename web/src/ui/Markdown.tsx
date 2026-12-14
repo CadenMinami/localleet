@@ -1,5 +1,5 @@
-// Renders the small amount of formatting problem statements use: paragraphs,
-// "- " bullet lists, `code`, and **bold**. Builds elements directly (no raw HTML),
+// Renders the small amount of formatting statements and hints use: paragraphs,
+// bullet lists ("- " or "* "), numbered lists, `code`, and **bold**. Builds elements directly (no raw HTML),
 // so nothing in a statement can inject markup.
 
 import type { ComponentChildren } from 'preact';
@@ -17,16 +17,31 @@ function inline(text: string): ComponentChildren[] {
   return out;
 }
 
+const BULLET = /^\s*[-*] /;
+const NUMBERED = /^\s*\d+[.)] /;
+
+type Block = { kind: 'p' | 'ul' | 'ol'; lines: string[] };
+
+/** Group lines into paragraphs and lists. A blank line or a change of kind starts a new block. */
+function blocks(text: string): Block[] {
+  const out: Block[] = [];
+  for (const line of text.trim().split('\n')) {
+    if (!line.trim()) { out.push({ kind: 'p', lines: [] }); continue; }
+    const kind = BULLET.test(line) ? 'ul' : NUMBERED.test(line) ? 'ol' : 'p';
+    const last = out[out.length - 1];
+    if (last && last.kind === kind && last.lines.length) last.lines.push(line);
+    else out.push({ kind, lines: [line] });
+  }
+  return out.filter((b) => b.lines.length);
+}
+
 export function Markdown({ text }: { text: string }) {
-  const blocks = text.trim().split(/\n\s*\n/);
   return (
     <>
-      {blocks.map((block) => {
-        const lines = block.split('\n');
-        if (lines.every((l) => l.startsWith('- '))) {
-          return <ul>{lines.map((l) => <li>{inline(l.slice(2))}</li>)}</ul>;
-        }
-        return <p>{inline(lines.join(' '))}</p>;
+      {blocks(text).map((b) => {
+        if (b.kind === 'ul') return <ul>{b.lines.map((l) => <li>{inline(l.replace(BULLET, ''))}</li>)}</ul>;
+        if (b.kind === 'ol') return <ol>{b.lines.map((l) => <li>{inline(l.replace(NUMBERED, ''))}</li>)}</ol>;
+        return <p>{inline(b.lines.join(' '))}</p>;
       })}
     </>
   );

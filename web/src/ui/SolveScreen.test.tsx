@@ -105,3 +105,19 @@ test('the statement renders with formatting and links to the original', async ()
   expect((await screen.findByText('two')).tagName).toBe('STRONG');
   expect(screen.getByRole('link', { name: /LeetCode/ }).getAttribute('href')).toBe(problem.url);
 });
+
+test('when hints are unreachable, Run and Submit still work', async () => {
+  const { HintPanel } = await import('./HintPanel');
+  const store = new LocalStore(`solve-${++n}`);
+  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: false, results: [pass(0)] }) as RunOutcome };
+  render(
+    <Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}>
+      <SolveScreen slug="two-sum" renderHints={(p) => <HintPanel {...p} stream={async () => 'unreachable'} />} />
+    </Services.Provider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Nudge' }));
+  expect(await screen.findByText('Hints need your Mac. Everything else still works.')).toBeTruthy();
+  fireEvent.click(await ready('Run'));
+  expect(await screen.findByText(/1 of 1 passed/)).toBeTruthy();
+  expect((await ready('Submit')).disabled).toBe(false);
+});

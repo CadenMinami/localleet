@@ -487,3 +487,21 @@ select, input[type='date'], input[type='text'], textarea {
 }
 .import-bar span { flex: 1; font-weight: 700; }
 @media (min-width: 768px) { .import-bar { left: var(--rail-width); bottom: 0; } }
+
+/* ---------- hints ---------- */
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hints { display: grid; gap: var(--space-3); max-width: 68ch; }
+.hint-levels { display: flex; gap: var(--space-2); }
+.hint-levels button { flex: 1; }
+.hint-levels .is-used { border-color: var(--accent); color: var(--accent); }
+.hint-note { font-size: var(--text-sm); margin: 0; }
+.exchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.asked { font-size: var(--text-sm); color: var(--muted); margin-bottom: var(--space-1); }
+.reply { border-left: 3px solid var(--accent); padding-left: var(--space-3); }
+.reply p:last-child { margin-bottom: 0; }
+.reply code { background: var(--accent-wash); padding: 0.05em 0.35em; border-radius: var(--radius-small); }
+.hint-offline { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3); border-radius: var(--radius-control); background: var(--surface); border: 1px solid var(--line); }
+.hint-offline p { margin: 0; }
+.ask { display: flex; gap: var(--space-2); }
+.ask input { flex: 1; min-width: 0; }

@@ -14,6 +14,7 @@ import { createBrowserRunner } from './runner/client';
 import { LocalStore } from './store/db';
 import { SyncClient } from './store/syncClient';
 import { App } from './ui/App';
+import { HintPanel } from './ui/HintPanel';
 import { Home } from './ui/Home';
 import { ImportChecklist } from './ui/ImportChecklist';
 import { ReviewSheet } from './ui/ReviewSheet';
@@ -41,6 +42,7 @@ async function start(): Promise<void> {
         problems: () => <ProblemsScreen />,
         review: () => <ReviewSheet />,
         settings: () => <SettingsScreen />,
+        hints: (props) => <HintPanel {...props} />,
         import: () => <ImportChecklist onDone={() => { location.hash = '#/'; }} />,
       }} />
     </Services.Provider>,
