@@ -1,0 +1,57 @@
+slug: valid-palindrome
+kind: function
+method: isPalindrome
+statement: |
+  A phrase counts as a palindrome if, after lowercasing every letter and throwing
+  away everything that isn't a letter or a digit, it reads the same forwards and
+  backwards.
+
+  Given a string `s`, return `true` if it is a palindrome by that rule.
+  Try doing it without building a cleaned copy of the string.
+constraints: [1 <= s.length <= 2 * 10^5, s contains printable ASCII characters]
+starter: |
+  class Solution:
+      def isPalindrome(self, s: str) -> bool:
+          pass
+solution: |
+  class Solution:
+      def isPalindrome(self, s: str) -> bool:
+          left, right = 0, len(s) - 1
+          while left < right:
+              if not s[left].isalnum():
+                  left += 1
+              elif not s[right].isalnum():
+                  right -= 1
+              elif s[left].lower() != s[right].lower():
+                  return False
+              else:
+                  left, right = left + 1, right - 1
+          return True
+tests:
+- args: ['Was it a car or a cat I saw?']
+  expected: true
+  example: true
+- args: ['hello, world']
+  expected: false
+  example: true
+- args: [' ']
+  expected: true
+  example: false
+- args: [a.]
+  expected: true
+  example: false
+- args: [0P]
+  expected: false
+  example: false
+- args: [ab_a]
+  expected: true
+  example: false
+- args: [No 'x' in Nixon]
+  expected: true
+  example: false
+- args: ['12321']
+  expected: true
+  example: false
+- args: [1a2]
+  expected: false
+  example: false
