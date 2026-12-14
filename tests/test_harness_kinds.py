@@ -93,3 +93,28 @@ def test_tree_round_trip() -> None:
 
 def test_linked_round_trip() -> None:
     assert linked_to_list(list_to_linked([1, 2, 3])) == [1, 2, 3] and list_to_linked([]) is None
+
+
+ROUNDTRIP = {"kind": "function", "method": "encode", "roundtrip": "decode", "compare": "exact",
+             "tests": [{"args": [["a#", "", "b"]], "expected": ["a#", "", "b"], "example": True}]}
+CODEC = ("import json\nclass Solution:\n    def encode(self, strs): return json.dumps(strs)\n"
+         "    def decode(self, s): return json.loads(s)")
+
+
+def test_roundtrip_decodes_what_encode_returned() -> None:
+    assert run_tests(CODEC, ROUNDTRIP, "all")[0]["passed"]
+
+
+def test_roundtrip_encode_must_return_a_string_and_decode_uses_a_fresh_object() -> None:
+    returns_list = "class Solution:\n    def encode(self, strs): return strs\n    def decode(self, s): return s"
+    assert "string" in run_tests(returns_list, ROUNDTRIP, "all")[0]["error"]
+    remembers = ("class Solution:\n    def encode(self, strs):\n        self.saved = strs; return ''\n"
+                 "    def decode(self, s): return self.saved")
+    assert not run_tests(remembers, ROUNDTRIP, "all")[0]["passed"]
+
+
+def test_optional_fields_set_to_none_mean_defaults() -> None:
+    problem = {"kind": "function", "method": "f", "compare": "exact", "params": None, "returns": None,
+               "in_place": None, "roundtrip": None,
+               "tests": [{"args": [1], "expected": 1, "example": True}]}
+    assert run_tests("class Solution:\n    def f(self, x): return x", problem, "all")[0]["passed"]

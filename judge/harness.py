@@ -77,11 +77,17 @@ def _call_function(namespace: dict[str, Any], problem: dict[str, Any], args: lis
     params = problem.get("params") or ["plain"] * len(args)
     converted = [TO_SOLUTION[kind](value) for kind, value in zip(params, args)]
     returned = method(*converted)
+    roundtrip = problem.get("roundtrip")
+    if roundtrip:
+        # Encode/decode problems: decode on a fresh object, so nothing can be remembered in between.
+        if not isinstance(returned, str):
+            raise TypeError(f"{method_name} must return a string, got {type(returned).__name__}")
+        return getattr(solution_class(), roundtrip)(returned)
     in_place = problem.get("in_place")
     if in_place is not None:
         # The answer is the argument the solution was told to modify.
         return FROM_SOLUTION[params[in_place]](converted[in_place])
-    return FROM_SOLUTION[problem.get("returns", "plain")](returned)
+    return FROM_SOLUTION[problem.get("returns") or "plain"](returned)
 
 
 def _run_design(namespace: dict[str, Any], problem: dict[str, Any], test: dict[str, Any]) -> list[Any]:
@@ -117,7 +123,7 @@ def run_tests(user_code: str, problem: dict[str, Any], which: str) -> list[dict[
     """Run the example tests (which='examples') or every test (which='all')."""
     tests = [t for t in problem["tests"] if which == "all" or t.get("example")]
     namespace, load_error = _load_solution(user_code, PRELUDE)
-    mode = problem.get("compare", "exact")
+    mode = problem.get("compare") or "exact"
     results = []
     for index, test in enumerate(tests):
         result: dict[str, Any] = {
