@@ -61,3 +61,30 @@ def test_data_survives_a_server_restart(settings) -> None:
         c.post("/api/sync", json=body("laptop", 0, [a]))
     with TestClient(create_app(settings)) as c:
         assert [x["id"] for x in c.post("/api/sync", json=body("phone", 0, [])).json()["attempts"]] == [a["id"]]
+
+
+def test_overlapping_syncs_never_lose_or_skip_records(client: TestClient) -> None:
+    """Phone and laptop retrying at the same moment: every request succeeds, every attempt
+    is stored, and a device that follows its cursor ends up with all of them."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    sent: list[str] = []
+
+    def one_sync(i: int) -> int:
+        a = attempt("two-sum", device=f"d{i % 4}")
+        sent.append(a["id"])
+        return client.post("/api/sync", json=body(f"d{i % 4}", 0, [a])).status_code
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        codes = list(pool.map(one_sync, range(120)))
+    assert codes == [200] * 120
+
+    seen: set[str] = set()
+    cursor = 0
+    while True:
+        reply = client.post("/api/sync", json=body("reader", cursor, [])).json()
+        seen |= {a["id"] for a in reply["attempts"]}
+        if reply["cursor"] == cursor:
+            break
+        cursor = reply["cursor"]
+    assert seen == set(sent)

@@ -38,7 +38,15 @@ test('import uses its dueDay; override wins; order of array does not matter', ()
   expect(reviewState([imp], null)).toMatchObject({ dueDay: '2026-12-05', intervalDays: 0, lastRating: null });
   const later = a('2026-12-05', 'shaky');
   expect(reviewState([later, imp], null).dueDay).toBe('2026-12-08');
-  expect(reviewState([imp, later], '2026-12-30').dueDay).toBe('2026-12-30');
+  expect(reviewState([imp, later], { day: '2026-12-30', setAt: '2026-12-06T09:00:00.000Z' }).dueDay).toBe('2026-12-30');
+});
+
+test('a manual due date stops applying once the problem is redone after it was set', () => {
+  const first = a('2026-12-01', 'shaky');
+  const override = { day: '2026-12-20', setAt: '2026-12-02T09:00:00.000Z' };
+  expect(reviewState([first], override).dueDay).toBe('2026-12-20');
+  const redo = a('2026-12-20', 'easy');
+  expect(reviewState([first, redo], override).dueDay).toBe('2026-12-27');
 });
 
 test('counts attempts and reports the last solved day and rating', () => {

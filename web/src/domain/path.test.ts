@@ -37,7 +37,7 @@ test('due today lists authored problems due on or before today, oldest first', (
 
 test('a due-date override moves a problem out of today', () => {
   const xs = [imported('p1', '2026-12-01')];
-  expect(pathState(smallBundle(), xs, '2026-12-03', { p1: '2026-12-20' }).dueToday).toEqual([]);
+  expect(pathState(smallBundle(), xs, '2026-12-03', { p1: { day: '2026-12-20', setAt: '2026-12-02T09:00:00.000Z' } }).dueToday).toEqual([]);
 });
 
 test('mastery is the share of a unit rated easy last time', () => {

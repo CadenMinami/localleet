@@ -4,6 +4,7 @@ Standard library only: this file also runs inside the browser (Pyodide), where i
 is the thing that grades the user. It never raises for bad user code; every
 problem (syntax error, missing method, exception) becomes an error on the result.
 """
+import sys
 import contextlib
 import copy
 import io
@@ -121,6 +122,16 @@ def _describe_input(problem: dict[str, Any], test: dict[str, Any]) -> str:
 
 def run_tests(user_code: str, problem: dict[str, Any], which: str) -> list[dict[str, Any]]:
     """Run the example tests (which='examples') or every test (which='all')."""
+    # User code may raise the recursion limit (a common LeetCode habit); put it back
+    # afterwards so one run can't change the next.
+    limit = sys.getrecursionlimit()
+    try:
+        return _run_tests(user_code, problem, which)
+    finally:
+        sys.setrecursionlimit(limit)
+
+
+def _run_tests(user_code: str, problem: dict[str, Any], which: str) -> list[dict[str, Any]]:
     tests = [t for t in problem["tests"] if which == "all" or t.get("example")]
     namespace, load_error = _load_solution(user_code, PRELUDE)
     mode = problem.get("compare") or "exact"

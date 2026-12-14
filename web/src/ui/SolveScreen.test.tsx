@@ -130,3 +130,10 @@ test('the saved message shows the real next review day (a first Easy is 7 days o
   await new Promise((r) => setTimeout(r, 50)); // let the store refresh land
   expect(saved.textContent).toMatch(/Dec 21/);
 });
+
+test('a Python crash is explained, not shown as "0 of 0 passed"', async () => {
+  setup(() => ({ timedOut: false, results: [], crashed: 'RangeError: Maximum call stack size exceeded' }));
+  fireEvent.click(await ready('Run'));
+  expect(await screen.findByText(/Python crashed/)).toBeTruthy();
+  expect(screen.queryByText(/0 of 0 passed/)).toBeNull();
+});

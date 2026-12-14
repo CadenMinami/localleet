@@ -4,7 +4,7 @@
 // A unit unlocks when the one before it is complete. Nothing is truly locked:
 // a locked problem can still be opened, it just isn't suggested yet.
 
-import { reviewState } from './schedule';
+import { reviewState, type DueOverride } from './schedule';
 import type { Attempt, Bundle } from './types';
 
 export type NodeStatus = 'done' | 'next' | 'open' | 'locked' | 'unwritten';
@@ -39,7 +39,7 @@ export function isSolved(attempts: Attempt[] | undefined): boolean {
 }
 
 export function pathState(bundle: Bundle, attempts: Attempt[], today: string,
-                          dueOverrides: Record<string, string> = {}): PathState {
+                          dueOverrides: Record<string, DueOverride> = {}): PathState {
   const bySlug = groupBySlug(attempts);
   const authored = new Set(bundle.problems.filter((p) => p.authored).map((p) => p.slug));
   // Suggest the first unsolved problem that has been written, in path order.

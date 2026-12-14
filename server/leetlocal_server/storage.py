@@ -10,6 +10,7 @@ rows after it.
 """
 import json
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -24,8 +25,11 @@ INSERT OR IGNORE INTO counter (id, value) VALUES (1, 0);
 class Store:
     def __init__(self, db_path: Path) -> None:
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        # The server handles requests on several threads; SQLite itself serialises the writes.
+        # Requests arrive on several threads but share this one connection, so every use of
+        # it goes through self._lock. Without it, two syncs' transactions get tangled and
+        # records are silently lost.
         self._db = sqlite3.connect(db_path, check_same_thread=False, isolation_level=None)
+        self._lock = threading.Lock()
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.executescript(SCHEMA)
 
@@ -36,7 +40,22 @@ class Store:
         self._db.execute("UPDATE counter SET value = value + 1 WHERE id = 1")
         return int(self._db.execute("SELECT value FROM counter WHERE id = 1").fetchone()[0])
 
+    def sync(self, attempts: list[dict[str, Any]], kv: list[dict[str, Any]], cursor: int
+             ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
+        """Store a device's records, then return everything after its cursor, as one step."""
+        with self._lock:
+            self._apply(attempts, kv)
+            return self._changes_since(cursor)
+
     def apply(self, attempts: list[dict[str, Any]], kv: list[dict[str, Any]]) -> None:
+        with self._lock:
+            self._apply(attempts, kv)
+
+    def changes_since(self, cursor: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
+        with self._lock:
+            return self._changes_since(cursor)
+
+    def _apply(self, attempts: list[dict[str, Any]], kv: list[dict[str, Any]]) -> None:
         """Store a device's new records all at once, so a failure part-way stores nothing."""
         with self._transaction():
             for a in attempts:
@@ -51,7 +70,7 @@ class Store:
                         "INSERT OR REPLACE INTO kv (key, updated_at, seq, body) VALUES (?, ?, ?, ?)",
                         (record["key"], record["updatedAt"], self._next_seq(), json.dumps(record)))
 
-    def changes_since(self, cursor: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
+    def _changes_since(self, cursor: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
         attempts = [json.loads(b) for (b,) in self._db.execute(
             "SELECT body FROM attempts WHERE seq > ? ORDER BY seq", (cursor,))]
         kv = [json.loads(b) for (b,) in self._db.execute(

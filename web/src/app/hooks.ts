@@ -1,3 +1,4 @@
+import type { DueOverride } from '../domain/schedule';
 // Hooks that keep a screen in step with the local store: they re-read whenever
 // anything is saved on this device or arrives from the Mac.
 
@@ -36,10 +37,12 @@ export function settingsFrom(kv: Map<string, KvRecord> | null): Settings {
 }
 
 /** Manual due dates from the review sheet, keyed by problem slug. */
-export function dueOverridesFrom(kv: Map<string, KvRecord> | null): Record<string, string> {
-  const out: Record<string, string> = {};
+export function dueOverridesFrom(kv: Map<string, KvRecord> | null): Record<string, DueOverride> {
+  const out: Record<string, DueOverride> = {};
   for (const [key, rec] of kv ?? []) {
-    if (key.startsWith('due:') && typeof rec.value === 'string' && rec.value) out[key.slice(4)] = rec.value;
+    if (key.startsWith('due:') && typeof rec.value === 'string' && rec.value) {
+      out[key.slice(4)] = { day: rec.value, setAt: rec.updatedAt };
+    }
   }
   return out;
 }

@@ -2,7 +2,7 @@
 // Due dates and notes can be edited right in the table.
 
 import { useState } from 'preact/hooks';
-import { useAttempts, useKv } from '../app/hooks';
+import { dueOverridesFrom, useAttempts, useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import { solveHref } from '../app/router';
 import { groupBySlug } from '../domain/path';
@@ -50,11 +50,11 @@ export function ReviewSheet() {
   const units = new Map(bundle.units.map((u, i) => [u.slug, { title: u.title, order: i }]));
   const pathOrder = bundle.units.flatMap((u) => bundle.problems.filter((p) => p.unit === u.slug));
   const day = today();
+  const overrides = dueOverridesFrom(kv);
 
   let rows: Row[] = pathOrder.filter((p) => bySlug.has(p.slug)).map((p, i) => {
     const mine = bySlug.get(p.slug)!;
-    const override = kv.get(`due:${p.slug}`)?.value;
-    const state = reviewState(mine, typeof override === 'string' && override ? override : null);
+    const state = reviewState(mine, overrides[p.slug] ?? null);
     const lastSolve = mine.filter((a) => a.kind === 'solve').sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
     return {
       slug: p.slug, title: p.title, unit: units.get(p.unit)?.title ?? p.unit, unitOrder: units.get(p.unit)?.order ?? 0,

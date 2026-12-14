@@ -12,13 +12,14 @@ export interface WorkerLike {
   terminate(): void;
 }
 
-export type RunOutcome = { timedOut: false; results: TestResult[] } | { timedOut: true };
+/** `crashed` is set when Python itself died (not the user's code failing a test). */
+export type RunOutcome = { timedOut: false; results: TestResult[]; crashed?: string } | { timedOut: true };
 
 export class Runner {
   private worker: WorkerLike | null = null;
   private ready: Promise<void> = Promise.resolve();
   private nextId = 1;
-  private readonly waiting = new Map<number, (results: TestResult[]) => void>();
+  private readonly waiting = new Map<number, (results: TestResult[], error?: string) => void>();
 
   constructor(
     private readonly createWorker: () => WorkerLike,
@@ -34,7 +35,7 @@ export class Runner {
         if (data.type === 'ready') resolve();
         else if (data.type === 'failed') reject(new Error(data.error));
         else if (data.type === 'result') {
-          this.waiting.get(data.id)?.(data.results);
+          this.waiting.get(data.id)?.(data.results, data.error);
           this.waiting.delete(data.id);
         }
       };
@@ -60,8 +61,15 @@ export class Runner {
         this.start(); // get a fresh Python loading straight away
         resolve({ timedOut: true });
       }, RUN_TIMEOUT_MS);
-      this.waiting.set(id, (results) => {
+      this.waiting.set(id, (results, error) => {
         clearTimeout(timer);
+        if (error) {
+          // Python can't be trusted after this (e.g. its stack overflowed): replace it.
+          worker.terminate();
+          this.start();
+          resolve({ timedOut: false, results: [], crashed: error });
+          return;
+        }
         resolve({ timedOut: false, results });
       });
       worker.postMessage({ type: 'run', id, code, problem, which });

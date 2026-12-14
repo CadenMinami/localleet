@@ -52,6 +52,6 @@ router = APIRouter()
 @router.post("/api/sync")
 def sync(req: SyncRequest, request: Request) -> SyncResponse:
     store: Store = request.app.state.store
-    store.apply([a.model_dump() for a in req.attempts], [r.model_dump() for r in req.kv])
-    attempts, kv, cursor = store.changes_since(req.cursor)
+    attempts, kv, cursor = store.sync(
+        [a.model_dump() for a in req.attempts], [r.model_dump() for r in req.kv], req.cursor)
     return SyncResponse(cursor=cursor, attempts=attempts, kv=kv)  # type: ignore[arg-type]

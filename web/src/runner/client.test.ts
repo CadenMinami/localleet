@@ -57,3 +57,22 @@ test('the time limit does not start until Python has loaded', async () => {
   worker.onmessage?.({ data: { type: 'ready' } } as MessageEvent);
   await expect(p).resolves.toMatchObject({ timedOut: false });
 });
+
+test('if Python itself crashes, the run says so and the next run gets a fresh worker', async () => {
+  const workers: WorkerLike[] = [];
+  const runner = new Runner(() => {
+    const w = new FakeWorker(true);
+    if (workers.length === 0) {
+      // The first worker's Python dies (e.g. too-deep recursion) instead of answering.
+      w.postMessage = (msg: { type: string; id?: number }) => {
+        if (msg.type === 'run') queueMicrotask(() => w.onmessage?.({ data: { type: 'result', id: msg.id, results: [], error: 'RangeError: Maximum call stack size exceeded' } } as MessageEvent));
+      };
+    }
+    workers.push(w);
+    return w;
+  }, {});
+  const first = await runner.runTests('def f(): f()', problem, 'all');
+  expect(first).toMatchObject({ timedOut: false, results: [], crashed: expect.stringMatching(/call stack/) });
+  expect((workers[0] as FakeWorker).terminated).toBe(true);
+  await expect(runner.runTests('code', problem, 'all')).resolves.toEqual({ timedOut: false, results: [{ index: 0, passed: true }] });
+});

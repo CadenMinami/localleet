@@ -59,3 +59,12 @@ def test_leetcode_style_type_annotations_work() -> None:
     code = ("class Solution:\n    def twoSum(self, nums: List[int], target: int) -> Optional[List[int]]:\n"
             "        return [0, 1]")
     assert run_tests(code, TWO_SUM, "examples")[0]["error"] is None
+
+
+def test_recursion_limit_set_by_one_run_does_not_carry_into_the_next() -> None:
+    import sys
+    default = sys.getrecursionlimit()
+    raiser = ("import sys\nsys.setrecursionlimit(50)\n"
+              "class Solution:\n    def twoSum(self, nums, target):\n        return [0, 1]\n")
+    run_tests(raiser, TWO_SUM, "examples")
+    assert sys.getrecursionlimit() == default

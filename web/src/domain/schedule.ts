@@ -30,8 +30,12 @@ export function byTime(a: Attempt, b: Attempt): number {
   return a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1;
 }
 
-/** The review state for one problem, from that problem's attempts (in any order). */
-export function reviewState(attempts: Attempt[], dueOverride: string | null): ReviewState {
+/** A due date typed into the review sheet, and when it was typed. */
+export interface DueOverride { day: string; setAt: string }
+
+/** The review state for one problem, from that problem's attempts (in any order).
+ *  A manual due date applies only until the problem is attempted again after it was set. */
+export function reviewState(attempts: Attempt[], dueOverride: DueOverride | null): ReviewState {
   const state: ReviewState = { intervalDays: 0, dueDay: null, lastRating: null, attemptCount: 0, lastSolvedDay: null };
   for (const attempt of [...attempts].sort(byTime)) {
     if (attempt.kind === 'import') {
@@ -48,6 +52,7 @@ export function reviewState(attempts: Attempt[], dueOverride: string | null): Re
     else state.intervalDays = Math.max(FIRST_EASY_GAP, 2 * state.intervalDays);
     state.dueDay = addDays(attempt.localDay, state.intervalDays);
   }
-  if (dueOverride) state.dueDay = dueOverride;
+  const lastAttemptAt = attempts.filter((a) => a.kind !== 'import').reduce((m, a) => (a.createdAt > m ? a.createdAt : m), '');
+  if (dueOverride && dueOverride.setAt > lastAttemptAt) state.dueDay = dueOverride.day;
   return state;
 }

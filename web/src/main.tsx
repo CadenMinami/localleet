@@ -1,4 +1,5 @@
 import { registerSW } from 'virtual:pwa-register';
+import { reloadWhenSafe } from './app/updates';
 // Starts the app: loads the problem bundle, opens local storage, starts syncing
 // with the Mac when it can be reached, and gets Python loading in the background.
 
@@ -54,5 +55,5 @@ async function start(): Promise<void> {
 void start();
 
 // Store the app for offline use. When a new build is on the Mac, it installs in the
-// background and the page reloads into it (drafts are already saved by then).
-registerSW({ immediate: true });
+// background and the page reloads into it, but not while a problem is open.
+registerSW({ immediate: true, onNeedReload: () => reloadWhenSafe() });
