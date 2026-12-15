@@ -1,5 +1,6 @@
-import { addDays, reviewState } from './schedule';
-import type { Attempt, Rating } from './types';
+import { addDays, reviewState, suggestedRating } from './schedule';
+import type { Attempt, HintLevel, Rating } from './types';
+import { solve } from '../test/factories';
 
 let n = 0;
 function a(day: string, rating: Rating, extra: Partial<Attempt> = {}): Attempt {
@@ -61,4 +62,20 @@ test('no attempts means nothing is due', () => {
 test('easy after an import starts at 7', () => {
   const imp = a('2026-12-01', 'easy', { kind: 'import', rating: null, dueDay: '2026-12-02' });
   expect(reviewState([imp, a('2026-12-02', 'easy')], null).intervalDays).toBe(7);
+});
+
+test('a rating changed after saving moves the due day', () => {
+  const x = solve({ id: 'a1', localDay: '2026-12-14', rating: 'easy' });
+  expect(reviewState([x], null).dueDay).toBe('2026-12-21');
+  expect(reviewState([x], null, { a1: 'failed' }).dueDay).toBe('2026-12-15');
+});
+
+test('an override only changes its own attempt', () => {
+  const x = solve({ id: 'a1', localDay: '2026-12-01', rating: 'easy', createdAt: '2026-12-01T10:00:00Z' });
+  const y = solve({ id: 'b1', localDay: '2026-12-10', rating: 'shaky', createdAt: '2026-12-10T10:00:00Z' });
+  expect(reviewState([x, y], null, { a1: 'failed' }).dueDay).toBe('2026-12-13');
+});
+
+test('suggested rating follows the hints used', () => {
+  expect([0, 1, 2, 3].map((h) => suggestedRating(h as HintLevel))).toEqual(['easy', 'shaky', 'shaky', 'failed']);
 });

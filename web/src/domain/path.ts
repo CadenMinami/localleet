@@ -5,7 +5,7 @@
 // a locked problem can still be opened, it just isn't suggested yet.
 
 import { reviewState, type DueOverride } from './schedule';
-import type { Attempt, Bundle } from './types';
+import type { Attempt, Bundle, Rating } from './types';
 
 export type NodeStatus = 'done' | 'next' | 'open' | 'locked' | 'unwritten';
 
@@ -39,7 +39,8 @@ export function isSolved(attempts: Attempt[] | undefined): boolean {
 }
 
 export function pathState(bundle: Bundle, attempts: Attempt[], today: string,
-                          dueOverrides: Record<string, DueOverride> = {}): PathState {
+                          dueOverrides: Record<string, DueOverride> = {},
+                          ratingOverrides: Record<string, Rating> = {}): PathState {
   const bySlug = groupBySlug(attempts);
   const authored = new Set(bundle.problems.filter((p) => p.authored).map((p) => p.slug));
   // Suggest the first unsolved problem that has been written, in path order.
@@ -53,7 +54,7 @@ export function pathState(bundle: Bundle, attempts: Attempt[], today: string,
     const unlocked = previousComplete;
     const complete = problems.every((p) => isSolved(bySlug.get(p.slug)));
     previousComplete = complete;
-    const easy = problems.filter((p) => reviewState(bySlug.get(p.slug) ?? [], null).lastRating === 'easy').length;
+    const easy = problems.filter((p) => reviewState(bySlug.get(p.slug) ?? [], null, ratingOverrides).lastRating === 'easy').length;
     const nodes = problems.map((p) => {
       let status: NodeStatus;
       if (isSolved(bySlug.get(p.slug))) status = 'done';
@@ -68,7 +69,7 @@ export function pathState(bundle: Bundle, attempts: Attempt[], today: string,
   const due: { slug: string; day: string; order: number }[] = [];
   pathOrder.forEach((p, order) => {
     if (!authored.has(p.slug)) return;
-    const { dueDay } = reviewState(bySlug.get(p.slug) ?? [], dueOverrides[p.slug] ?? null);
+    const { dueDay } = reviewState(bySlug.get(p.slug) ?? [], dueOverrides[p.slug] ?? null, ratingOverrides);
     if (dueDay && dueDay <= today) due.push({ slug: p.slug, day: dueDay, order });
   });
   due.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.order - b.order));

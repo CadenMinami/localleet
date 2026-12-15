@@ -1,5 +1,5 @@
 // Small builders for test data.
-import type { Attempt, Bundle, Difficulty, Problem } from '../domain/types';
+import type { Attempt, Bundle, Difficulty, KvRecord, Problem } from '../domain/types';
 
 let counter = 0;
 
@@ -28,4 +28,9 @@ export function smallBundle(): Bundle {
                problem('q1', 'u2'), problem('q2', 'u2'), problem('q3', 'u2', false)],
     judge: {},
   };
+}
+
+/** A kv snapshot from plain key/value pairs, all with the same update time. */
+export function kvMap(record: Record<string, unknown>): Map<string, KvRecord> {
+  return new Map(Object.entries(record).map(([key, value]) => [key, { key, value, updatedAt: '2026-12-14T12:00:00.000Z' }]));
 }

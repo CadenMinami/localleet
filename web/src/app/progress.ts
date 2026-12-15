@@ -1,7 +1,7 @@
 // Everything the home screen needs, worked out from the attempts and settings.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { dueOverridesFrom, settingsFrom, useAttempts, useKv } from './hooks';
+import { dueOverridesFrom, ratingOverridesFrom, settingsFrom, useAttempts, useKv } from './hooks';
 import { useServices } from './services';
 import { pathState, type PathState } from '../domain/path';
 import { solvesPerDay, streakState, type StreakState } from '../domain/streak';
@@ -47,7 +47,7 @@ export function useProgress(): Progress | null {
     return {
       attempts,
       settings,
-      path: pathState(bundle, attempts, day, dueOverridesFrom(kv)),
+      path: pathState(bundle, attempts, day, dueOverridesFrom(kv), ratingOverridesFrom(kv)),
       streak: streakState(attempts, settings.dailyGoal, day),
       solvedToday: solvesPerDay(attempts).get(day) ?? 0,
       totalXp,

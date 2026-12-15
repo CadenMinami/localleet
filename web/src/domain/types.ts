@@ -19,7 +19,27 @@ export interface Attempt {
   dueDay: string | null; // only for imports: when its first review falls
 }
 
-/** Values where the newest edit wins: `draft:<slug>`, `notes:<slug>`, `due:<slug>`, `settings`. */
+/** What tripped you up on an attempt. */
+export type TripTag = 'pattern' | 'edge-case' | 'off-by-one' | 'too-slow' | 'syntax' | 'nothing';
+
+export const TRIP_TAGS: { tag: TripTag; label: string }[] = [
+  { tag: 'pattern', label: "Didn't see the pattern" },
+  { tag: 'edge-case', label: 'Edge case' },
+  { tag: 'off-by-one', label: 'Off-by-one' },
+  { tag: 'too-slow', label: 'Too slow' },
+  { tag: 'syntax', label: 'Syntax / Python' },
+  { tag: 'nothing', label: 'Nothing!' },
+];
+
+/** A short note after an attempt: what tripped you, what you missed, the key idea. */
+export interface Reflection {
+  tags: TripTag[];
+  missed: string;
+  keyIdea: string;
+}
+
+/** Values where the newest edit wins: `draft:<slug>`, `notes:<slug>`, `due:<slug>`, `settings`,
+ *  `rating:<attemptId>` (a rating changed after saving) and `reflect:<attemptId>` (a Reflection). */
 export interface KvRecord {
   key: string;
   value: unknown;

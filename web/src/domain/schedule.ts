@@ -5,7 +5,7 @@
 // The schedule is always worked out from the list of attempts, never stored, so two
 // devices holding the same attempts always agree.
 
-import type { Attempt, Rating } from './types';
+import type { Attempt, HintLevel, Rating } from './types';
 
 const FAILED_GAP = 1;
 const SHAKY_GAP = 3;
@@ -33,9 +33,17 @@ export function byTime(a: Attempt, b: Attempt): number {
 /** A due date typed into the review sheet, and when it was typed. */
 export interface DueOverride { day: string; setAt: string }
 
+/** The rating to pre-select after a solve, based on how many hints were used. */
+export function suggestedRating(maxHint: HintLevel): Rating {
+  if (maxHint === 0) return 'easy';
+  return maxHint === 3 ? 'failed' : 'shaky';
+}
+
 /** The review state for one problem, from that problem's attempts (in any order).
- *  A manual due date applies only until the problem is attempted again after it was set. */
-export function reviewState(attempts: Attempt[], dueOverride: DueOverride | null): ReviewState {
+ *  A manual due date applies only until the problem is attempted again after it was set.
+ *  A rating override (keyed by attempt id) replaces the rating saved with that attempt. */
+export function reviewState(attempts: Attempt[], dueOverride: DueOverride | null,
+                            ratingOverrides: Record<string, Rating> = {}): ReviewState {
   const state: ReviewState = { intervalDays: 0, dueDay: null, lastRating: null, attemptCount: 0, lastSolvedDay: null };
   for (const attempt of [...attempts].sort(byTime)) {
     if (attempt.kind === 'import') {
@@ -45,7 +53,7 @@ export function reviewState(attempts: Attempt[], dueOverride: DueOverride | null
     }
     state.attemptCount += 1;
     if (attempt.passed) state.lastSolvedDay = attempt.localDay;
-    const rating = attempt.rating ?? 'failed';
+    const rating = ratingOverrides[attempt.id] ?? attempt.rating ?? 'failed';
     state.lastRating = rating;
     if (rating === 'failed') state.intervalDays = FAILED_GAP;
     else if (rating === 'shaky') state.intervalDays = SHAKY_GAP;
