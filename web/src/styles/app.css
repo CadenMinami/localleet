@@ -732,3 +732,52 @@ select, input[type='date'], input[type='text'], textarea {
 .hint-offline p { margin: 0; }
 .ask { display: flex; gap: var(--space-2); }
 .ask input { flex: 1; min-width: 0; }
+
+/* ---------- pass celebration ---------- */
+
+/* Covers the whole screen; any tap on it moves on to the Reflection. */
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  background: var(--bg);
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+/* It takes focus only so screen readers announce it; no ring needed. */
+.celebration:focus { outline: none; }
+/* Confetti starts at the duck and flies outward (each piece sets --x and --y). */
+.celebration .confetti { position: absolute; inset: 0; pointer-events: none; }
+.celebration .confetti i {
+  position: absolute;
+  top: calc(50% - 110px);
+  left: 50%;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  opacity: 0;
+}
+.celebration-title { margin-top: var(--space-2); font-size: var(--text-2xl); font-weight: 900; color: #ffb100; }
+.celebration-sub { margin: 0; font-weight: 700; color: var(--muted); }
+.celebration-stats { display: flex; gap: var(--space-3); width: 100%; max-width: 22rem; margin-top: var(--space-4); }
+.celebration .stat {
+  flex: 1;
+  border: 2px solid var(--tone);
+  border-radius: 14px;
+  overflow: hidden;
+  font-weight: 900;
+  background: var(--surface);
+}
+.celebration .stat b { display: block; padding: 3px 0; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: #ffffff; background: var(--tone); }
+.celebration .stat span { display: block; padding: var(--space-3) 0; font-size: var(--text-lg); color: var(--tone-text, var(--tone)); }
+.stat-xp { --tone: var(--gold); --tone-text: #ffb100; }
+.stat-streak { --tone: var(--orange); }
+.stat-goal { --tone: var(--green); --tone-text: var(--green-text); }
+.celebration-hint { margin: var(--space-5) 0 0; font-size: var(--text-sm); font-weight: 700; color: var(--muted); }

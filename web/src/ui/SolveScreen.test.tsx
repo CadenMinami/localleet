@@ -42,10 +42,17 @@ function setup(outcome: (which: string) => RunOutcome) {
   return { store, calls, unmount };
 }
 
-/** Pass a Submit and wait until the attempt is stored; returns that attempt. */
+/** Tap away the pass celebration so the Reflection shows. */
+async function dismissCelebration() {
+  fireEvent.click(await screen.findByRole('dialog', { name: 'Solved!' }));
+}
+
+/** Pass a Submit, wait until the attempt is stored, and get past the celebration;
+ *  returns that attempt. */
 async function passAndSave(store: LocalStore) {
   fireEvent.click(await ready('Submit'));
   await waitFor(async () => expect(await store.allAttempts()).toHaveLength(1));
+  await dismissCelebration();
   return (await store.allAttempts())[0];
 }
 
@@ -87,6 +94,7 @@ test('two quick Submit clicks still store one attempt', async () => {
   const submit = await ready('Submit');
   fireEvent.click(submit);
   fireEvent.click(submit);
+  await dismissCelebration();
   await screen.findByText(/Saved to your review sheet/);
   await new Promise((r) => setTimeout(r, 50));
   expect(await store.allAttempts()).toHaveLength(1);
@@ -99,6 +107,7 @@ test('if storing the attempt fails, the user is told and can submit again', asyn
   expect(await screen.findByText("Couldn't save this attempt on this device. Try again.")).toBeTruthy();
   expect(await store.allAttempts()).toHaveLength(0);
   fireEvent.click(await ready('Submit'));
+  await dismissCelebration();
   expect(await screen.findByText(/Saved to your review sheet/)).toBeTruthy();
   expect(await store.allAttempts()).toHaveLength(1);
 });
@@ -109,6 +118,7 @@ test('if only clearing the draft fails, the attempt still counts once and the re
   vi.spyOn(store, 'putKv').mockImplementation((key, value) =>
     key.startsWith('draft:') && value === null ? Promise.reject(new Error('disk full')) : realPutKv(key, value));
   fireEvent.click(await ready('Submit'));
+  await dismissCelebration();
   expect(await screen.findByText(/Saved to your review sheet/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull();
   expect(await store.allAttempts()).toHaveLength(1);
@@ -138,6 +148,8 @@ test('Give up stores a failed attempt and opens the reflection with the rating f
   await waitFor(async () => expect(await store.allAttempts()).toHaveLength(1));
   expect((await store.allAttempts())[0]).toMatchObject({ passed: false, rating: 'failed' });
   expect(await screen.findByText(/Counted as failed/)).toBeTruthy();
+  // Giving up is not a win, so there is no celebration.
+  expect(screen.queryByText('Solved!')).toBeNull();
   for (const name of [/^Easy/, /^Shaky/, /^Failed/]) {
     expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
   }
@@ -202,4 +214,37 @@ test('a Python crash is explained, not shown as "0 of 0 passed"', async () => {
   fireEvent.click(await ready('Run'));
   expect(await screen.findByText(/Python crashed/)).toBeTruthy();
   expect(screen.queryByText(/0 of 0 passed/)).toBeNull();
+});
+
+test('a pass celebrates first, with the XP, streak and goal, then shows the reflection', async () => {
+  const { store } = setup(() => ({ timedOut: false, results: [pass(0), pass(1)] }));
+  fireEvent.click(await ready('Submit'));
+  expect(await screen.findByText('Solved!')).toBeTruthy();
+  // Easy, no hints: 10 x 1.5. First solve today: streak 1, goal 1 of 1.
+  expect(screen.getByText('+15')).toBeTruthy();
+  expect(screen.getByText('1/1')).toBeTruthy();
+  expect(screen.getByText('Two Sum · 2 of 2 tests')).toBeTruthy();
+  expect(screen.queryByText(/Saved to your review sheet/)).toBeNull();
+  await waitFor(async () => expect(await store.allAttempts()).toHaveLength(1));
+  await dismissCelebration();
+  expect(await screen.findByText(/Saved to your review sheet/)).toBeTruthy();
+  expect(screen.queryByText('Solved!')).toBeNull();
+});
+
+test('the celebration counts earlier solves and the streak from before today', async () => {
+  const store = new LocalStore(`solve-${++n}`);
+  const earlier = (id: string, localDay: string) => ({ id, problemSlug: 'x', deviceId: 'd', createdAt: `${localDay}T09:00:00.000Z`, localDay,
+    kind: 'solve' as const, passed: true, rating: 'easy' as const, maxHintLevel: 0 as const, code: '', dueDay: null });
+  await store.addAttempt(earlier('y1', '2026-12-12'));
+  await store.addAttempt(earlier('y2', '2026-12-13'));
+  await store.addAttempt(earlier('t1', '2026-12-14'));
+  await store.putKv('settings', { dailyGoal: 1, importDone: true });
+  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: false, results: [pass(0)] }) as RunOutcome };
+  render(<Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}><SolveScreen slug="two-sum" /></Services.Provider>);
+  fireEvent.click(await ready('Submit'));
+  await screen.findByText('Solved!');
+  // Dec 12, 13 and 14 all met the goal of 1: a 3-day streak. Two solves today,
+  // counting the new one only once.
+  expect(screen.getByText('3')).toBeTruthy();
+  expect(screen.getByText('2/1')).toBeTruthy();
 });

@@ -1,12 +1,16 @@
 // Solving one problem: read it, write code, run the examples, submit against every
-// test. A pass is saved straight away (no extra tap); then the Reflection screen lets
-// you change how it felt and note what tripped you up.
+// test. A pass is saved straight away (no extra tap) and celebrated; then the
+// Reflection screen lets you change how it felt and note what tripped you up.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { settingsFrom, useAttempts, useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import { suggestedRating } from '../domain/schedule';
+import { solvesPerDay, streakState } from '../domain/streak';
+import { attemptXp } from '../domain/xp';
 import type { Attempt, HintLevel, Problem, Rating, TestResult } from '../domain/types';
 import type { RunOutcome } from '../runner/client';
+import { Celebration } from './Celebration';
 import { Editor, type EditorHandle } from './Editor';
 import { KeyRow } from './KeyRow';
 import { Markdown } from './Markdown';
@@ -45,6 +49,10 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const [outcome, setOutcome] = useState<{ kind: RunKind; result: RunOutcome } | null>(null);
   const [pythonError, setPythonError] = useState<string | null>(null);
   const [saved, setSaved] = useState<Attempt | null>(null);
+  // True between a passing save and the celebration being dismissed.
+  const [celebrating, setCelebrating] = useState(false);
+  const attempts = useAttempts();
+  const kv = useKv();
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [maxHint, setMaxHint] = useState<HintLevel>(0);
@@ -119,8 +127,28 @@ export function SolveScreen({ slug, renderHints }: Props) {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     await store.putKv(`draft:${slug}`, null).catch(() => {});
     setConfirmGiveUp(false);
+    setCelebrating(passed);
     setSaved(attempt);
   };
+
+  // A pass gets its moment first: what it earned, the streak, and today's goal.
+  if (saved && celebrating) {
+    // The store refresh may or may not include the new attempt yet, so add it and
+    // drop any copy by id.
+    const all = [...(attempts ?? []).filter((a) => a.id !== saved.id), saved];
+    const day = today();
+    const passedCount = outcome && !outcome.result.timedOut ? outcome.result.results.length : 0;
+    return (
+      <Celebration
+        xp={attemptXp(saved, problem.difficulty)}
+        streak={streakState(all, settingsFrom(kv).dailyGoal, day).current}
+        goal={{ done: solvesPerDay(all).get(day) ?? 0, target: settingsFrom(kv).dailyGoal }}
+        title={problem.title}
+        passedText={`${passedCount} of ${passedCount} tests`}
+        onDone={() => setCelebrating(false)}
+      />
+    );
+  }
 
   // Once saved, the attempt is done: reflect on it, then back to the path.
   if (saved) {
