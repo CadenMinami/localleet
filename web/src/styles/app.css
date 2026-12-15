@@ -234,6 +234,21 @@ button:disabled { opacity: 0.5; cursor: default; }
   padding: 0.05em 0.35em;
   border-radius: var(--radius-small);
 }
+/* Worked examples: a heading each, then Input/Output in the code font in a plain
+   bordered box (neutral, so it doesn't borrow a colour that means something else). */
+.examples { max-width: 68ch; margin-top: var(--space-5); display: grid; gap: var(--space-4); }
+.example h2 { font-size: var(--text-base); margin: 0 0 var(--space-2); }
+.example-io {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.example-io strong { font-family: var(--font-ui); font-weight: 800; }
 .constraints li { color: var(--muted); }
 .constraints code { color: var(--ink); }
 .constraints { margin-top: var(--space-5); }

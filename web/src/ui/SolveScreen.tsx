@@ -12,6 +12,7 @@ import type { Attempt, HintLevel, Problem, Rating, TestResult } from '../domain/
 import type { RunOutcome } from '../runner/client';
 import { Celebration } from './Celebration';
 import { Editor, type EditorHandle } from './Editor';
+import { Examples } from './Examples';
 import { KeyRow } from './KeyRow';
 import { LastTime, lastReflection } from './LastTime';
 import { Markdown } from './Markdown';
@@ -188,6 +189,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
         <section class={paneClass('problem')} aria-label="Problem">
           {last && <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating} />}
           <div class="statement"><Markdown text={problem.statement ?? ''} /></div>
+          <Examples problem={problem} />
           {problem.constraints?.length ? (
             <div class="constraints">
               <h2>Constraints</h2>

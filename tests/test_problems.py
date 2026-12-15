@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from judge.harness import run_tests
+from tools.build_bundle import build
 from tools.schema import load_catalog, load_problem
 
 AUTHORED = sorted(Path("problems").glob("*/*.yaml"))
@@ -19,6 +20,25 @@ def test_each_problem_file_sits_in_its_catalog_unit() -> None:
     units = {p.slug: p.unit for p in load_catalog(Path("problems/catalog.yaml")).problems}
     for path in AUTHORED:
         assert units[path.stem] == path.parent.name and load_problem(path).slug == path.stem
+
+
+@pytest.mark.parametrize("path", AUTHORED, ids=lambda p: p.stem)
+def test_problem_has_worked_examples(path: Path) -> None:
+    # The Problem pane shows tests marked `example: true` as worked examples, so every
+    # problem needs at least two, and the flag must be a real yes/no (not "yes" or 1).
+    p = load_problem(path)
+    flags = [t["example"] for t in p.tests]
+    assert all(isinstance(f, bool) for f in flags), path.stem
+    assert flags.count(True) >= 2, f"{path.stem} has {flags.count(True)} example tests"
+
+
+def test_bundle_carries_what_the_examples_need() -> None:
+    # The app builds the examples from the starter, the method name and the example flags.
+    authored = [p for p in build(Path("."))["problems"] if p["authored"]]
+    assert authored
+    for p in authored:
+        assert p["starter"] and all("example" in t for t in p["tests"]), p["slug"]
+        assert p["method"] if p["kind"] == "function" else p["class_name"], p["slug"]
 
 
 @pytest.mark.parametrize("path", AUTHORED, ids=lambda p: p.stem)

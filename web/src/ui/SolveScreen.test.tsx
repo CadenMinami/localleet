@@ -17,7 +17,18 @@ const problem: Problem = {
   authored: true, statement: 'Find **two** indices.', constraints: ['2 <= n'], starter: 'class Solution:\n    pass\n',
   kind: 'function', method: 'twoSum', tests: [],
 };
-const bundle: Bundle = { units: [{ slug: 'arrays-hashing', title: 'Arrays & Hashing' }], problems: [problem], judge: {} };
+// A second problem with example and hidden tests, for the worked examples.
+const parens: Problem = {
+  slug: 'valid-parentheses', title: 'Valid Parentheses', unit: 'stack', difficulty: 'easy', url: 'https://leetcode.com/problems/valid-parentheses/',
+  authored: true, statement: 'Check the brackets.', constraints: ['1 <= s.length'], kind: 'function', method: 'isValid',
+  starter: 'class Solution:\n    def isValid(self, s: str) -> bool:\n        pass\n',
+  tests: [
+    { args: ['{[]}()'], expected: true, example: true },
+    { args: ['(]'], expected: false, example: true },
+    { args: ['hidden-case'], expected: false, example: false },
+  ],
+};
+const bundle: Bundle = { units: [{ slug: 'arrays-hashing', title: 'Arrays & Hashing' }], problems: [problem, parens], judge: {} };
 
 const pass = (i: number): TestResult => ({ index: i, passed: true, input: '[1, 2], 3', expected: '[0, 1]', actual: '[0, 1]', stdout: '', error: null });
 const fail = (i: number): TestResult => ({ ...pass(i), passed: false, input: '[3, 3], 6', actual: '[]' });
@@ -30,13 +41,13 @@ async function ready(name: string): Promise<HTMLButtonElement> {
 }
 
 let n = 0;
-function setup(outcome: (which: string) => RunOutcome) {
+function setup(outcome: (which: string) => RunOutcome, slug = 'two-sum') {
   const store = new LocalStore(`solve-${++n}`);
   const calls: string[] = [];
   const runner = { warmUp: async () => {}, runTests: async (_c: string, _p: Problem, which: 'examples' | 'all') => { calls.push(which); return outcome(which); } };
   const { unmount } = render(
     <Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}>
-      <SolveScreen slug="two-sum" />
+      <SolveScreen slug={slug} />
     </Services.Provider>,
   );
   return { store, calls, unmount };
@@ -263,4 +274,24 @@ test('the Problem tab opens with what you wrote last time', async () => {
   expect(problemPane.firstElementChild!.className).toBe('last-time');
   expect(problemPane.textContent).toContain('Edge case');
   expect(problemPane.textContent).toContain('empty input');
+});
+
+test('the Problem pane shows worked examples between the statement and the constraints', async () => {
+  setup(() => ({ timedOut: true }), 'valid-parentheses');
+  const problemPane = screen.getByRole('region', { name: 'Problem' });
+  expect(problemPane.textContent).toContain('Example 1');
+  expect(problemPane.textContent).toContain('Example 2');
+  expect(problemPane.textContent).toContain('s = "{[]}()"');
+  expect(problemPane.textContent).toContain('Output: true');
+  // Hidden tests stay hidden.
+  expect(problemPane.textContent).not.toContain('hidden-case');
+  expect(problemPane.textContent).not.toContain('Example 3');
+  const order = [...problemPane.children].map((el) => el.className);
+  expect(order.indexOf('statement')).toBeLessThan(order.indexOf('examples'));
+  expect(order.indexOf('examples')).toBeLessThan(order.indexOf('constraints'));
+});
+
+test('a problem with no example tests shows no Examples section', () => {
+  setup(() => ({ timedOut: true }));
+  expect(screen.getByRole('region', { name: 'Problem' }).querySelector('.examples')).toBeNull();
 });
