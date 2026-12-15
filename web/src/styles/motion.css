@@ -40,7 +40,8 @@
   .secondary,
   .danger,
   .rating,
-  .due a {
+  .due a,
+  .node-face {
     transition: transform 80ms ease-out, box-shadow 80ms ease-out;
   }
 }

@@ -1,106 +1,312 @@
-// Home: the guided path. Reviews due today come first, then the 18 units in
-// roadmap order, each a winding row of problems. The next problem is the big one.
+// Home: the map. Reviews due today come first, then the units in roadmap order.
+// It can be drawn two ways (picked with the switch at the top and remembered on
+// this device): a winding path of chunky round nodes, or a card per unit with a
+// grid of nodes. Units after the one you're working on fold into a single row.
 
-import { useEffect, useRef } from 'preact/hooks';
+import type { ComponentChildren, Ref } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useServices } from '../app/services';
-import { useProgress } from '../app/progress';
+import { useProgress, type Progress } from '../app/progress';
+import { getPref, MAP_VIEW_KEY, setPref, type MapView } from '../app/prefs';
 import { solveHref } from '../app/router';
 import type { PathUnit } from '../domain/path';
+import { Duck } from './Duck';
 import { StreakHeader } from './StreakHeader';
 
 // How far each node sways from the centre line, in px, so the path winds.
 const SWAY = 56;
 const swayFor = (i: number) => Math.round(Math.sin(i * 0.95) * SWAY);
 
+// Unit banners cycle through these colours, so neighbouring units look different.
+const TONES = ['green', 'blue', 'purple', 'orange'] as const;
+const toneFor = (unitIndex: number) => `tone-${TONES[unitIndex % TONES.length]}`;
+
+// How a node looks. Same as its path status, plus "review" for anything due today.
+type Look = 'done' | 'next' | 'review' | 'open' | 'locked' | 'unwritten';
+
+const ICONS: Record<Look, string> = {
+  done: '✓', next: '★', review: '↻', open: '★', locked: '★', unwritten: '…',
+};
+
+/** Everything both views need to draw a unit, worked out once per render. */
+interface MapContext {
+  progress: Progress;
+  titles: Map<string, string>;
+  due: Set<string>;
+  // Where the page scrolls to on first load: the next node, or the current banner.
+  focusRef: Ref<HTMLElement>;
+  isFolded: (unit: PathUnit, index: number) => boolean;
+  toggle: (slug: string) => void;
+  expanded: Set<string>;
+}
+
+function readView(): MapView {
+  const saved = getPref<string>(MAP_VIEW_KEY, 'path');
+  return saved === 'cards' ? 'cards' : 'path';
+}
+
 export function PathScreen() {
   const { bundle } = useServices();
   const progress = useProgress();
-  const nextRef = useRef<HTMLAnchorElement>(null);
+  const focusRef = useRef<HTMLElement>(null);
   const scrolled = useRef(false);
+  const [view, setView] = useState<MapView>(readView);
+  // Folded units the person has opened. Kept while the screen is open.
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
-    if (progress && !scrolled.current && nextRef.current?.scrollIntoView) {
+    if (progress && !scrolled.current && focusRef.current?.scrollIntoView) {
       scrolled.current = true;
-      nextRef.current.scrollIntoView({ block: 'center' });
+      focusRef.current.scrollIntoView({ block: 'center' });
     }
   }, [progress]);
 
   if (!progress) return <div class="screen"><p class="muted">Loading…</p></div>;
-  const titles = new Map(bundle.problems.map((p) => [p.slug, p.title]));
   const { path } = progress;
+  const currentIndex = path.units.findIndex((u) => u.slug === path.currentUnitSlug);
+
+  const chooseView = (next: MapView) => {
+    setView(next);
+    setPref(MAP_VIEW_KEY, next);
+  };
+
+  const ctx: MapContext = {
+    progress,
+    titles: new Map(bundle.problems.map((p) => [p.slug, p.title])),
+    due: new Set(path.dueToday),
+    focusRef,
+    // Fold everything after the current unit, unless it has been opened.
+    isFolded: (unit, index) => currentIndex >= 0 && index > currentIndex && !expanded.has(unit.slug),
+    toggle: (slug) => setExpanded((old) => {
+      const next = new Set(old);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    }),
+    expanded,
+  };
 
   return (
     <div class="screen path-screen">
       <StreakHeader progress={progress} />
+
+      <ViewSwitch view={view} onChange={chooseView} />
 
       {path.dueToday.length > 0 && (
         <section class="due" aria-label="Due today">
           <h2>Due for review</h2>
           <ul>
             {path.dueToday.map((slug) => (
-              <li><a href={solveHref(slug)}><span class="due-dot" aria-hidden="true" />{titles.get(slug)}</a></li>
+              <li><a href={solveHref(slug)}><span class="due-icon" aria-hidden="true">↻</span>{ctx.titles.get(slug)}</a></li>
             ))}
           </ul>
         </section>
       )}
 
-      {path.units.map((unit, unitIndex) => (
-        <UnitTrail unit={unit} index={unitIndex} titles={titles} nextSlug={path.nextSlug} nextRef={nextRef} />
-      ))}
+      {view === 'path' ? <PathView ctx={ctx} /> : <CardsView ctx={ctx} />}
 
-      {path.nextSlug === null && <p class="muted path-end">You’ve reached the end of the written problems. More units are on the way.</p>}
+      {path.nextSlug === null && (
+        <div class="path-end">
+          {path.currentUnitSlug === null && <Duck stage={progress.duck.stage} mood={progress.duck.mood} size={72} />}
+          <p class="muted">You’ve solved every written problem. More are on the way.</p>
+        </div>
+      )}
     </div>
   );
 }
 
-function UnitTrail({ unit, index, titles, nextSlug, nextRef }: {
-  unit: PathUnit; index: number; titles: Map<string, string>; nextSlug: string | null;
-  nextRef: { current: HTMLAnchorElement | null };
-}) {
-  const solved = unit.nodes.filter((n) => n.status === 'done').length;
+// Two-option switch between the path and the cards. Real radio buttons under the
+// hood, so arrow keys and screen readers work without extra code.
+function ViewSwitch({ view, onChange }: { view: MapView; onChange: (v: MapView) => void }) {
+  const options: { value: MapView; label: string }[] = [
+    { value: 'path', label: 'Path' },
+    { value: 'cards', label: 'Cards' },
+  ];
   return (
-    <section class={`unit${unit.unlocked ? '' : ' is-locked'}`} aria-label={`Unit ${index + 1}: ${unit.title}`}>
-      <header class="unit-head">
-        <MasteryRing value={unit.mastery} />
+    <div class="view-switch" role="radiogroup" aria-label="Map view">
+      {options.map((o) => (
+        <label class={view === o.value ? 'is-on' : ''}>
+          <input type="radio" name="map-view" value={o.value} checked={view === o.value} onChange={() => onChange(o.value)} />
+          {o.label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+// ---------- the winding path ----------
+
+function PathView({ ctx }: { ctx: MapContext }) {
+  return <>{ctx.progress.path.units.map((unit, i) => <PathUnitView ctx={ctx} unit={unit} index={i} />)}</>;
+}
+
+function PathUnitView({ ctx, unit, index }: { ctx: MapContext; unit: PathUnit; index: number }) {
+  const { path, duck } = ctx.progress;
+  const solved = unit.nodes.filter((n) => n.status === 'done').length;
+  const label = `Unit ${index + 1}: ${unit.title}`;
+
+  // Past the current unit: one grey row that opens to show the trail.
+  if (ctx.isFolded(unit, index) || ctx.expanded.has(unit.slug)) {
+    const open = ctx.expanded.has(unit.slug);
+    return (
+      <section class="unit" aria-label={label}>
+        <FoldRow unit={unit} index={index} solved={solved} open={open} onToggle={() => ctx.toggle(unit.slug)} />
+        {open && <Trail ctx={ctx} unit={unit} index={index} />}
+      </section>
+    );
+  }
+
+  const isCurrent = unit.slug === path.currentUnitSlug;
+  // With no next problem the duck waits by the current unit's banner instead.
+  const duckHere = isCurrent && path.nextSlug === null;
+  const note = unit.complete ? ' · complete!' : isCurrent ? ' · keep going!' : '';
+  return (
+    <section class="unit" aria-label={label}>
+      <div class={`unit-banner ${toneFor(index)}`} ref={duckHere ? (ctx.focusRef as Ref<HTMLDivElement>) : undefined}>
         <div>
           <h2>{unit.title}</h2>
-          <p class="muted">{solved} of {unit.nodes.length} solved{unit.unlocked ? '' : '. Finish the unit before to unlock'}</p>
+          <p>Unit {index + 1} · {solved} of {unit.nodes.length}{note}</p>
         </div>
-      </header>
-      <ol class="trail">
-        {unit.nodes.map((node, i) => {
-          const title = titles.get(node.slug) ?? node.slug;
-          const style = { '--sway': `${swayFor(i + index * 3)}px` };
-          if (node.status === 'unwritten') {
-            return (
-              <li class="node unwritten" style={style} aria-disabled="true">
-                <span class="dot" aria-hidden="true" />
-                <span class="node-title">{title}<span class="muted"> (coming soon)</span></span>
-              </li>
-            );
-          }
-          const isNext = node.slug === nextSlug;
-          return (
-            <li class={`node ${node.status}`} style={style}>
-              <a href={solveHref(node.slug)} ref={isNext ? nextRef : undefined} aria-label={isNext ? `Start ${title}` : `${title}${node.status === 'done' ? ', solved' : ''}`}>
-                <span class="dot" aria-hidden="true">{node.status === 'done' ? '✓' : ''}</span>
-                <span class="node-title">{title}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ol>
+        {duckHere && <span class="banner-duck anim-bob"><Duck stage={duck.stage} mood={duck.mood} size={56} /></span>}
+      </div>
+      <Trail ctx={ctx} unit={unit} index={index} />
     </section>
   );
 }
 
-function MasteryRing({ value }: { value: number }) {
-  const r = 18;
-  const circumference = 2 * Math.PI * r;
+function Trail({ ctx, unit, index }: { ctx: MapContext; unit: PathUnit; index: number }) {
+  const { duck, path } = ctx.progress;
   return (
-    <svg class="mastery" viewBox="0 0 44 44" width="44" height="44" role="img" aria-label={`Mastery ${Math.round(value * 100)}%`}>
-      <circle cx="22" cy="22" r={r} class="mastery-track" />
-      {value > 0 && <circle cx="22" cy="22" r={r} class="mastery-fill" stroke-dasharray={`${value * circumference} ${circumference}`} transform="rotate(-90 22 22)" />}
-    </svg>
+    <ol class="trail">
+      {unit.nodes.map((node, i) => {
+        const sway = swayFor(i + index * 3);
+        const isNext = node.slug === path.nextSlug;
+        return (
+          <li class={`map-node ${lookFor(node.slug, node.status, ctx)}`} style={{ '--sway': `${sway}px` }}>
+            <NodeButton ctx={ctx} slug={node.slug} status={node.status} withTitle />
+            {isNext && (
+              // The duck stands on the side of the node facing the middle of the screen.
+              <span class={`node-duck ${sway > 0 ? 'on-left' : 'on-right'} anim-bob`}>
+                <Duck stage={duck.stage} mood={duck.mood} size={60} />
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// ---------- the unit cards ----------
+
+function CardsView({ ctx }: { ctx: MapContext }) {
+  const { path, duck } = ctx.progress;
+  const current = path.units.find((u) => u.slug === path.currentUnitSlug);
+  const reviews = path.dueToday.length;
+  const upNext = path.nextSlug
+    ? ctx.titles.get(path.nextSlug) ?? path.nextSlug
+    : current ? `finish ${current.title}` : 'nothing, all done!';
+  return (
+    <>
+      <div class="up-next">
+        <span class="anim-bob"><Duck stage={duck.stage} mood={duck.mood} size={54} /></span>
+        <p>
+          Up next: <strong>{upNext}</strong>
+          {reviews > 0 && <span class="muted">{reviews === 1 ? '1 review waiting too' : `${reviews} reviews waiting too`}</span>}
+        </p>
+      </div>
+      {path.units.map((unit, i) => <UnitCard ctx={ctx} unit={unit} index={i} />)}
+    </>
+  );
+}
+
+function UnitCard({ ctx, unit, index }: { ctx: MapContext; unit: PathUnit; index: number }) {
+  const { path } = ctx.progress;
+  const solved = unit.nodes.filter((n) => n.status === 'done').length;
+  const label = `Unit ${index + 1}: ${unit.title}`;
+  const isCurrent = unit.slug === path.currentUnitSlug;
+  const share = unit.nodes.length ? solved / unit.nodes.length : 0;
+  const foldable = ctx.isFolded(unit, index) || ctx.expanded.has(unit.slug);
+  const open = !foldable || ctx.expanded.has(unit.slug);
+
+  return (
+    <section
+      class={`unit-card ${toneFor(index)}${isCurrent ? ' is-current' : ''}${foldable ? ' is-folded' : ''}`}
+      aria-label={label}
+      ref={isCurrent && path.nextSlug === null ? (ctx.focusRef as Ref<HTMLElement>) : undefined}
+    >
+      {foldable ? (
+        <FoldRow unit={unit} index={index} solved={solved} open={open} onToggle={() => ctx.toggle(unit.slug)} />
+      ) : (
+        <header>
+          <h2>{unit.title}</h2>
+          <p class="muted">{solved} of {unit.nodes.length} solved</p>
+        </header>
+      )}
+      <div class="unit-bar" aria-hidden="true"><i style={{ width: `${Math.round(share * 100)}%` }} /></div>
+      {open && (
+        <ol class="node-grid">
+          {unit.nodes.map((node) => (
+            <li class={`map-node ${lookFor(node.slug, node.status, ctx)}`}>
+              <NodeButton ctx={ctx} slug={node.slug} status={node.status} withTitle={false} />
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+// ---------- shared pieces ----------
+
+// The grey "🔒 Graphs   2 / 13" row standing in for a folded unit.
+function FoldRow({ unit, index, solved, open, onToggle }: {
+  unit: PathUnit; index: number; solved: number; open: boolean; onToggle: () => void;
+}) {
+  return (
+    <button type="button" class="unit-fold" aria-expanded={open} aria-label={`Unit ${index + 1}: ${unit.title}, ${solved} of ${unit.nodes.length} solved`} onClick={onToggle}>
+      <span>🔒 {unit.title}</span>
+      <span>{solved} / {unit.nodes.length}</span>
+    </button>
+  );
+}
+
+function lookFor(slug: string, status: PathUnit['nodes'][number]['status'], ctx: MapContext): Look {
+  // The suggested problem keeps its START look even if it's also due.
+  if (status !== 'next' && status !== 'unwritten' && ctx.due.has(slug)) return 'review';
+  return status;
+}
+
+// One round chunky node. Written problems are links; unwritten ones aren't.
+function NodeButton({ ctx, slug, status, withTitle }: {
+  ctx: MapContext; slug: string; status: PathUnit['nodes'][number]['status']; withTitle: boolean;
+}) {
+  const title = ctx.titles.get(slug) ?? slug;
+  const look = lookFor(slug, status, ctx);
+  const face = <span class="node-face" aria-hidden="true">{ICONS[look]}</span>;
+  const caption = (extra?: ComponentChildren) => (
+    <span class={withTitle ? 'node-title' : 'node-title is-small'}>{title}{extra}</span>
+  );
+
+  if (status === 'unwritten') {
+    return (
+      <span class="node-link" aria-disabled="true">
+        {face}
+        {caption(<span class="muted"> (coming soon)</span>)}
+      </span>
+    );
+  }
+
+  const isNext = look === 'next';
+  const name = isNext ? `Start ${title}`
+    : look === 'review' ? `${title}, due for review`
+    : look === 'done' ? `${title}, solved`
+    : title;
+  return (
+    <a class="node-link" href={solveHref(slug)} aria-label={name} ref={isNext ? (ctx.focusRef as Ref<HTMLAnchorElement>) : undefined}>
+      {isNext && <span class="start-tag" aria-hidden="true"><span class="anim-bob">START</span></span>}
+      <span class={isNext ? 'node-ring anim-pulse' : 'node-ring'}>{face}</span>
+      {caption()}
+    </a>
   );
 }

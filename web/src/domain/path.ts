@@ -22,6 +22,9 @@ export interface PathState {
   units: PathUnit[];
   dueToday: string[];
   nextSlug: string | null;
+  // The unit you're working through: the one holding nextSlug, or (when every
+  // written problem is solved) the first unit that isn't complete yet.
+  currentUnitSlug: string | null;
 }
 
 export function groupBySlug(attempts: Attempt[]): Map<string, Attempt[]> {
@@ -73,5 +76,6 @@ export function pathState(bundle: Bundle, attempts: Attempt[], today: string,
     if (dueDay && dueDay <= today) due.push({ slug: p.slug, day: dueDay, order });
   });
   due.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.order - b.order));
-  return { units, dueToday: due.map((d) => d.slug), nextSlug };
+  const nextUnit = next ? next.unit : units.find((u) => !u.complete)?.slug;
+  return { units, dueToday: due.map((d) => d.slug), nextSlug, currentUnitSlug: nextUnit ?? null };
 }

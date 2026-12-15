@@ -1,5 +1,6 @@
 import { pathState } from './path';
-import { imported, smallBundle, solve } from '../test/factories';
+import { imported, problem, smallBundle, solve } from '../test/factories';
+import type { Bundle } from './types';
 
 test('fresh start: first unit open, second locked, next is the first problem', () => {
   const s = pathState(smallBundle(), [], '2026-12-01');
@@ -43,4 +44,25 @@ test('a due-date override moves a problem out of today', () => {
 test('mastery is the share of a unit rated easy last time', () => {
   const xs = [solve({ problemSlug: 'p1', rating: 'easy' }), solve({ problemSlug: 'p2', rating: 'shaky' })];
   expect(pathState(smallBundle(), xs, '2026-12-01').units[0].mastery).toBeCloseTo(1 / 3);
+});
+
+test('the current unit holds the next problem', () => {
+  expect(pathState(smallBundle(), [], '2026-12-01').currentUnitSlug).toBe('u1');
+});
+
+test('with every written problem solved, the current unit is the first incomplete one', () => {
+  // u2 and u3 both have an unwritten problem, so neither can be complete.
+  const bundle: Bundle = {
+    units: [{ slug: 'u1', title: 'One' }, { slug: 'u2', title: 'Two' }, { slug: 'u3', title: 'Three' }],
+    problems: [problem('a1', 'u1'), problem('b1', 'u2'), problem('b2', 'u2', false), problem('c1', 'u3', false)],
+    judge: {},
+  };
+  const s = pathState(bundle, ['a1', 'b1'].map((p) => imported(p, '2026-12-20')), '2026-12-01');
+  expect(s.nextSlug).toBeNull();
+  expect(s.currentUnitSlug).toBe('u2');
+});
+
+test('no current unit once everything is complete', () => {
+  const all = ['p1', 'p2', 'p3', 'q1', 'q2', 'q3'].map((p) => imported(p, '2026-12-20'));
+  expect(pathState(smallBundle(), all, '2026-12-01').currentUnitSlug).toBeNull();
 });

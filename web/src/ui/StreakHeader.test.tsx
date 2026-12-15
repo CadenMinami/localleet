@@ -12,7 +12,7 @@ function progressFixture(): Progress {
   return {
     attempts: [],
     settings: { ...DEFAULT_SETTINGS, dailyGoal: 1 },
-    path: { units: [], dueToday: [], nextSlug: null },
+    path: { units: [], dueToday: [], nextSlug: null, currentUnitSlug: null },
     streak: { current: 12, freezes: 0, metToday: true, days: { '2026-12-14': 'met' } },
     solvedToday: 1,
     totalXp: 340,
