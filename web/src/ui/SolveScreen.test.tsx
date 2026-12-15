@@ -92,6 +92,28 @@ test('two quick Submit clicks still store one attempt', async () => {
   expect(await store.allAttempts()).toHaveLength(1);
 });
 
+test('if storing the attempt fails, the user is told and can submit again', async () => {
+  const { store } = setup(() => ({ timedOut: false, results: [pass(0)] }));
+  vi.spyOn(store, 'addAttempt').mockRejectedValueOnce(new Error('disk full'));
+  fireEvent.click(await ready('Submit'));
+  expect(await screen.findByText("Couldn't save this attempt on this device. Try again.")).toBeTruthy();
+  expect(await store.allAttempts()).toHaveLength(0);
+  fireEvent.click(await ready('Submit'));
+  expect(await screen.findByText(/Saved to your review sheet/)).toBeTruthy();
+  expect(await store.allAttempts()).toHaveLength(1);
+});
+
+test('if only clearing the draft fails, the attempt still counts once and the reflection shows', async () => {
+  const { store } = setup(() => ({ timedOut: false, results: [pass(0)] }));
+  const realPutKv = store.putKv.bind(store);
+  vi.spyOn(store, 'putKv').mockImplementation((key, value) =>
+    key.startsWith('draft:') && value === null ? Promise.reject(new Error('disk full')) : realPutKv(key, value));
+  fireEvent.click(await ready('Submit'));
+  expect(await screen.findByText(/Saved to your review sheet/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Submit' })).toBeNull();
+  expect(await store.allAttempts()).toHaveLength(1);
+});
+
 test('Run uses examples only and stores nothing', async () => {
   const { store, calls } = setup(() => ({ timedOut: false, results: [pass(0)] }));
   fireEvent.click(await ready('Run'));

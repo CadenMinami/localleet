@@ -46,6 +46,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const [pythonError, setPythonError] = useState<string | null>(null);
   const [saved, setSaved] = useState<Attempt | null>(null);
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [maxHint, setMaxHint] = useState<HintLevel>(0);
   const editor = useRef<EditorHandle | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -99,18 +100,24 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const record = async (passed: boolean, chosen: Rating) => {
     if (saving.current) return;
     saving.current = true;
-    if (saveTimer.current) clearTimeout(saveTimer.current); // the draft is about to be cleared
-    const attempt: Attempt = {
-      id: crypto.randomUUID(), problemSlug: slug, deviceId: await store.deviceId(), createdAt: new Date().toISOString(),
-      localDay: today(), kind: 'solve', passed, rating: chosen, maxHintLevel: maxHint, code: code ?? '', dueDay: null,
-    };
+    setSaveError(false);
+    let attempt: Attempt;
     try {
+      attempt = {
+        id: crypto.randomUUID(), problemSlug: slug, deviceId: await store.deviceId(), createdAt: new Date().toISOString(),
+        localDay: today(), kind: 'solve', passed, rating: chosen, maxHintLevel: maxHint, code: code ?? '', dueDay: null,
+      };
       await store.addAttempt(attempt);
-      await store.putKv(`draft:${slug}`, null);
-    } catch (err) {
-      saving.current = false; // nothing was stored, so let them try again
-      throw err;
+    } catch {
+      // Nothing was stored: say so, and let them submit or give up again.
+      saving.current = false;
+      setSaveError(true);
+      return;
     }
+    // The attempt is stored, so from here on it counts and can't be stored twice.
+    // Clearing the draft is a nicety; if it fails the redo just opens with old code.
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    await store.putKv(`draft:${slug}`, null).catch(() => {});
     setConfirmGiveUp(false);
     setSaved(attempt);
   };
@@ -175,6 +182,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
         </section>
       </div>
 
+      {saveError && <p class="error-text save-error" role="alert">Couldn't save this attempt on this device. Try again.</p>}
       <div class="action-bar">
         {confirmGiveUp ? (
           <>

@@ -226,6 +226,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .constraints ul { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
 .source { margin-top: var(--space-5); font-size: var(--text-sm); }
 
+/* Shown just above the action bar when an attempt couldn't be stored. */
+.save-error { margin: 0; padding: var(--space-2) var(--space-4); background: var(--red-wash); font-weight: 800; }
 .action-bar {
   display: flex;
   align-items: center;
