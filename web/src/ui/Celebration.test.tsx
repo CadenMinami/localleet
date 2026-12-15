@@ -17,11 +17,6 @@ function stubMotion(reduce: boolean) {
   }));
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
-
 test('shows Solved!, the XP earned, the streak and the goal', () => {
   show();
   expect(screen.getByRole('dialog', { name: 'Solved!' })).toBeTruthy();

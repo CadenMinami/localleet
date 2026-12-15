@@ -1,7 +1,5 @@
 import { prefersReducedMotion } from './motion';
 
-afterEach(() => vi.unstubAllGlobals());
-
 test('is false when the browser has no matchMedia (as in jsdom)', () => {
   vi.stubGlobal('matchMedia', undefined);
   expect(prefersReducedMotion()).toBe(false);
