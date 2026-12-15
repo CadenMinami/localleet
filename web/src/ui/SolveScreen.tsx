@@ -13,6 +13,7 @@ import type { RunOutcome } from '../runner/client';
 import { Celebration } from './Celebration';
 import { Editor, type EditorHandle } from './Editor';
 import { KeyRow } from './KeyRow';
+import { LastTime, lastReflection } from './LastTime';
 import { Markdown } from './Markdown';
 import { Reflection } from './Reflection';
 
@@ -160,6 +161,8 @@ export function SolveScreen({ slug, renderHints }: Props) {
   }
 
   const results = outcome && !outcome.result.timedOut ? outcome.result.results : [];
+  // What you wrote after your last real try at this problem, if anything.
+  const last = attempts ? lastReflection(attempts, slug, kv) : null;
   const firstFailure = results.find((r) => !r.passed) ?? null;
 
   const leftTab: Tab = tab === 'hints' ? 'hints' : 'problem';
@@ -183,6 +186,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
       <div class="solve-body">
         <section class={paneClass('problem')} aria-label="Problem">
+          {last && <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating} />}
           <div class="statement"><Markdown text={problem.statement ?? ''} /></div>
           {problem.constraints?.length ? (
             <div class="constraints">

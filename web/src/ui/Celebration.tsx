@@ -11,7 +11,7 @@ import { Duck } from './Duck';
 const AUTO_DISMISS_MS = 2600;
 
 // Each confetti piece: its colour and where it flies to (from the duck).
-const CONFETTI: { color: string; x: number; y: number }[] = [
+export const CONFETTI: { color: string; x: number; y: number }[] = [
   { color: '#58cc02', x: -120, y: -110 }, { color: '#1cb0f6', x: 110, y: -130 },
   { color: '#ffc800', x: -60, y: -170 }, { color: '#ff4b4b', x: 70, y: -80 },
   { color: '#ce82ff', x: -140, y: -30 }, { color: '#58cc02', x: 140, y: -20 },

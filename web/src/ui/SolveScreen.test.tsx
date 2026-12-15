@@ -248,3 +248,19 @@ test('the celebration counts earlier solves and the streak from before today', a
   expect(screen.getByText('3')).toBeTruthy();
   expect(screen.getByText('2/1')).toBeTruthy();
 });
+
+test('the Problem tab opens with what you wrote last time', async () => {
+  const { store } = setup(() => ({ timedOut: true }));
+  const id = 'earlier';
+  await store.addAttempt({
+    id, problemSlug: 'two-sum', deviceId: 'd', createdAt: '2026-12-10T12:00:00.000Z', localDay: '2026-12-10',
+    kind: 'solve', passed: true, rating: 'shaky', maxHintLevel: 0, code: '', dueDay: null,
+  });
+  await store.putKv(`reflect:${id}`, { tags: ['edge-case'], missed: 'empty input', keyIdea: 'check length first' });
+  await store.putKv(`rating:${id}`, 'easy');
+  const problemPane = screen.getByRole('region', { name: 'Problem' });
+  await waitFor(() => expect(problemPane.textContent).toContain('📝 Last time (Dec 10 · Easy)'));
+  expect(problemPane.firstElementChild!.className).toBe('last-time');
+  expect(problemPane.textContent).toContain('Edge case');
+  expect(problemPane.textContent).toContain('empty input');
+});

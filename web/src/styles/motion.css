@@ -28,6 +28,11 @@
     animation: confetti 1.2s ease-out both;
   }
 
+  /* A just-finished unit's banner swells once, like a cheer. */
+  .anim-burst {
+    animation: burst 700ms cubic-bezier(.3, 1.6, .5, 1) both;
+  }
+
   /* The idle duck floats gently up and down. Repeats. */
   .anim-bob {
     animation: bob 2.4s ease-in-out infinite;
@@ -61,6 +66,7 @@
   .anim-pulse,
   .anim-confetti,
   .anim-bob,
+  .anim-burst,
   .press {
     animation: none;
     transition: none;
@@ -96,6 +102,12 @@
   10% { opacity: 1; }
   60% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--x, 0), var(--y, -120px)) rotate(540deg); }
+}
+
+@keyframes burst {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
 }
 
 @keyframes bob {

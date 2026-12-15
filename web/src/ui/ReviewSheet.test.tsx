@@ -59,3 +59,22 @@ test('due-only filter hides rows not due yet', async () => {
   fireEvent.click(screen.getByRole('checkbox', { name: 'Due only' }));
   expect(rowNames()).toEqual(['p2', 'q1']);
 });
+
+test("the latest real attempt's reflection fills Tripped on and Missed", async () => {
+  const store = await seeded('review-6');
+  const older = solve({ problemSlug: 'p2', localDay: '2026-11-20', rating: 'failed' });
+  await store.addAttempt(older);
+  await store.putKv(`reflect:${older.id}`, { tags: ['pattern'], missed: 'old note', keyIdea: '' });
+  // The p2 attempt from seeded() is the newest one; find it to reflect on it.
+  const newest = (await store.allAttempts()).find((a) => a.problemSlug === 'p2' && a.localDay === '2026-12-01')!;
+  await store.putKv(`reflect:${newest.id}`, { tags: ['edge-case'], missed: 'empty input', keyIdea: 'x' });
+  renderWith(<ReviewSheet />, { store });
+  await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(4));
+  const headers = screen.getAllByRole('columnheader').map((h) => h.textContent);
+  expect(headers.indexOf('Tripped on')).toBe(headers.indexOf('Notes') - 2);
+  expect(headers.indexOf('Missed')).toBe(headers.indexOf('Notes') - 1);
+  const p2 = screen.getAllByRole('row').find((r) => r.textContent?.includes('p2'))!;
+  const cells = within(p2).getAllByRole('cell');
+  expect(cells[headers.indexOf('Tripped on')].textContent).toBe('Edge case');
+  expect(cells[headers.indexOf('Missed')].textContent).toBe('empty input');
+});

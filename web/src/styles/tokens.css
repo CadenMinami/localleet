@@ -31,6 +31,8 @@
   --green-wash: #e8f9d9;
   --blue-wash: #ddf4ff;
   --red-wash: #ffe5e5;
+  /* Cream, behind the "Last time" note on a problem you've done before. */
+  --cream-wash: #fff7d6;
   /* Bright green and blue are too faint for small text on white, so text uses
      these darker versions. In dark mode the bright ones read fine. */
   --green-text: #3a8200;
@@ -88,6 +90,7 @@
     --green-wash: #1d3314;
     --blue-wash: #13303d;
     --red-wash: #3a1d20;
+    --cream-wash: #332c14;
     --green-text: var(--green);
     --blue-text: var(--blue);
     --red-text: var(--red);

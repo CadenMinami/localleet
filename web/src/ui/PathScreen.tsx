@@ -7,10 +7,12 @@ import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useServices } from '../app/services';
 import { useProgress, type Progress } from '../app/progress';
+import { prefersReducedMotion } from '../app/motion';
 import { getPref, MAP_VIEW_KEY, setPref, type MapView } from '../app/prefs';
 import { solveHref } from '../app/router';
 import type { PathUnit } from '../domain/path';
 import { Duck } from './Duck';
+import { Confetti, Milestones, useUnitBursts } from './Milestones';
 import { StreakHeader } from './StreakHeader';
 
 // How far each node sways from the centre line, in px, so the path winds.
@@ -38,7 +40,13 @@ interface MapContext {
   isFolded: (unit: PathUnit, index: number) => boolean;
   toggle: (slug: string) => void;
   expanded: Set<string>;
+  // Units just finished, whose banner turns gold with a burst this time only.
+  bursting: Set<string>;
 }
+
+// The class a just-finished unit gets: gold always, the burst only if motion is fine.
+const burstClass = (ctx: MapContext, slug: string) =>
+  ctx.bursting.has(slug) ? (prefersReducedMotion() ? ' is-burst' : ' is-burst anim-burst') : '';
 
 function readView(): MapView {
   const saved = getPref<string>(MAP_VIEW_KEY, 'path');
@@ -53,6 +61,7 @@ export function PathScreen() {
   const [view, setView] = useState<MapView>(readView);
   // Folded units the person has opened. Kept while the screen is open.
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const bursting = useUnitBursts(progress);
 
   useEffect(() => {
     if (progress && !scrolled.current && focusRef.current?.scrollIntoView) {
@@ -84,10 +93,12 @@ export function PathScreen() {
       return next;
     }),
     expanded,
+    bursting,
   };
 
   return (
     <div class="screen path-screen">
+      <Milestones progress={progress} />
       <StreakHeader progress={progress} />
 
       <ViewSwitch view={view} onChange={chooseView} />
@@ -162,7 +173,8 @@ function PathUnitView({ ctx, unit, index }: { ctx: MapContext; unit: PathUnit; i
   const note = unit.complete ? ' · complete!' : isCurrent ? ' · keep going!' : '';
   return (
     <section class="unit" aria-label={label}>
-      <div class={`unit-banner ${toneFor(index)}`} ref={duckHere ? (ctx.focusRef as Ref<HTMLDivElement>) : undefined}>
+      <div class={`unit-banner ${toneFor(index)}${burstClass(ctx, unit.slug)}`} ref={duckHere ? (ctx.focusRef as Ref<HTMLDivElement>) : undefined}>
+        {ctx.bursting.has(unit.slug) && <Confetti />}
         <div>
           <h2>{unit.title}</h2>
           <p>Unit {index + 1} · {solved} of {unit.nodes.length}{note}</p>
@@ -231,10 +243,11 @@ function UnitCard({ ctx, unit, index }: { ctx: MapContext; unit: PathUnit; index
 
   return (
     <section
-      class={`unit-card ${toneFor(index)}${isCurrent ? ' is-current' : ''}${foldable ? ' is-folded' : ''}`}
+      class={`unit-card ${toneFor(index)}${isCurrent ? ' is-current' : ''}${foldable ? ' is-folded' : ''}${burstClass(ctx, unit.slug)}`}
       aria-label={label}
       ref={isCurrent && path.nextSlug === null ? (ctx.focusRef as Ref<HTMLElement>) : undefined}
     >
+      {ctx.bursting.has(unit.slug) && <Confetti />}
       {foldable ? (
         <FoldRow unit={unit} index={index} solved={solved} open={open} onToggle={() => ctx.toggle(unit.slug)} />
       ) : (

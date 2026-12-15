@@ -212,6 +212,21 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 @media (pointer: coarse) { .key-row { display: flex; } }
 
+/* "Last time": what you wrote after your last try, on a cream card above the problem. */
+.last-time {
+  max-width: 68ch;
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--cream-wash);
+  font-size: var(--text-sm);
+}
+.last-time h2 { margin: 0 0 var(--space-2); font-size: var(--text-base); font-weight: 900; }
+.last-time p { margin: 0 0 var(--space-1); }
+.last-time details { margin-top: var(--space-2); }
+/* The summary is the tap target for the hidden key idea, so make it a full 44px. */
+.last-time summary { display: flex; align-items: center; min-height: var(--tap); color: var(--muted); font-weight: 700; cursor: pointer; }
+.last-time details p { margin: 0; font-weight: 700; }
 .statement { max-width: 68ch; }
 .statement p { margin-bottom: var(--space-4); }
 .statement code {
@@ -475,6 +490,22 @@ button:disabled { opacity: 0.5; cursor: default; }
 .unit-banner p { margin: 0; font-size: var(--text-sm); font-weight: 700; opacity: 0.95; }
 .banner-duck { flex: none; display: block; }
 
+/* A unit you just finished: the banner (or card) turns gold, and confetti flies
+   out from its middle. The burst itself is in motion.css (.anim-burst). */
+.unit-banner, .unit-card { position: relative; }
+.unit-banner.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); }
+.unit-card.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); border-color: var(--gold); box-shadow: 0 var(--press-depth) 0 var(--gold-shade); }
+.unit-banner .confetti, .unit-card .confetti { position: absolute; inset: 0; pointer-events: none; }
+.unit-banner .confetti i, .unit-card .confetti i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 14px;
+  border-radius: 3px;
+  opacity: 0;
+}
+
 /* A unit past the one you're on, folded into one grey row. */
 .unit-fold {
   width: 100%;
@@ -674,6 +705,8 @@ select, input[type='date'], input[type='text'], textarea {
 .sheet-table th[aria-sort] button { color: var(--ink); font-weight: 700; }
 /* The problem column stays put while the rest scrolls sideways. */
 .sheet-table .pinned, .sheet-table th:first-child { position: sticky; left: 0; z-index: 2; border-right: 1px solid var(--line); }
+/* Missed notes can be long; let them wrap instead of stretching the table. */
+.sheet-table td.sheet-missed { min-width: 14rem; max-width: 22rem; white-space: normal; }
 .sheet-table .pinned a { color: var(--ink); font-weight: 700; text-decoration: none; }
 .sheet-table tr.is-due .pinned a { color: var(--blue-text); }
 .sheet-table .num { text-align: right; font-variant-numeric: tabular-nums; }

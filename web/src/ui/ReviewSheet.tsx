@@ -2,12 +2,13 @@
 // Due dates and notes can be edited right in the table.
 
 import { useState } from 'preact/hooks';
-import { dueOverridesFrom, ratingOverridesFrom, useAttempts, useKv } from '../app/hooks';
+import { dueOverridesFrom, ratingOverridesFrom, reflectionsFrom, useAttempts, useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import { solveHref } from '../app/router';
 import { groupBySlug } from '../domain/path';
 import { reviewState } from '../domain/schedule';
 import type { HintLevel } from '../domain/types';
+import { latestSolve, tagLabels } from './LastTime';
 
 const HINT_NAMES: Record<HintLevel, string> = { 0: 'None', 1: 'Nudge', 2: 'Approach', 3: 'Outline' };
 const RATING_NAMES = { easy: 'Easy', shaky: 'Shaky', failed: 'Failed' } as const;
@@ -24,6 +25,9 @@ interface Row {
   lastRating: string;
   hints: string;
   due: string;
+  // From the latest real attempt's reflection.
+  tripped: string;
+  missed: string;
   notes: string;
 }
 
@@ -32,7 +36,8 @@ type SortKey = 'pathOrder' | 'title' | 'unitOrder' | 'difficulty' | 'attempts' |
 const COLUMNS: { key: SortKey | null; label: string }[] = [
   { key: 'title', label: 'Problem' }, { key: 'unitOrder', label: 'Unit' }, { key: 'difficulty', label: 'Difficulty' },
   { key: 'attempts', label: 'Attempts' }, { key: 'lastSolved', label: 'Last solved' }, { key: 'lastRating', label: 'Felt' },
-  { key: null, label: 'Hints' }, { key: 'due', label: 'Next due' }, { key: null, label: 'Notes' },
+  { key: null, label: 'Hints' }, { key: 'due', label: 'Next due' },
+  { key: null, label: 'Tripped on' }, { key: null, label: 'Missed' }, { key: null, label: 'Notes' },
 ];
 
 const DIFFICULTY_ORDER: Record<string, number> = { easy: 0, medium: 1, hard: 2 };
@@ -52,18 +57,22 @@ export function ReviewSheet() {
   const day = today();
   const overrides = dueOverridesFrom(kv);
   const ratings = ratingOverridesFrom(kv);
+  const reflections = reflectionsFrom(kv);
 
   let rows: Row[] = pathOrder.filter((p) => bySlug.has(p.slug)).map((p, i) => {
     const mine = bySlug.get(p.slug)!;
     const state = reviewState(mine, overrides[p.slug] ?? null, ratings);
-    const lastSolve = mine.filter((a) => a.kind === 'solve').sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
+    const lastSolve = latestSolve(mine, p.slug);
+    const reflection = lastSolve ? reflections[lastSolve.id] : undefined;
     return {
       slug: p.slug, title: p.title, unit: units.get(p.unit)?.title ?? p.unit, unitOrder: units.get(p.unit)?.order ?? 0,
       pathOrder: i, difficulty: p.difficulty, attempts: state.attemptCount,
       lastSolved: state.lastSolvedDay ?? (mine.some((a) => a.kind === 'import') ? 'Before' : ''),
       lastRating: state.lastRating ? RATING_NAMES[state.lastRating] : '',
       hints: lastSolve ? HINT_NAMES[lastSolve.maxHintLevel] : '',
-      due: state.dueDay ?? '', notes: String(kv.get(`notes:${p.slug}`)?.value ?? ''),
+      due: state.dueDay ?? '',
+      tripped: reflection ? tagLabels(reflection) : '', missed: reflection?.missed ?? '',
+      notes: String(kv.get(`notes:${p.slug}`)?.value ?? ''),
     };
   });
   if (unitFilter) rows = rows.filter((r) => pathOrder.find((p) => p.slug === r.slug)?.unit === unitFilter);
@@ -117,6 +126,8 @@ export function ReviewSheet() {
                     <input type="date" value={r.due} aria-label={`Next due for ${r.title}`}
                            onChange={(e) => void store.putKv(`due:${r.slug}`, (e.target as HTMLInputElement).value || null)} />
                   </td>
+                  <td>{r.tripped}</td>
+                  <td class="sheet-missed">{r.missed}</td>
                   <td>
                     <NotesCell slug={r.slug} title={r.title} initial={r.notes} onSave={(text) => void store.putKv(`notes:${r.slug}`, text)} />
                   </td>
