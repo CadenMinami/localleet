@@ -4,6 +4,12 @@
 import { examplesFor } from '../domain/examples';
 import type { Problem } from '../domain/types';
 
+/** Text with a line-break chance after every comma, so long lists wrap between
+ *  values instead of in the middle of one. Copying the text is unchanged. */
+function wrapAtCommas(text: string) {
+  return text.split(',').flatMap((part, i) => (i === 0 ? [part] : [',', <wbr />, part]));
+}
+
 export function Examples({ problem }: { problem: Problem }) {
   const examples = examplesFor(problem);
   if (examples.length === 0) return null;
@@ -13,7 +19,7 @@ export function Examples({ problem }: { problem: Problem }) {
         <div class="example">
           <h2>Example {i + 1}</h2>
           <pre class="example-io">
-            <strong>Input:</strong> {ex.input}{'\n'}<strong>Output:</strong> {ex.output}
+            <strong>Input:</strong> {wrapAtCommas(ex.input)}{'\n'}<strong>Output:</strong> {wrapAtCommas(ex.output)}
           </pre>
         </div>
       ))}
