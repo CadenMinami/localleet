@@ -25,3 +25,28 @@ test('a screen left open overnight moves to the new day when the app comes back 
   await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
   expect(await screen.findByText('today 0')).toBeTruthy();
 });
+
+function DuckProbe() {
+  const p = useProgress();
+  return <p>{p ? `duck ${p.duck.stage} ${p.duck.mood}` : 'loading'}</p>;
+}
+
+test('the duck gets sleepy at 8pm without a reload', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    vi.setSystemTime(new Date(2026, 11, 14, 19, 30));
+    const store = new LocalStore('progress-hour');
+    const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true as const }) };
+    render(
+      <Services.Provider value={{ bundle: smallBundle(), store, sync: null, runner, today: () => '2026-12-14' }}>
+        <DuckProbe />
+      </Services.Provider>,
+    );
+    expect(await screen.findByText('duck egg waiting')).toBeTruthy();
+    vi.setSystemTime(new Date(2026, 11, 14, 20, 5));
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(await screen.findByText('duck egg sleepy')).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
+});

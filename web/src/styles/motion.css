@@ -33,14 +33,24 @@
     animation: bob 2.4s ease-in-out infinite;
   }
 
-  /* Chunky buttons sink onto their bottom edge when pressed. */
-  .press {
+  /* Chunky buttons sink onto their bottom edge when pressed; here the sink is
+     smoothed out. The press itself works under reduced motion too (see below). */
+  .press,
+  .primary,
+  .secondary,
+  .danger,
+  .rating,
+  .due a {
     transition: transform 80ms ease-out, box-shadow 80ms ease-out;
   }
-  .press:active {
-    transform: translateY(var(--press-depth, 4px));
-    box-shadow: none;
-  }
+}
+
+/* Pressing sinks a chunky button by exactly its bottom edge (--press-depth), so it
+   lands flat. Kept outside the motion check: with reduced motion it just happens
+   instantly, which is still useful feedback. Set --chunk-shade to the edge colour. */
+.press:active {
+  transform: translateY(var(--press-depth, 4px));
+  box-shadow: 0 0 0 var(--chunk-shade, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,19 +1,47 @@
-/* Design tokens. One accent (fern green) marks progress everywhere; red is only for failing tests. */
+/* Design tokens. A bright, bouncy palette: green means "next", gold means "done"
+   and XP, blue means "review", orange is the streak, purple is levelling up, and
+   red is only for failing tests. Every colour that has a chunky bottom edge also
+   has a darker "shade" for that edge. */
 :root {
   color-scheme: light dark;
-  --bg: #f5f6f3;
-  --surface: #ffffff;
-  --ink: #1f2421;
-  --muted: #6a716c;
-  --line: #dde1dc;
-  --accent: #2f7a4f;
-  --accent-ink: #ffffff;
-  --accent-wash: #e6f1e9;
-  --selection: #cfe5d6;
-  --danger: #b3261e;
-  --danger-wash: #fbeceb;
 
-  --font-ui: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  /* The palette. These stay the same in light and dark mode. */
+  --green: #58cc02;
+  --green-shade: #46a302;
+  --gold: #ffc800;
+  --gold-shade: #e0a800;
+  --blue: #1cb0f6;
+  --blue-shade: #1899d6;
+  --orange: #ff9600;
+  --red: #ff4b4b;
+  --red-shade: #ea2b2b;
+  --purple: #ce82ff;
+
+  /* Page colours for light mode (dark mode overrides these below). */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #3c3c3c;
+  --muted: #737373;
+  --line: #e5e5e5;
+  /* Soft tinted backgrounds behind coloured things. */
+  --green-wash: #e8f9d9;
+  --blue-wash: #ddf4ff;
+  --red-wash: #ffe5e5;
+  /* Bright green and blue are too faint for small text on white, so text uses
+     these darker versions. In dark mode the bright ones read fine. */
+  --green-text: #3a8200;
+  --blue-text: #0a78ad;
+  --red-text: #d42a2a;
+
+  /* Older names the rest of app.css still uses, pointed at the new palette. */
+  --accent: var(--green);
+  --accent-ink: #ffffff;
+  --accent-wash: var(--green-wash);
+  --selection: #d7ffb8;
+  --danger: var(--red);
+  --danger-wash: var(--red-wash);
+
+  --font-ui: 'Nunito', system-ui, sans-serif;
   --font-code: 'IBM Plex Mono', ui-monospace, monospace;
 
   /* Type scale (1.2 ratio from a 17px base, comfortable on a phone). */
@@ -32,26 +60,31 @@
   --space-6: 2rem;
   --space-7: 3rem;
 
-  --radius-small: 6px;
-  --radius-control: 10px;
+  --radius-small: 8px;
+  --radius-control: 16px;
   --radius-node: 999px;
   --nav-height: 64px;
   --rail-width: 92px;
   --tap: 44px;
+
+  /* How tall a chunky button's bottom edge is. Pressing sinks the button by
+     exactly this much, so it lands flat on its edge. */
+  --press-depth: 4px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141815;
-    --surface: #1b201c;
-    --ink: #e6eae5;
-    --muted: #9aa29c;
-    --line: #2c332e;
-    --accent: #6cc48f;
-    --accent-ink: #0f1a13;
-    --accent-wash: #1f2e24;
-    --selection: #2b4634;
-    --danger: #f2827a;
-    --danger-wash: #321c1a;
+    --bg: #131f24;
+    --surface: #1a2a31;
+    --ink: #f1f7fb;
+    --muted: #93a6b0;
+    --line: #37464f;
+    --green-wash: #1d3314;
+    --blue-wash: #13303d;
+    --red-wash: #3a1d20;
+    --green-text: var(--green);
+    --blue-text: var(--blue);
+    --red-text: var(--red);
+    --selection: #2b4a1a;
   }
 }
