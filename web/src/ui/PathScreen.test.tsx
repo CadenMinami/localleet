@@ -102,3 +102,14 @@ test('a problem due today shows as a review node', async () => {
   const link = within(unit).getByRole('link', { name: /p2/ });
   expect(link.closest('li')!.classList.contains('review')).toBe(true);
 });
+
+test('a folded unit that is already complete shows a tick, not a lock', async () => {
+  // u1 is current (p1 unsolved); u2 is fully solved but folded after it.
+  const store = new LocalStore('path-fold-done');
+  for (const slug of ['q1', 'q2', 'q3']) await store.addAttempt(imported(slug, '2026-12-20'));
+  renderWith(<PathScreen />, { store });
+  const folded = await screen.findByRole('button', { name: /Unit 2.*complete/ });
+  expect(folded.textContent).toContain('✓ Unit 2');
+  expect(folded.textContent).toContain('3 / 3');
+  expect(folded.textContent).not.toContain('🔒');
+});

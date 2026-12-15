@@ -23,6 +23,10 @@
   --ink: #3c3c3c;
   --muted: #737373;
   --line: #e5e5e5;
+  /* Grey things drawn in --line (untouched nodes, folded bars) use these for their
+     bottom edge and their icon. */
+  --line-shade: #c9c9c9;
+  --line-ink: #afafaf;
   /* Soft tinted backgrounds behind coloured things. */
   --green-wash: #e8f9d9;
   --blue-wash: #ddf4ff;
@@ -79,6 +83,8 @@
     --ink: #f1f7fb;
     --muted: #93a6b0;
     --line: #37464f;
+    --line-shade: #25323a;
+    --line-ink: #7d929c;
     --green-wash: #1d3314;
     --blue-wash: #13303d;
     --red-wash: #3a1d20;

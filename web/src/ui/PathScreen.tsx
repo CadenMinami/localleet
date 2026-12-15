@@ -259,13 +259,15 @@ function UnitCard({ ctx, unit, index }: { ctx: MapContext; unit: PathUnit; index
 
 // ---------- shared pieces ----------
 
-// The grey "🔒 Graphs   2 / 13" row standing in for a folded unit.
+// The grey "🔒 Graphs   2 / 13" row standing in for a folded unit. A unit that's
+// already finished gets a tick instead of the lock.
 function FoldRow({ unit, index, solved, open, onToggle }: {
   unit: PathUnit; index: number; solved: number; open: boolean; onToggle: () => void;
 }) {
+  const state = unit.complete ? 'complete' : `${solved} of ${unit.nodes.length} solved`;
   return (
-    <button type="button" class="unit-fold" aria-expanded={open} aria-label={`Unit ${index + 1}: ${unit.title}, ${solved} of ${unit.nodes.length} solved`} onClick={onToggle}>
-      <span>🔒 {unit.title}</span>
+    <button type="button" class="unit-fold" aria-expanded={open} aria-label={`Unit ${index + 1}: ${unit.title}, ${state}`} onClick={onToggle}>
+      <span>{unit.complete ? '✓' : '🔒'} {unit.title}</span>
       <span>{solved} / {unit.nodes.length}</span>
     </button>
   );

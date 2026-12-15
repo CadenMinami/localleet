@@ -493,7 +493,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .node-ring { display: block; border-radius: 50%; }
 .node-face {
-  --chunk-shade: #c9c9c9;
+  --chunk-shade: var(--line-shade);
   width: 70px;
   height: 64px;
   border-radius: 50%;
@@ -501,7 +501,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   place-items: center;
   background: var(--line);
   box-shadow: 0 7px 0 var(--chunk-shade);
-  color: #afafaf;
+  color: var(--line-ink);
   font-size: 1.75rem;
   font-weight: 900;
   line-height: 1;
@@ -587,7 +587,7 @@ a.node-link:active .node-face { transform: translateY(5px); box-shadow: 0 2px 0 
 
 .unit-bar { height: 12px; border-radius: 99px; background: var(--line); overflow: hidden; margin-bottom: var(--space-3); }
 .unit-bar i { display: block; height: 100%; border-radius: 99px; background: var(--green); }
-.unit-card.is-folded .unit-bar i { background: #c9c9c9; }
+.unit-card.is-folded .unit-bar i { background: var(--line-ink); }
 
 .node-grid {
   list-style: none;
@@ -602,6 +602,7 @@ a.node-link:active .node-face { transform: translateY(5px); box-shadow: 0 2px 0 
 .node-grid .map-node.next .node-face { width: 52px; height: 48px; font-size: 1.3rem; }
 .node-grid .node-title { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .node-grid .start-tag { display: none; }
+.node-grid .map-node.next .node-title { font-size: 0.75rem; color: var(--ink); }
 
 /* ---------- problem list ---------- */
 
