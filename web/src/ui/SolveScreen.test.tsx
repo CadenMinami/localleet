@@ -34,22 +34,62 @@ function setup(outcome: (which: string) => RunOutcome) {
   const store = new LocalStore(`solve-${++n}`);
   const calls: string[] = [];
   const runner = { warmUp: async () => {}, runTests: async (_c: string, _p: Problem, which: 'examples' | 'all') => { calls.push(which); return outcome(which); } };
-  render(
+  const { unmount } = render(
     <Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}>
       <SolveScreen slug="two-sum" />
     </Services.Provider>,
   );
-  return { store, calls };
+  return { store, calls, unmount };
 }
 
-test('Submit with all passing shows the rating sheet and stores one attempt with the chosen rating', async () => {
-  const { store, calls } = setup(() => ({ timedOut: false, results: [pass(0), pass(1)] }));
+/** Pass a Submit and wait until the attempt is stored; returns that attempt. */
+async function passAndSave(store: LocalStore) {
   fireEvent.click(await ready('Submit'));
-  fireEvent.click(await screen.findByRole('button', { name: /^Shaky/ }));
   await waitFor(async () => expect(await store.allAttempts()).toHaveLength(1));
-  const [a] = await store.allAttempts();
-  expect(a).toMatchObject({ problemSlug: 'two-sum', kind: 'solve', passed: true, rating: 'shaky', localDay: '2026-12-14', maxHintLevel: 0 });
+  return (await store.allAttempts())[0];
+}
+
+test('a passing Submit saves at once with the suggested rating and says so', async () => {
+  const { store, calls } = setup(() => ({ timedOut: false, results: [pass(0), pass(1)] }));
+  const a = await passAndSave(store);
+  expect(a).toMatchObject({ problemSlug: 'two-sum', kind: 'solve', passed: true, rating: 'easy', localDay: '2026-12-14', maxHintLevel: 0 });
+  expect(await screen.findByText(/Saved to your review sheet/)).toBeTruthy();
   expect(calls).toEqual(['all']);
+});
+
+test('changing the rating writes an override and does not add an attempt', async () => {
+  const { store } = setup(() => ({ timedOut: false, results: [pass(0)] }));
+  const a = await passAndSave(store);
+  fireEvent.click(await screen.findByRole('button', { name: /^Shaky/ }));
+  await waitFor(async () => expect(await store.getKv(`rating:${a.id}`)).toBe('shaky'));
+  expect(await store.allAttempts()).toHaveLength(1);
+});
+
+test('a reflection is saved shortly after the last change', async () => {
+  const { store } = setup(() => ({ timedOut: false, results: [pass(0)] }));
+  const a = await passAndSave(store);
+  fireEvent.input(await screen.findByLabelText('What did you miss?'), { target: { value: 'empty input' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Edge case' }));
+  expect(await store.getKv(`reflect:${a.id}`)).toBeUndefined();
+  await waitFor(async () => expect(await store.getKv(`reflect:${a.id}`)).toEqual({ tags: ['edge-case'], missed: 'empty input', keyIdea: '' }));
+});
+
+test('a reflection typed just before leaving is still saved', async () => {
+  const { store, unmount } = setup(() => ({ timedOut: false, results: [pass(0)] }));
+  const a = await passAndSave(store);
+  fireEvent.input(await screen.findByLabelText('Key idea to remember'), { target: { value: 'two pointers' } });
+  unmount();
+  await waitFor(async () => expect(await store.getKv(`reflect:${a.id}`)).toEqual({ tags: [], missed: '', keyIdea: 'two pointers' }));
+});
+
+test('two quick Submit clicks still store one attempt', async () => {
+  const { store } = setup(() => ({ timedOut: false, results: [pass(0)] }));
+  const submit = await ready('Submit');
+  fireEvent.click(submit);
+  fireEvent.click(submit);
+  await screen.findByText(/Saved to your review sheet/);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(await store.allAttempts()).toHaveLength(1);
 });
 
 test('Run uses examples only and stores nothing', async () => {
@@ -69,12 +109,16 @@ test('a failing hidden test on Submit shows its input, expected and actual, and 
   expect(await store.allAttempts()).toHaveLength(0);
 });
 
-test('Give up stores a failed attempt', async () => {
+test('Give up stores a failed attempt and opens the reflection with the rating fixed', async () => {
   const { store } = setup(() => ({ timedOut: false, results: [] }));
   fireEvent.click(await screen.findByRole('button', { name: 'Give up' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Yes, count it as failed' }));
   await waitFor(async () => expect(await store.allAttempts()).toHaveLength(1));
   expect((await store.allAttempts())[0]).toMatchObject({ passed: false, rating: 'failed' });
+  expect(await screen.findByText(/Counted as failed/)).toBeTruthy();
+  for (const name of [/^Easy/, /^Shaky/, /^Failed/]) {
+    expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true);
+  }
 });
 
 test('timed out run shows the time limit message', async () => {
@@ -122,13 +166,13 @@ test('when hints are unreachable, Run and Submit still work', async () => {
   expect((await ready('Submit')).disabled).toBe(false);
 });
 
-test('the saved message shows the real next review day (a first Easy is 7 days out)', async () => {
-  setup(() => ({ timedOut: false, results: [pass(0)] }));
-  fireEvent.click(await ready('Submit'));
-  fireEvent.click(await screen.findByRole('button', { name: /^Easy/ }));
-  const saved = await screen.findByRole('dialog', { name: 'Saved' });
-  await new Promise((r) => setTimeout(r, 50)); // let the store refresh land
-  expect(saved.textContent).toMatch(/Dec 21/);
+test('the reflection shows the real next review day, and it moves when the rating changes', async () => {
+  const { store } = setup(() => ({ timedOut: false, results: [pass(0)] }));
+  await passAndSave(store);
+  // A first Easy is 7 days out.
+  expect(await screen.findByText(/Back on .*Dec 21/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /^Failed/ }));
+  expect(await screen.findByText('Back tomorrow')).toBeTruthy();
 });
 
 test('a Python crash is explained, not shown as "0 of 0 passed"', async () => {

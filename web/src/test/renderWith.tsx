@@ -12,6 +12,6 @@ export function renderWith(ui: ComponentChildren, opts: { bundle?: Bundle; today
   const store = opts.store ?? new LocalStore(`screen-${++n}`);
   const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true as const }) };
   const bundle = opts.bundle ?? smallBundle();
-  render(<Services.Provider value={{ bundle, store, sync: null, runner, today: () => opts.today ?? '2026-12-01' }}>{ui}</Services.Provider>);
-  return { store, bundle };
+  const { unmount } = render(<Services.Provider value={{ bundle, store, sync: null, runner, today: () => opts.today ?? '2026-12-01' }}>{ui}</Services.Provider>);
+  return { store, bundle, unmount };
 }
