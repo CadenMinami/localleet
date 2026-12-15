@@ -1,0 +1,93 @@
+/* Every animation in the app lives here. Nothing moves unless the person's
+   system says motion is fine; with reduced motion everything shows instantly. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The duck lands with a squash, jumps, and settles. */
+  .anim-hop {
+    animation: hop 900ms cubic-bezier(.3, 1.6, .5, 1) both;
+    transform-origin: 50% 100%;
+  }
+
+  /* Grows from nothing, overshoots a little, then settles. Titles and badges. */
+  .anim-pop {
+    animation: pop 450ms cubic-bezier(.3, 1.6, .5, 1) both;
+  }
+
+  /* Slides up and fades in. Stagger with animation-delay for rows of cards. */
+  .anim-rise {
+    animation: rise 400ms ease-out both;
+  }
+
+  /* A soft heartbeat that says "tap me next". Repeats. */
+  .anim-pulse {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+
+  /* One confetti piece flying out. Set --x and --y on each piece for its direction. */
+  .anim-confetti {
+    animation: confetti 1.2s ease-out both;
+  }
+
+  /* The idle duck floats gently up and down. Repeats. */
+  .anim-bob {
+    animation: bob 2.4s ease-in-out infinite;
+  }
+
+  /* Chunky buttons sink onto their bottom edge when pressed. */
+  .press {
+    transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+  }
+  .press:active {
+    transform: translateY(var(--press-depth, 4px));
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-hop,
+  .anim-pop,
+  .anim-rise,
+  .anim-pulse,
+  .anim-confetti,
+  .anim-bob,
+  .press {
+    animation: none;
+    transition: none;
+  }
+}
+
+@keyframes hop {
+  0% { transform: scale(.2); opacity: 0; }
+  30% { transform: scale(1.15, .85); opacity: 1; }
+  55% { transform: translateY(-20%) scale(.95, 1.08); }
+  80% { transform: scale(1.08, .92); }
+  100% { transform: none; }
+}
+
+@keyframes pop {
+  0% { transform: scale(0); }
+  65% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes confetti {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  10% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x, 0), var(--y, -120px)) rotate(540deg); }
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
