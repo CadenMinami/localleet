@@ -1,7 +1,7 @@
 """The tracer: records a solution running on one example, step by step."""
 from typing import Any
 
-from judge.trace import MAX_ITEMS, MAX_STEPS, snapshot, trace_example
+from judge.trace import INNER_FRAMES, MAX_ITEMS, MAX_STEPS, MAX_STR, OUTER_FRAMES, snapshot, trace_example
 
 PALINDROME_CODE = """
 class Solution:
@@ -190,3 +190,74 @@ def test_tracing_is_switched_off_afterwards() -> None:
     trace_example(PALINDROME_CODE, PALINDROME, 0)
     trace_example("class Solution:\n    def isPalindrome(self, s):\n        while True: pass\n", PALINDROME, 0)
     assert sys.gettrace() is before
+
+
+def test_endless_recursion_stays_small_and_fast() -> None:
+    import json
+    import time
+    code = "class Solution:\n    def f(self, nums):\n        return self.f(nums)\n"
+    start = time.monotonic()
+    result = trace_example(code, _one_arg("f"), 0)
+    elapsed = time.monotonic() - start
+    size = len(json.dumps(result, allow_nan=False))
+    assert elapsed < 2.0
+    assert size < 5_000_000
+    deepest = max(result["steps"], key=lambda s: s["frames"][-1]["depth"])
+    frames = deepest["frames"]
+    assert len(frames) == OUTER_FRAMES + INNER_FRAMES
+    # Depths stay true: the outer few, then a gap, then the innermost run.
+    assert [f["depth"] for f in frames[:OUTER_FRAMES]] == list(range(OUTER_FRAMES))
+    assert frames[-1]["depth"] == frames[OUTER_FRAMES]["depth"] + INNER_FRAMES - 1
+    assert deepest["hiddenFrames"] == frames[OUTER_FRAMES]["depth"] - OUTER_FRAMES
+    assert "RecursionError" in result["error"]
+
+
+def test_long_string_is_cut() -> None:
+    value = snapshot("x" * 500, {}, set())
+    assert value == {"t": "str", "v": "x" * MAX_STR, "more": 500 - MAX_STR}
+
+
+def test_except_exception_cannot_swallow_the_cap() -> None:
+    code = ("class Solution:\n    def f(self, nums):\n        while True:\n"
+            "            try:\n                pass\n            except Exception:\n                pass\n")
+    result = trace_example(code, _one_arg("f"), 0)
+    assert result["stopped"] == "cap" and len(result["steps"]) == MAX_STEPS
+
+
+def test_unwinding_return_is_not_recorded() -> None:
+    code = ("class Solution:\n    def f(self, nums):\n        return self.g(nums)\n"
+            "    def g(self, nums):\n        return nums[9]\n")
+    steps = trace_example(code, _one_arg("f"), 0)["steps"]
+    assert [s["event"] for s in steps] == ["line", "line", "exception", "exception"]
+    assert [len(s["frames"]) for s in steps[2:]] == [2, 1]
+
+
+def test_caught_exception_then_normal_return() -> None:
+    code = ("class Solution:\n    def f(self, nums):\n        try:\n            x = nums[9]\n"
+            "        except IndexError:\n            x = -1\n        return x\n")
+    result = trace_example(code, _one_arg("f"), 0)
+    events = [s["event"] for s in result["steps"]]
+    assert "exception" in events and events[-1] == "return"
+    assert result["steps"][-1]["returned"] == {"t": "num", "v": -1}
+    assert "error" not in result
+
+
+def test_in_place_problem_traces_the_mutation() -> None:
+    problem = {"kind": "function", "method": "reverseString", "compare": "exact", "in_place": 0,
+               "tests": [{"args": [["a", "b"]], "expected": ["b", "a"], "example": True}]}
+    code = "class Solution:\n    def reverseString(self, s):\n        s.reverse()\n"
+    result = trace_example(code, problem, 0)
+    last = result["steps"][-1]
+    assert "error" not in result and last["event"] == "return"
+    assert last["frames"][-1]["locals"]["s"]["items"] == [{"t": "str", "v": "b"}, {"t": "str", "v": "a"}]
+
+
+def test_roundtrip_problem_traces_encode_and_decode() -> None:
+    problem = {"kind": "function", "method": "encode", "roundtrip": "decode", "compare": "exact",
+               "tests": [{"args": [["ab", "c"]], "expected": ["ab", "c"], "example": True}]}
+    code = ("class Solution:\n    def encode(self, strs):\n        return '|'.join(strs)\n"
+            "    def decode(self, s):\n        return s.split('|')\n")
+    result = trace_example(code, problem, 0)
+    names = [s["frames"][-1]["name"] for s in result["steps"]]
+    assert "encode" in names and names[-1] == "decode"
+    assert result["steps"][-1]["returned"] == {"t": "list", "items": [{"t": "str", "v": "ab"}, {"t": "str", "v": "c"}]}

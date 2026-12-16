@@ -21,6 +21,9 @@ MAX_ITEMS = 64  # items kept from any one list, dict or set
 MAX_DEPTH = 4  # how deep nested containers are followed
 MAX_NODES = 64  # list/tree nodes kept per step
 REPR_LIMIT = 80  # longest text shown for a value we can't draw
+MAX_STR = 200  # longest string kept; the rest is counted in "more"
+INNER_FRAMES = 30  # deep recursion keeps this many innermost calls...
+OUTER_FRAMES = 3  # ...plus this many outermost; the middle is counted in "hiddenFrames"
 CUT = "…"
 
 Value = dict[str, Any]
@@ -127,6 +130,8 @@ def _snap(value: Any, heap: Heap, seen: set[int], ids: NodeIds, depth: int) -> V
         # JSON has no infinity or NaN, so those are shown as text.
         return {"t": "num", "v": value} if math.isfinite(value) else _other(value)
     if isinstance(value, str):
+        if len(value) > MAX_STR:
+            return {"t": "str", "v": value[:MAX_STR], "more": len(value) - MAX_STR}
         return {"t": "str", "v": value}
     kind = _node_kind(value)
     if kind is not None:
@@ -171,7 +176,10 @@ def snapshot(value: Any, heap: Heap, seen: set[int], ids: NodeIds | None = None)
 
 
 def _describe_raise(frame: types.FrameType, exc: BaseException) -> str:
-    return f"{type(exc).__name__}: {exc} (line {frame.f_lineno})"
+    message = str(exc)
+    if len(message) > MAX_STR:
+        message = message[:MAX_STR] + CUT
+    return f"{type(exc).__name__}: {message} (line {frame.f_lineno})"
 
 
 def _worth_showing(name: str, value: Any) -> bool:
@@ -212,26 +220,39 @@ class _Recorder:
             self._record(frame, "exception", error=_describe_raise(frame, arg[1]))
         return self.on_event
 
-    def _frames(self, top: types.FrameType, heap: Heap) -> list[dict[str, Any]]:
+    def _frames(self, top: types.FrameType, heap: Heap) -> tuple[list[dict[str, Any]], int]:
+        """The call stack, outermost first, and how many middle frames were left out.
+
+        Deep recursion keeps only the outermost OUTER_FRAMES and innermost
+        INNER_FRAMES calls; each kept frame still has its true depth.
+        """
         stack: list[types.FrameType] = []
         frame: types.FrameType | None = top
         while frame is not None and frame.f_code.co_filename == harness.SOURCE_NAME:
             stack.append(frame)
             frame = frame.f_back
         stack.reverse()  # outermost call first, at depth 0
-        return [{
+        kept = list(enumerate(stack))
+        hidden = len(stack) - OUTER_FRAMES - INNER_FRAMES
+        if hidden > 0:
+            kept = kept[:OUTER_FRAMES] + kept[-INNER_FRAMES:]
+        frames = [{
             "name": f.f_code.co_name,
             "depth": depth,
             "locals": {name: snapshot(value, heap, set(), self.ids)
                        for name, value in list(f.f_locals.items()) if _worth_showing(name, value)},
-        } for depth, f in enumerate(stack)]
+        } for depth, f in kept]
+        return frames, max(hidden, 0)
 
     def _record(self, frame: types.FrameType, event: str, returned: Any = None, error: str | None = None) -> None:
         if len(self.steps) >= MAX_STEPS:
             self.stopped = True
             raise _StopTrace
         heap: Heap = {}
-        step: dict[str, Any] = {"line": frame.f_lineno, "event": event, "frames": self._frames(frame, heap)}
+        frames, hidden = self._frames(frame, heap)
+        step: dict[str, Any] = {"line": frame.f_lineno, "event": event, "frames": frames}
+        if hidden:
+            step["hiddenFrames"] = hidden
         if event == "return":
             step["returned"] = snapshot(returned, heap, set(), self.ids)
         if error is not None:
