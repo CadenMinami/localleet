@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { prefersReducedMotion } from '../app/motion';
 import { duckStage } from '../domain/duck';
 import { Duck } from './Duck';
+import { isBareModifier } from './keys';
 
 // How long the celebration stays up if nobody taps.
 const AUTO_DISMISS_MS = 2600;
@@ -47,10 +48,11 @@ export function Celebration({ xp, streak, goal, title, passedText, onDone }: Pro
     // Move focus here so screen readers announce it (the Submit button just vanished).
     box.current?.focus();
     const timer = setTimeout(finish, AUTO_DISMISS_MS);
-    document.addEventListener('keydown', finish);
+    const onKey = (e: KeyboardEvent) => { if (!isBareModifier(e)) finish(); };
+    document.addEventListener('keydown', onKey);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener('keydown', finish);
+      document.removeEventListener('keydown', onKey);
     };
   }, []);
 

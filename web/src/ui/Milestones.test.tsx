@@ -45,6 +45,15 @@ describe('Your duck grew!', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  test('a bare modifier key leaves it up; a plain key dismisses it', () => {
+    setPref('duckStageSeen', 'cracked');
+    render(<Milestones progress={fakeProgress('duckling')} />);
+    for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn']) fireEvent.keyDown(document, { key });
+    expect(screen.getByRole('dialog', { name: 'Your duck grew!' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Enter' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   test('the same stage shows nothing', () => {
     setPref('duckStageSeen', 'duck');
     render(<Milestones progress={fakeProgress('duck')} />);

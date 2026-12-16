@@ -41,6 +41,14 @@ test('any key press dismisses it', () => {
   expect(onDone).toHaveBeenCalledTimes(1);
 });
 
+test('a bare modifier key (Shift, Control, Alt, Meta, CapsLock, Fn) does not dismiss it', () => {
+  const { onDone } = show();
+  for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn']) fireEvent.keyDown(document, { key });
+  expect(onDone).not.toHaveBeenCalled();
+  fireEvent.keyDown(document, { key: 'a' });
+  expect(onDone).toHaveBeenCalledTimes(1);
+});
+
 test('it goes away on its own after 2600 ms', () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const { onDone } = show();

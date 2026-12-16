@@ -10,6 +10,7 @@ import type { Progress } from '../app/progress';
 import { STAGE_ORDER, type DuckStage } from '../domain/duck';
 import { CONFETTI } from './Celebration';
 import { Duck } from './Duck';
+import { isBareModifier } from './keys';
 
 const STAGE_SEEN_KEY = 'duckStageSeen';
 const UNITS_KEY = 'unitsCelebrated';
@@ -109,8 +110,9 @@ function DuckGrew({ stage, onDone }: { stage: DuckStage; onDone: () => void }) {
   useEffect(() => {
     // Focus it so screen readers announce it; any key moves on, like a tap.
     box.current?.focus();
-    document.addEventListener('keydown', finish);
-    return () => document.removeEventListener('keydown', finish);
+    const onKey = (e: KeyboardEvent) => { if (!isBareModifier(e)) finish(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, []);
 
   return (
