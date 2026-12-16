@@ -18,8 +18,8 @@ export default defineConfig({
         description: 'Practise the NeetCode 150 offline, with hints from your Mac.',
         display: 'standalone',
         start_url: '/',
-        background_color: '#f5f6f3',
-        theme_color: '#2f7a4f',
+        background_color: '#ffffff',
+        theme_color: '#58cc02',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

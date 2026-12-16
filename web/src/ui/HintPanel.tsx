@@ -65,7 +65,7 @@ export function HintPanel({ problem, code, failingTest, onLevelShown, stream = s
     <div class="hints">
       <div class="hint-levels" role="group" aria-label="Hint levels">
         {LEVELS.map(({ level, label }) => (
-          <button type="button" class={shown >= level ? 'secondary is-used' : 'secondary'} disabled={busy || level > shown + 1}
+          <button type="button" class={shown >= level ? 'blue is-used' : 'blue'} disabled={busy || level > shown + 1}
                   onClick={() => void ask(level, null)}>{label}</button>
         ))}
       </div>

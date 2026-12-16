@@ -50,10 +50,10 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* Chunky buttons: a solid darker edge along the bottom (its colour is --chunk-shade).
    Pressing sinks the button onto that edge. Under reduced motion it still sinks,
    just instantly; the smooth version is in motion.css. */
-.primary, .secondary, .danger, .chip {
+.primary, .secondary, .danger, .chip, .blue {
   box-shadow: 0 var(--press-depth) 0 var(--chunk-shade);
 }
-:is(.primary, .secondary, .danger, .chip):active:not(:disabled) {
+:is(.primary, .secondary, .danger, .chip, .blue):active:not(:disabled) {
   transform: translateY(var(--press-depth));
   box-shadow: 0 0 0 var(--chunk-shade);
 }
@@ -71,6 +71,13 @@ button:disabled { opacity: 0.5; cursor: default; }
   color: var(--ink);
 }
 .quiet { color: var(--muted); }
+/* Blue means review and help: the hint buttons. */
+.blue {
+  --chunk-shade: var(--blue-shade);
+  background: var(--blue);
+  color: #ffffff;
+  font-weight: 900;
+}
 .danger {
   --chunk-shade: var(--red-shade);
   background: var(--red);
@@ -170,7 +177,19 @@ button:disabled { opacity: 0.5; cursor: default; }
   place-items: center;
   margin-left: calc(-1 * var(--space-3));
 }
-.difficulty { font-size: var(--text-sm); font-weight: 800; color: var(--muted); text-transform: capitalize; }
+.difficulty {
+  flex: none;
+  padding: 2px var(--space-3);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 900;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+.difficulty-easy { border-color: var(--green); color: var(--green-text); }
+.difficulty-medium { border-color: var(--gold); color: var(--gold-text); }
+.difficulty-hard { border-color: var(--red); color: var(--red-text); }
 
 /* Tabs: bold labels, the current one underlined with a thick green bar. */
 .solve-tabs { display: flex; background: var(--surface); border-bottom: 2px solid var(--line); }
@@ -179,6 +198,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   border: none;
   border-radius: 0;
   color: var(--muted);
+  font-weight: 900;
   border-bottom: 4px solid transparent;
   padding: 0 var(--space-2);
 }
@@ -269,18 +289,26 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .action-bar .spacer { flex: 1; }
 .action-bar .primary, .action-bar .secondary { min-width: 6.5rem; }
-.confirm-text { flex: 1; font-size: var(--text-sm); }
+.action-bar .primary { text-transform: uppercase; }
+.action-bar .quiet { padding: 0 var(--space-3); }
+.confirm-text { flex: 1; font-size: var(--text-sm); font-weight: 800; }
 
 /* results */
-.results h2 { margin-bottom: var(--space-3); }
+.results h2 { margin-bottom: var(--space-3); font-weight: 900; }
 .all-passed { color: var(--green-text); }
 .some-failed { color: var(--red-text); }
-.test-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+/* Failed tests come first, one per row; the passed ones wrap along as chips. */
+.test-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.test { flex: 1 1 100%; }
 .test details { border: 2px solid var(--line); border-radius: var(--radius-control); background: var(--surface); }
-.test.failed details { border-color: var(--red); background: var(--red-wash); }
-.test summary { cursor: pointer; padding: var(--space-3); min-height: var(--tap); font-weight: 700; }
-.test.passed details { border-color: transparent; background: none; }
-.test.passed summary { color: var(--muted); font-weight: 400; min-height: 0; padding: var(--space-1) var(--space-3); }
+.test.failed details { border-color: var(--red); background: var(--red-wash); box-shadow: 0 var(--press-depth) 0 var(--red-shade); }
+.test.failed summary { color: var(--red-text); }
+.test summary { cursor: pointer; padding: var(--space-3); min-height: var(--tap); display: flex; align-items: center; font-weight: 800; }
+.test.passed { flex: 0 0 auto; }
+/* An opened chip needs the whole row for its details. */
+.test.passed:has(details[open]) { flex-basis: 100%; }
+.test.passed details { border-color: var(--green); background: var(--surface); box-shadow: 0 3px 0 var(--green-shade); }
+.test.passed summary { color: var(--green-text); padding: 0 var(--space-3); }
 .test dl { margin: 0; padding: 0 var(--space-3) var(--space-3); display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); }
 .test dt { color: var(--muted); font-size: var(--text-sm); }
 .test dd { margin: 0; overflow-wrap: anywhere; }
@@ -402,11 +430,11 @@ button:disabled { opacity: 0.5; cursor: default; }
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
-.pill.streak { color: var(--orange); }
+.pill.streak { color: var(--orange-text); }
 .pill.streak:hover, .pill.streak[aria-expanded='true'] { background: var(--line); }
 .pill.streak .duck { display: block; flex: none; }
 .freezes { color: var(--blue-text); font-size: var(--text-sm); }
-.pill.xp { color: var(--purple); flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; min-width: 5.5rem; }
+.pill.xp { color: var(--purple-text); flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; min-width: 5.5rem; }
 .xp-total { white-space: nowrap; }
 .bar { display: block; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: 99px; background: var(--purple); }
@@ -480,11 +508,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 .due-icon { font-size: var(--text-lg); font-weight: 900; }
 
 /* Each unit gets a colour from this rotation; --tone fills, --tone-shade is the
-   darker bottom edge. Purple and orange have no shade token, so they're here. */
+   darker bottom edge. */
 .tone-green { --tone: var(--green); --tone-shade: var(--green-shade); }
 .tone-blue { --tone: var(--blue); --tone-shade: var(--blue-shade); }
-.tone-purple { --tone: var(--purple); --tone-shade: #a568cc; }
-.tone-orange { --tone: var(--orange); --tone-shade: #e08600; }
+.tone-purple { --tone: var(--purple); --tone-shade: var(--purple-shade); }
+.tone-orange { --tone: var(--orange); --tone-shade: var(--orange-shade); }
 
 .unit { margin-bottom: var(--space-6); }
 .unit-banner {
@@ -508,7 +536,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* A unit you just finished: the banner (or card) turns gold, and confetti flies
    out from its middle. The burst itself is in motion.css (.anim-burst). */
 .unit-banner, .unit-card { position: relative; }
-.unit-banner.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); }
+.unit-banner.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); color: var(--gold-ink); text-shadow: none; }
 .unit-card.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); border-color: var(--gold); box-shadow: 0 var(--press-depth) 0 var(--gold-shade); }
 .unit-banner .confetti, .unit-card .confetti { position: absolute; inset: 0; pointer-events: none; }
 .unit-banner .confetti i, .unit-card .confetti i {
@@ -678,33 +706,54 @@ a.node-link:active .node-face { transform: translateY(5px); box-shadow: 0 2px 0 
 
 .problems-screen h1 { margin-bottom: var(--space-4); }
 .filters { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); }
-.filters label { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--muted); }
+.filters label { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 800; color: var(--muted); }
+/* Form fields look like the chunky buttons: a thicker bottom border as their edge. */
 select, input[type='date'], input[type='text'], textarea {
   font: inherit;
   font-weight: 700;
   color: var(--ink);
   background: var(--surface);
   border: 2px solid var(--line);
+  border-bottom-width: var(--press-depth);
   border-radius: var(--radius-control);
   min-height: var(--tap);
   padding: 0 var(--space-3);
 }
-.problem-list { list-style: none; padding: 0; margin: 0; }
+:is(select, input[type='date'], input[type='text'], textarea):focus { border-color: var(--blue); }
+.problem-count { font-weight: 700; }
+/* Each problem is a chunky card that sinks when tapped. */
+.problem-list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); }
 .problem-list li > * {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0 var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 2px solid var(--line);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: 0 var(--press-depth) 0 var(--line);
+  background: var(--surface);
   color: var(--ink);
   text-decoration: none;
 }
+.problem-list a:active { transform: translateY(var(--press-depth)); box-shadow: 0 0 0 var(--line); }
 .problem-title { font-weight: 800; }
-.problem-meta { grid-column: 1; font-size: var(--text-sm); color: var(--muted); text-transform: none; }
-.status { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: var(--text-sm); color: var(--muted); }
-.status-due { color: var(--blue-text); font-weight: 800; }
-.status-solved { color: var(--green-text); font-weight: 700; }
-.problem-list [aria-disabled='true'] { opacity: 0.55; }
+.problem-meta { grid-column: 1; font-size: var(--text-sm); font-weight: 700; color: var(--muted); text-transform: none; }
+/* Status is a small outlined tag in the colour it means: blue due, green solved. */
+.status {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 2px var(--space-3);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--muted);
+}
+.status-due { border-color: var(--blue); color: var(--blue-text); }
+.status-solved { border-color: var(--green); color: var(--green-text); }
+.status-unwritten { border-style: dashed; }
+.problem-list [aria-disabled='true'] { opacity: 0.6; box-shadow: none; }
 
 /* ---------- review sheet ---------- */
 
@@ -712,40 +761,97 @@ select, input[type='date'], input[type='text'], textarea {
 .review-screen h1 { margin-bottom: var(--space-4); }
 .check { display: flex !important; align-items: center; gap: var(--space-2); align-self: end; min-height: var(--tap); color: var(--ink) !important; }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
-.table-scroll { overflow-x: auto; margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4); }
+/* No side padding here: the pinned column sticks to the padding edge, and cells
+   scrolling past would show through any gap left beside it. */
+.table-scroll { overflow-x: auto; }
+@media (min-width: 768px) {
+  /* On a wide screen the table sits in a bordered card. */
+  .table-scroll { border: 2px solid var(--line); border-radius: var(--radius-control); }
+}
 .sheet-table { border-collapse: separate; border-spacing: 0; min-width: 62rem; width: 100%; font-size: var(--text-sm); }
 .sheet-table th, .sheet-table td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); white-space: nowrap; background: var(--bg); }
-.sheet-table th { color: var(--muted); font-weight: 400; position: sticky; top: 0; z-index: 1; }
+.sheet-table th { color: var(--muted); font-weight: 800; position: sticky; top: 0; z-index: 1; border-bottom: 2px solid var(--line); }
 .sheet-table th button { min-height: 0; padding: var(--space-1) 0; color: inherit; font-size: inherit; }
-.sheet-table th[aria-sort] button { color: var(--ink); font-weight: 700; }
+.sheet-table th button { font-weight: 800; }
+.sheet-table th[aria-sort] button { color: var(--blue-text); font-weight: 900; }
 /* The problem column stays put while the rest scrolls sideways. */
 .sheet-table .pinned, .sheet-table th:first-child { position: sticky; left: 0; z-index: 2; border-right: 1px solid var(--line); }
+/* Long titles wrap, so the pinned column can never fill a phone screen and hide
+   every other column behind it. */
+.sheet-table .pinned { white-space: normal; min-width: 8rem; max-width: 40vw; }
 /* Missed notes can be long; let them wrap instead of stretching the table. */
 .sheet-table td.sheet-missed { min-width: 14rem; max-width: 22rem; white-space: normal; }
 .sheet-table .pinned a { color: var(--ink); font-weight: 700; text-decoration: none; }
+/* Rows due today get a blue tint down the pinned problem column. */
+.sheet-table tr.is-due .pinned { background: var(--blue-wash); box-shadow: inset 4px 0 0 var(--blue); }
 .sheet-table tr.is-due .pinned a { color: var(--blue-text); }
+/* How it felt, in the rating's colour (the same words as the rating chips). */
+.sheet-table .felt-easy { color: var(--green-text); font-weight: 800; }
+.sheet-table .felt-shaky { color: var(--gold-text); font-weight: 800; }
+.sheet-table .felt-failed { color: var(--red-text); font-weight: 800; }
 .sheet-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .sheet-table .cap { text-transform: capitalize; }
-.sheet-table input { min-height: 36px; font-size: var(--text-sm); }
+.sheet-table input { min-height: 36px; font-size: var(--text-sm); border-bottom-width: 2px; border-radius: var(--radius-small); }
 .sheet-table input[type='text'] { width: 14rem; }
 
 /* ---------- settings ---------- */
 
 .settings-screen h1 { margin-bottom: var(--space-5); }
-.settings-screen section { padding: var(--space-4) 0; border-bottom: 2px solid var(--line); display: grid; gap: var(--space-3); justify-items: start; }
+/* Each section is a card with the chunky grey edge. */
+.settings-screen section {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 var(--press-depth) 0 var(--line);
+  background: var(--surface);
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.sync-state { font-weight: 800; }
+.sync-state.is-synced { color: var(--green-text); }
+.sync-state.is-pending { color: var(--blue-text); }
+.sync-state.is-unreachable { color: var(--muted); }
 .settings-screen section p { margin: 0; }
-.row { display: grid; gap: var(--space-1); color: var(--muted); font-size: var(--text-sm); }
+/* A long button label may wrap on a phone; keep the lines tight and inside the button. */
+.settings-screen .button { line-height: 1.25; padding-top: var(--space-2); padding-bottom: var(--space-2); text-align: center; }
+.row { display: grid; gap: var(--space-1); color: var(--muted); font-size: var(--text-sm); font-weight: 800; }
 
 /* ---------- import checklist ---------- */
 
 .import-screen h1 { margin-bottom: var(--space-3); }
 .import-screen { padding-bottom: calc(var(--space-7) + var(--space-6)); }
-.file-pick { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--muted); margin-bottom: var(--space-4); }
-.import-unit { border: none; border-top: 2px solid var(--line); margin: 0; padding: var(--space-3) 0; display: grid; gap: var(--space-1); }
-.import-unit legend { padding: var(--space-3) 0 var(--space-1); font-weight: 700; }
-.import-unit label { display: flex; align-items: center; gap: var(--space-3); min-height: 40px; }
+.file-pick { display: grid; gap: var(--space-1); font-size: var(--text-sm); font-weight: 800; color: var(--muted); margin-bottom: var(--space-4); }
+/* Each unit is a card; its legend sits on the card's top edge like a tab. */
+.import-unit {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 var(--press-depth) 0 var(--line);
+  background: var(--surface);
+  display: grid;
+  gap: var(--space-1);
+}
+.import-unit legend { padding: 0 var(--space-2); font-weight: 900; }
+.import-unit label { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); font-weight: 700; }
 .import-unit input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; }
-.import-item { padding-left: var(--space-5); }
+.import-item { padding-left: var(--space-2); }
+/* The file picker's button, made to match the grey chunky buttons. */
+.file-pick input::file-selector-button {
+  font: inherit;
+  font-weight: 800;
+  min-height: var(--tap);
+  margin-right: var(--space-3);
+  padding: 0 var(--space-4);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-control);
+  box-shadow: 0 var(--press-depth) 0 var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
 .import-bar {
   position: fixed;
   left: 0;
@@ -769,14 +875,15 @@ select, input[type='date'], input[type='text'], textarea {
 .hints { display: grid; gap: var(--space-3); max-width: 68ch; }
 .hint-levels { display: flex; gap: var(--space-2); }
 .hint-levels button { flex: 1; }
-.hint-levels .is-used { --chunk-shade: var(--green-shade); border-color: var(--green); color: var(--green-text); }
+/* A level you've already seen stays readable but quiet: blue outline, no fill. */
+.hint-levels .blue.is-used { background: var(--blue-wash); border-color: var(--blue); color: var(--blue-text); }
 .hint-note { font-size: var(--text-sm); margin: 0; }
 .exchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
-.asked { font-size: var(--text-sm); color: var(--muted); margin-bottom: var(--space-1); }
-.reply { border-left: 4px solid var(--green); padding-left: var(--space-3); }
+.asked { font-size: var(--text-sm); font-weight: 800; color: var(--muted); margin-bottom: var(--space-1); }
+.reply { border-left: 4px solid var(--blue); padding-left: var(--space-3); }
 .reply p:last-child { margin-bottom: 0; }
 .reply code { background: var(--accent-wash); padding: 0.05em 0.35em; border-radius: var(--radius-small); }
-.hint-offline { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3); border-radius: var(--radius-control); background: var(--surface); border: 2px solid var(--line); }
+.hint-offline { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--surface); border: 2px solid var(--line); box-shadow: 0 var(--press-depth) 0 var(--line); font-weight: 700; }
 .hint-offline p { margin: 0; }
 .ask { display: flex; gap: var(--space-2); }
 .ask input { flex: 1; min-width: 0; }
@@ -812,7 +919,8 @@ select, input[type='date'], input[type='text'], textarea {
   border-radius: 3px;
   opacity: 0;
 }
-.celebration-title { margin-top: var(--space-2); font-size: var(--text-2xl); font-weight: 900; color: #ffb100; }
+/* Dark ink so it reads on any background; the gold edge underneath keeps it golden. */
+.celebration-title { margin-top: var(--space-2); font-size: var(--text-2xl); font-weight: 900; color: var(--ink); text-shadow: 0 3px 0 var(--gold); }
 .celebration-sub { margin: 0; font-weight: 700; color: var(--muted); }
 .celebration-stats { display: flex; gap: var(--space-3); width: 100%; max-width: 22rem; margin-top: var(--space-4); }
 .celebration .stat {
@@ -823,9 +931,9 @@ select, input[type='date'], input[type='text'], textarea {
   font-weight: 900;
   background: var(--surface);
 }
-.celebration .stat b { display: block; padding: 3px 0; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: #ffffff; background: var(--tone); }
+.celebration .stat b { display: block; padding: 3px 0; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tone-ink, #ffffff); background: var(--tone); }
 .celebration .stat span { display: block; padding: var(--space-3) 0; font-size: var(--text-lg); color: var(--tone-text, var(--tone)); }
-.stat-xp { --tone: var(--gold); --tone-text: #ffb100; }
-.stat-streak { --tone: var(--orange); }
+.stat-xp { --tone: var(--gold); --tone-text: var(--gold-text); --tone-ink: var(--gold-ink); }
+.stat-streak { --tone: var(--orange); --tone-text: var(--orange-text); }
 .stat-goal { --tone: var(--green); --tone-text: var(--green-text); }
 .celebration-hint { margin: var(--space-5) 0 0; font-size: var(--text-sm); font-weight: 700; color: var(--muted); }

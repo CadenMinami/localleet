@@ -13,9 +13,15 @@
   --blue: #1cb0f6;
   --blue-shade: #1899d6;
   --orange: #ff9600;
+  --orange-shade: #e08600;
   --red: #ff4b4b;
   --red-shade: #ea2b2b;
   --purple: #ce82ff;
+  --purple-shade: #a568cc;
+  /* Text sitting on gold. White on gold is close to unreadable (about 1.6:1), so
+     anything on a gold fill uses this dark brown instead (about 7:1). Gold is the
+     same in both modes, so this is too. */
+  --gold-ink: #4b3a00;
 
   /* Page colours for light mode (dark mode overrides these below). */
   --bg: #ffffff;
@@ -38,6 +44,10 @@
   --green-text: #3a8200;
   --blue-text: #0a78ad;
   --red-text: #d42a2a;
+  /* Same idea for the gold, orange and purple used as text (XP, streak, level). */
+  --gold-text: #9c6b00;
+  --orange-text: #cc6d00;
+  --purple-text: #9b55d6;
 
   /* Older names the rest of app.css still uses, pointed at the new palette. */
   --accent: var(--green);
@@ -94,6 +104,9 @@
     --green-text: var(--green);
     --blue-text: var(--blue);
     --red-text: var(--red);
+    --gold-text: var(--gold);
+    --orange-text: var(--orange);
+    --purple-text: var(--purple);
     --selection: #2b4a1a;
   }
 }

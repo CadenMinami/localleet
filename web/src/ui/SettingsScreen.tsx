@@ -35,7 +35,7 @@ export function SettingsScreen({ fetchFn = (url) => fetch(url) }: { fetchFn?: Fe
         <h2>Sync</h2>
         {sync && status ? (
           <>
-            <p>{STATE_TEXT[status.state]}</p>
+            <p class={`sync-state is-${status.state}`}>{STATE_TEXT[status.state]}</p>
             <p class="muted">{status.lastSyncedAt ? `Last synced ${new Date(status.lastSyncedAt).toLocaleString()}` : 'Not synced yet'}</p>
             <button type="button" class="secondary" disabled={syncing}
                     onClick={async () => { setSyncing(true); await sync.syncNow(); setSyncing(false); }}>

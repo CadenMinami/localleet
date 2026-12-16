@@ -51,7 +51,7 @@ export function ProblemsScreen() {
           </select>
         </label>
       </div>
-      <p class="muted">{rows.length} problems</p>
+      <p class="muted problem-count">{rows.length} problems</p>
       <ul class="problem-list">
         {rows.map(({ problem, status: s }) => {
           const body = (

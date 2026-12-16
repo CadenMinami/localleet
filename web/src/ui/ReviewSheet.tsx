@@ -120,7 +120,7 @@ export function ReviewSheet() {
                   <td class="cap">{r.difficulty}</td>
                   <td class="num">{r.attempts}</td>
                   <td>{r.lastSolved}</td>
-                  <td>{r.lastRating}</td>
+                  <td class={r.lastRating ? `felt-${r.lastRating.toLowerCase()}` : undefined}>{r.lastRating}</td>
                   <td>{r.hints}</td>
                   <td>
                     <input type="date" value={r.due} aria-label={`Next due for ${r.title}`}
