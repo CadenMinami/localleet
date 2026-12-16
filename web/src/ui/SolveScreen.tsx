@@ -62,6 +62,9 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Set while an attempt is being stored, so a double tap can't store two.
   const saving = useRef(false);
+  // Set while tests run. The `running` state only updates on the next render,
+  // so a second quick click could slip past it; this ref can't.
+  const runningNow = useRef(false);
 
   // Load a saved draft if there is one; otherwise start from the blank starter code.
   useEffect(() => {
@@ -90,7 +93,8 @@ export function SolveScreen({ slug, renderHints }: Props) {
   };
 
   const run = async (kind: RunKind) => {
-    if (code === null || running) return;
+    if (code === null || running || runningNow.current) return;
+    runningNow.current = true;
     setRunning(kind);
     setTab('results');
     let passedAll = false;
@@ -101,6 +105,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
     } catch (err) {
       setPythonError(String(err));
     } finally {
+      runningNow.current = false;
       setRunning(null);
     }
     // A pass is saved right away, rated from the hints used; the Reflection lets them change it.

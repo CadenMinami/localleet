@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { SolveScreen } from './SolveScreen';
 import { Services } from '../app/services';
 import { LocalStore } from '../store/db';
@@ -109,6 +109,18 @@ test('two quick Submit clicks still store one attempt', async () => {
   await screen.findByText(/Saved to your review sheet/);
   await new Promise((r) => setTimeout(r, 50));
   expect(await store.allAttempts()).toHaveLength(1);
+});
+
+test('two quick Submit clicks run the tests only once', async () => {
+  const { calls } = setup(() => ({ timedOut: false, results: [pass(0)] }));
+  const submit = await ready('Submit');
+  // Both clicks land before Preact re-renders, so the button isn't disabled yet.
+  act(() => {
+    submit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    submit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await dismissCelebration();
+  expect(calls).toEqual(['all']);
 });
 
 test('if storing the attempt fails, the user is told and can submit again', async () => {
