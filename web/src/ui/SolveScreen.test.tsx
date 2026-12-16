@@ -276,6 +276,17 @@ test('the Problem tab opens with what you wrote last time', async () => {
   expect(problemPane.textContent).toContain('empty input');
 });
 
+test('a later attempt with no reflection does not hide the earlier Last time card', async () => {
+  const { store } = setup(() => ({ timedOut: true }));
+  const base = { problemSlug: 'two-sum', deviceId: 'd', kind: 'solve' as const, passed: true, maxHintLevel: 0 as const, code: '', dueDay: null };
+  await store.addAttempt({ ...base, id: 'noted', createdAt: '2026-12-10T12:00:00.000Z', localDay: '2026-12-10', rating: 'shaky' });
+  await store.addAttempt({ ...base, id: 'quick', createdAt: '2026-12-13T12:00:00.000Z', localDay: '2026-12-13', rating: 'easy' });
+  await store.putKv('reflect:noted', { tags: ['edge-case'], missed: 'empty input', keyIdea: '' });
+  const problemPane = screen.getByRole('region', { name: 'Problem' });
+  await waitFor(() => expect(problemPane.textContent).toContain('📝 Last time (Dec 10 · Shaky)'));
+  expect(problemPane.textContent).toContain('empty input');
+});
+
 test('the Problem pane shows worked examples between the statement and the constraints', async () => {
   setup(() => ({ timedOut: true }), 'valid-parentheses');
   const problemPane = screen.getByRole('region', { name: 'Problem' });

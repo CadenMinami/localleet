@@ -28,15 +28,31 @@ export function tagLabels(r: Reflection): string {
   return TRIP_TAGS.filter((t) => r.tags.includes(t.tag)).map((t) => t.label).join(', ');
 }
 
-/** The newest real attempt at a problem with its reflection and its rating (after any
- *  later change), but only if that reflection has something in it. */
+/** The newest real (solve, not import) attempt whose reflection has something in it,
+ *  with that reflection. Notes are optional, so a quick redo with no notes is skipped
+ *  rather than hiding what was written before it. */
+export function latestReflected(
+  attempts: Attempt[], slug: string, kv: Map<string, KvRecord> | null,
+): { attempt: Attempt; reflection: Reflection } | null {
+  const reflections = reflectionsFrom(kv);
+  const newestFirst = attempts
+    .filter((a) => a.problemSlug === slug && a.kind === 'solve')
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+  for (const attempt of newestFirst) {
+    const reflection = reflections[attempt.id];
+    if (reflection && hasContent(reflection)) return { attempt, reflection };
+  }
+  return null;
+}
+
+/** The latest reflection worth showing, plus the rating of that same attempt
+ *  (after any later change to it). */
 export function lastReflection(
   attempts: Attempt[], slug: string, kv: Map<string, KvRecord> | null,
 ): { attempt: Attempt; reflection: Reflection; rating: Rating | null } | null {
-  const attempt = latestSolve(attempts, slug);
-  if (!attempt) return null;
-  const reflection = reflectionsFrom(kv)[attempt.id];
-  if (!reflection || !hasContent(reflection)) return null;
+  const found = latestReflected(attempts, slug, kv);
+  if (!found) return null;
+  const { attempt, reflection } = found;
   return { attempt, reflection, rating: ratingOverridesFrom(kv)[attempt.id] ?? attempt.rating };
 }
 

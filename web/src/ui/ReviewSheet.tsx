@@ -2,13 +2,13 @@
 // Due dates and notes can be edited right in the table.
 
 import { useState } from 'preact/hooks';
-import { dueOverridesFrom, ratingOverridesFrom, reflectionsFrom, useAttempts, useKv } from '../app/hooks';
+import { dueOverridesFrom, ratingOverridesFrom, useAttempts, useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import { solveHref } from '../app/router';
 import { groupBySlug } from '../domain/path';
 import { reviewState } from '../domain/schedule';
 import type { HintLevel } from '../domain/types';
-import { latestSolve, tagLabels } from './LastTime';
+import { latestReflected, latestSolve, tagLabels } from './LastTime';
 
 const HINT_NAMES: Record<HintLevel, string> = { 0: 'None', 1: 'Nudge', 2: 'Approach', 3: 'Outline' };
 const RATING_NAMES = { easy: 'Easy', shaky: 'Shaky', failed: 'Failed' } as const;
@@ -57,13 +57,13 @@ export function ReviewSheet() {
   const day = today();
   const overrides = dueOverridesFrom(kv);
   const ratings = ratingOverridesFrom(kv);
-  const reflections = reflectionsFrom(kv);
 
   let rows: Row[] = pathOrder.filter((p) => bySlug.has(p.slug)).map((p, i) => {
     const mine = bySlug.get(p.slug)!;
     const state = reviewState(mine, overrides[p.slug] ?? null, ratings);
     const lastSolve = latestSolve(mine, p.slug);
-    const reflection = lastSolve ? reflections[lastSolve.id] : undefined;
+    // Notes come from the newest attempt that has any, not just the newest attempt.
+    const reflection = latestReflected(mine, p.slug, kv)?.reflection;
     return {
       slug: p.slug, title: p.title, unit: units.get(p.unit)?.title ?? p.unit, unitOrder: units.get(p.unit)?.order ?? 0,
       pathOrder: i, difficulty: p.difficulty, attempts: state.attemptCount,
