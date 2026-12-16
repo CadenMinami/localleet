@@ -49,5 +49,12 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/test/setup.ts'],
+    // Threads start much faster than separate processes (the default "forks"), so a
+    // busy machine is less likely to hit vitest's built-in 90 s "worker didn't start"
+    // limit. Capping the workers at half the cores leaves room for everything else.
+    pool: 'threads',
+    maxWorkers: '50%',
+    // Give shutdown more time when the machine is loaded (the default is 10 s).
+    teardownTimeout: 30_000,
   },
 });

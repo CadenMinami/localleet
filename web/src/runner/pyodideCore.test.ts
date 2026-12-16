@@ -15,6 +15,10 @@ const py = (async () => {
   return pyodide;
 })();
 
+// Loading Pyodide takes a few seconds, more on a busy machine. Wait for it here,
+// with plenty of time, so the first test isn't charged for it against its 5 s limit.
+beforeAll(() => py, 60_000);
+
 const GOOD = 'class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n' +
   '        seen = {}\n        for i, n in enumerate(nums):\n            if target - n in seen: return [seen[target - n], i]\n' +
   '            seen[n] = i\n';
