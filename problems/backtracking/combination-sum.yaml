@@ -58,10 +58,10 @@ tests:
   expected: []
   example: false
 - args:
-  - [1]
-  - 1
+  - [3]
+  - 9
   expected:
-  - [1]
+  - [3, 3, 3]
   example: false
 - args:
   - [7, 3]
@@ -69,10 +69,9 @@ tests:
   expected: []
   example: false
 - args:
-  - [1]
-  - 4
-  expected:
-  - [1, 1, 1, 1]
+  - [4, 6]
+  - 5
+  expected: []
   example: false
 - args:
   - [5, 10, 25]
