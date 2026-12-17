@@ -20,9 +20,10 @@ Tag = Literal["pattern", "edge-case", "off-by-one", "too-slow", "syntax", "other
 TAGS: tuple[str, ...] = get_args(Tag)
 
 NOTE_INSTRUCTION = (
-    "In one or two sentences, name the mistake in their thinking that made this run fail "
-    "(not just the symptom). If previous code is given and the same mistake repeats, say so. "
-    "Then on its own last line write `TAG: ` and one of: pattern, edge-case, off-by-one, too-slow, syntax, other."
+    "Name the one main mistake in their thinking that made this run fail (not just the symptom), "
+    "in at most two short sentences, under 35 words in total. Use plain words: no code formatting and no backticks. "
+    "If previous code is given and the same mistake repeats, say so. "
+    "Then on its own last line write TAG: and one of: pattern, edge-case, off-by-one, too-slow, syntax, other."
 )
 
 # A line like "TAG: pattern", allowing any case, spaces, and wrapping backticks or bold stars.
@@ -81,5 +82,21 @@ def parse_reply(reply: str) -> tuple[str, Tag]:
             tag = _as_tag(match.group("value"))
         else:
             kept.append(line)
-    note = " ".join(line.strip() for line in kept if line.strip())
-    return note[:NOTE_CAP].rstrip(), tag
+    # Notes show as plain text, so drop backticks (keeping the words inside) and extra spaces.
+    note = " ".join(" ".join(kept).replace("`", "").split())
+    return _shorten(note), tag
+
+
+def _shorten(note: str) -> str:
+    """Keep the note within NOTE_CAP, ending at a whole sentence when possible and never mid-word."""
+    if len(note) <= NOTE_CAP:
+        return note
+    # Prefer the last full sentence that fits.
+    window = note[:NOTE_CAP + 1]
+    sentence_end = max(window.rfind(mark) for mark in (". ", "! ", "? "))
+    if sentence_end >= 0:
+        return note[:sentence_end + 1]
+    # Otherwise stop at the last whole word and mark the cut, leaving room for the "…".
+    space = note[:NOTE_CAP].rfind(" ")
+    body = note[:space] if space > 0 else note[:NOTE_CAP - 1]
+    return body.rstrip() + "…"

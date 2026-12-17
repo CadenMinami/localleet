@@ -103,7 +103,7 @@ def test_prompt_never_includes_reference_solution() -> None:
 
 def test_prompt_includes_previous_code_when_given() -> None:
     without = build_run_note_messages(RunNoteRequest(**BODY))[1]["content"]
-    assert "previous" not in without.lower().split("in one or two sentences")[0]
+    assert "previous" not in without.split("Name the one main mistake")[0].lower()
     given = build_run_note_messages(RunNoteRequest(**BODY, previousCode="def old(): return 1"))[1]["content"]
     assert "def old(): return 1" in given
 
@@ -124,3 +124,28 @@ def test_long_code_is_truncated_to_8000(tmp_path: Any) -> None:
     user = provider.seen[0][1]["content"]
     assert "a" * 8000 in user and "a" * 8001 not in user and "b" * 8001 not in user
     assert "e" * 1000 in user and "e" * 1001 not in user
+
+
+def test_long_reply_is_cut_at_a_sentence_end() -> None:
+    first = "You return inside the loop, so only the first pair is ever checked against the target value. "
+    second = "Keep scanning " + "every remaining number " * 20 + "before you give up."
+    note, _ = parse_reply(first + second + "\nTAG: pattern")
+    assert note == first.strip()
+
+
+def test_one_giant_sentence_is_cut_at_a_word_with_ellipsis() -> None:
+    giant = "You need to implement logic that actually examines the numbers " * 10
+    note, _ = parse_reply(giant + "\nTAG: pattern")
+    assert note.endswith("…") and len(note) <= NOTE_CAP
+    body = note[:-1]
+    assert not body.endswith(" ") and giant.startswith(body) and giant[len(body)] == " "
+
+
+def test_backticks_are_stripped_and_spaces_collapsed() -> None:
+    note, _ = parse_reply("You never look at `nums`,   you return   ```[0, 1]``` every time.\nTAG: pattern")
+    assert note == "You never look at nums, you return [0, 1] every time."
+
+
+def test_prompt_asks_for_short_plain_notes() -> None:
+    user = build_run_note_messages(RunNoteRequest(**BODY))[1]["content"]
+    assert "under 35 words" in user and "backticks" in user
