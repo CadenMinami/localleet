@@ -1,0 +1,103 @@
+slug: word-search-ii
+kind: function
+method: findWords
+compare: unordered
+statement: |
+  You get an `m x n` grid of letters, `board`, and a list of distinct `words`.
+  Return every word from the list that can be spelled on the board, in any order.
+
+  A word is spelled by starting on any cell and stepping to a horizontally or
+  vertically neighbouring cell for each next letter. A single cell can't be used
+  twice within one word.
+
+  Searching the board once per word is too slow when the list is long; build a
+  trie of the words and search for all of them in one pass.
+constraints: ["1 <= m, n <= 12", "board[i][j] is a lowercase English letter", "1 <= words.length <= 3 * 10^4", "1 <= words[i].length <= 10", "words[i] are lowercase English letters and all different"]
+starter: |
+  class Solution:
+      def findWords(self, board: List[List[str]], words: List[str]) -> List[str]:
+          pass
+solution: |
+  class Solution:
+      def findWords(self, board: List[List[str]], words: List[str]) -> List[str]:
+          # Put every word in a trie; a node's "$" key holds the word that ends there.
+          root = {}
+          for word in words:
+              node = root
+              for ch in word:
+                  node = node.setdefault(ch, {})
+              node["$"] = word
+
+          rows, cols = len(board), len(board[0])
+          found = []
+
+          def dfs(r: int, c: int, parent: dict) -> None:
+              ch = board[r][c]
+              node = parent[ch]
+              word = node.pop("$", None)
+              if word:
+                  found.append(word)  # popped, so it's reported only once
+              board[r][c] = "#"  # mark the cell as used on this path
+              for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                  if 0 <= nr < rows and 0 <= nc < cols and board[nr][nc] in node:
+                      dfs(nr, nc, node)
+              board[r][c] = ch
+              if not node:
+                  del parent[ch]  # nothing left to find down this branch
+
+          for r in range(rows):
+              for c in range(cols):
+                  if board[r][c] in root:
+                      dfs(r, c, root)
+          return found
+tests:
+- args:
+  - [["o", "a", "a", "n"], ["e", "t", "a", "e"], ["i", "h", "k", "r"], ["i", "f", "l", "v"]]
+  - ["oath", "pea", "eat", "rain"]
+  expected: ["eat", "oath"]
+  example: true
+- args:
+  - [["a", "b"], ["c", "d"]]
+  - ["abcb"]
+  expected: []
+  example: true
+- args:
+  - [["a"]]
+  - ["a"]
+  expected: ["a"]
+  example: false
+- args:
+  - [["a"]]
+  - ["b", "aa"]
+  expected: []
+  example: false
+- args:
+  - [["a", "a"]]
+  - ["aaa", "aa", "a"]
+  expected: ["a", "aa"]
+  example: false
+- args:
+  - [["a", "b"], ["c", "d"]]
+  - ["ab", "ac", "ad", "abdc", "acdb", "ba", "dcba", "bdca"]
+  expected: ["ab", "abdc", "ac", "acdb", "ba", "bdca"]
+  example: false
+- args:
+  - [["o", "a", "b", "n"], ["o", "t", "a", "e"], ["a", "h", "k", "r"], ["a", "f", "l", "v"]]
+  - ["oa", "oaa"]
+  expected: ["oa", "oaa"]
+  example: false
+- args:
+  - [["a", "b", "c"], ["a", "e", "d"], ["a", "f", "g"]]
+  - ["abcdefg", "gfedcbaaa", "eaabcdgfa", "befa", "dgc", "ade"]
+  expected: ["abcdefg", "befa", "eaabcdgfa", "gfedcbaaa"]
+  example: false
+- args:
+  - [["b", "b", "e", "a", "b", "a", "e", "e"], ["c", "a", "d", "b", "d", "e", "b", "b"], ["c", "e", "c", "a", "d", "b", "d", "e"], ["a", "b", "a", "e", "c", "c", "d", "c"], ["a", "e", "c", "a", "b", "c", "a", "a"], ["a", "e", "d", "e", "b", "c", "d", "c"], ["a", "e", "c", "b", "a", "e", "a", "d"], ["c", "d", "b", "b", "a", "b", "b", "a"]]
+  - ["aaaa", "aaacdb", "aaaceab", "aabbaec", "aac", "aacdb", "aacebeea", "abbaae", "abbe", "abca", "abdbcdcd", "abdbeb", "abe", "accdbee", "acdce", "adab", "adb", "adcebe", "aeb", "aebad", "aebd", "aebdbdbd", "aec", "aeeac", "aeebedb", "aeeead", "baaadc", "baac", "badeabae", "baedda", "bbad", "bbcce", "bbdce", "bbeabdc", "bbebbcc", "bbecda", "bbedb", "bbeeae", "bcadc", "bcbeeda", "bcc", "bdac", "bdaecabd", "bdbdcecc", "bdcaca", "bdcbeda", "bdcddceb", "bea", "beaaae", "becacdea", "beeaaa", "beeaebde", "beec", "caaaecac", "cab", "cabd", "cbe", "cbedde", "ccadcbd", "ccb", "ccca", "cdabbc", "cdadc", "cdbabc", "cdcb", "cdd", "cdeba", "cdeedebc", "ceada", "cebddd", "cecad", "ceddac", "ceeececd", "daa", "dab", "dabaeabb", "dabbaeee", "dabdbeee", "dabdeaee", "dad", "daea", "dbacec", "dbaeb", "dbbdac", "dbcbe", "dbcdc", "dbde", "dcdcecce", "ddc", "ddebe", "deadc", "debbcc", "decdebba", "dede", "eabccd", "eabcdce", "eac", "eadcc", "eba", "ebacc", "ebbee", "ebbeeed", "ebda", "ecba", "ecc", "ece", "eda", "edbc", "edbceac", "edbdeec", "edbedda", "edc", "edcbeabc", "edcd", "eeaa", "eeaaaa", "eebdbd", "eeed"]
+  expected: ["aaaa", "aaacdb", "aaaceab", "aabbaec", "aac", "aacdb", "aacebeea", "abbaae", "abbe", "abca", "abe", "acdce", "adab", "adb", "adcebe", "aeb", "aebad", "aebd", "aec", "aeeac", "aeebedb", "badeabae", "baedda", "bbad", "bbcce", "bbeabdc", "bbebbcc", "bbecda", "bbedb", "bbeeae", "bcadc", "bcc", "bdac", "bdbdcecc", "bdcaca", "bea", "beaaae", "becacdea", "beeaaa", "beeaebde", "caaaecac", "cab", "cabd", "cbe", "ccadcbd", "ccb", "ccca", "cdabbc", "cdadc", "cdcb", "cdd", "cdeba", "cdeedebc", "ceada", "cecad", "ceddac", "daa", "dab", "dabaeabb", "dabdeaee", "dad", "daea", "dbacec", "dbaeb", "dbcbe", "dbcdc", "dbde", "ddc", "ddebe", "debbcc", "decdebba", "eabccd", "eabcdce", "eac", "eadcc", "eba", "ebacc", "ebbee", "ebda", "ecba", "ecc", "eda", "edbc", "edbedda", "edc", "edcbeabc", "eeaa", "eeaaaa", "eebdbd", "eeed"]
+  example: false
+- args:
+  - [["b", "d", "h", "f", "f", "i", "i", "i", "h", "h", "i", "g"], ["i", "g", "a", "j", "b", "j", "a", "g", "i", "g", "i", "f"], ["g", "f", "h", "f", "e", "c", "f", "d", "a", "c", "a", "a"], ["i", "b", "j", "a", "i", "j", "h", "i", "a", "a", "e", "e"], ["b", "g", "f", "g", "i", "i", "f", "e", "b", "h", "e", "a"], ["f", "h", "i", "h", "b", "e", "d", "e", "f", "a", "g", "c"], ["j", "d", "h", "i", "i", "a", "h", "b", "i", "i", "f", "e"], ["f", "j", "a", "f", "h", "g", "j", "j", "g", "g", "f", "e"], ["a", "e", "e", "d", "d", "g", "e", "a", "b", "c", "g", "f"], ["e", "g", "f", "i", "i", "c", "c", "a", "g", "c", "g", "i"], ["d", "d", "j", "h", "c", "e", "d", "f", "a", "e", "d", "b"], ["g", "f", "f", "b", "c", "j", "j", "i", "i", "b", "a", "g"]]
+  - ["aaabijfadj", "aaadfhi", "aadhbfbcc", "aafdccg", "aagbg", "aagcfed", "aaheghgjh", "aahfcghea", "abccbji", "abfebiif", "abgdgbcfcj", "acaa", "acbfcgf", "accgejghia", "aeaaeehba", "aeacgffgfi", "aeafgiia", "aecgfehh", "aegdj", "aegg", "aeijhfeb", "afbhag", "afcbffdeb", "afgiiacah", "afib", "ahdebi", "aihbi", "ajbdaefe", "ajbe", "ajhfgibfj", "badfaiefjf", "bbhfbd", "bbigdiceej", "bcfejijfh", "bdag", "bddacfaeb", "bdfdadcji", "beaccffi", "bejfjfdddd", "bfcbbigc", "bffgde", "bgbei", "bgcggfib", "bgfjb", "bggb", "bgghhedibg", "bhccj", "bibfgig", "bigibdhag", "bjfhagd", "bjgifag", "caghjjffj", "caigihi", "cbeacdhcch", "cbegjb", "cbhci", "cbicb", "ccahhjaie", "ccfjafe", "ccje", "cdfaeccg", "ceccfdgf", "cfadcdecc", "cfaeadbhjh", "cgbi", "cgcghgge", "cgdhg", "cgfeefgc", "cgffef", "cggdeai", "cgicjieige", "chabf", "chdiaacdg", "ciaihj", "cichjfgd", "cifaecg", "cjbcj", "cjiiaf", "cjjj", "daab", "daffibibg", "dagbi", "dagbifeef", "dcdbjfffgj", "dcdfbi", "dcfebj", "dcghg", "ddgedheide", "ddgff", "deaegfih", "deafjafi", "dehdb", "dfii", "dfiibagbi", "dgeaf", "dgffbcj", "dgheajccbf", "dgheiccbh", "dhajbadijb", "dhfcbhd", "dhfdifge", "dhga", "dibcieh", "diija", "djfae", "eaeef", "eaehbfaii", "eafgii", "eafiaca", "eafjfbigig", "eagf", "ebadgc", "ebfija", "ebheibcfj", "ebiicfc", "ecggj", "ecie", "eddjf", "edhgedbj", "edidfhh", "eeaaf", "eeafjdj", "eefaigccg", "eefgcb", "eeijc", "egce", "ehbb", "ehbei", "ehfihhfj", "eiddj", "ejcedi", "fabi", "faegddgf", "fagi", "fahd", "faiedf", "fbcjecid", "fbej", "fbfg", "fbjagfgbf", "fbjceijife", "fcdf", "fcfhji", "fcjadjce", "fdagiab", "fddd", "fdihjc", "feegiihj", "fegaidj", "ffgcaeaaca", "ffgf", "ffgfeecg", "ffjhide", "fgajhaj", "fgccg", "fghdigjhbe", "fghihajfjf", "fgjdfea", "fhehieghgg", "fhfebjfhdb", "fibg", "fibjcjaaij", "fifaeacbhj", "figagda", "figcaaie", "fjagdbigf", "fjcbce", "fjdhfbgfgi", "fjfajf", "fjff", "fjhifjggb", "gaebhi", "gaii", "gbfi", "gbfjhhiedc", "gbhj", "gbifabigaj", "gbigibdhf", "gbihibhibb", "gcah", "gcicdjc", "gcjdbcbh", "gdaabgh", "gdbigfhahf", "gddffbh", "gdeig", "gdiifgejf", "geefjffgd", "gefcjgcgg", "gfeahdj", "gffb", "gffig", "gfga", "gfgccedbg", "gfihdhaje", "gfjaijiibi", "ggcadfb", "ggeji", "ggggbgce", "ghbiiha", "ghdhi", "ghjbjee", "ghjhce", "giaeeacee", "gibe", "gibj", "gifgih", "giiafhiaa", "giigfa", "gjcbdag", "gjfdg", "gjid", "gjidbfffb", "habadd", "haghi", "haihdbjifd", "hbddggge", "hbeefh", "hbghjjhhjg", "hcicca", "hdbccfgij", "hdei", "hdicb", "heeeacef", "hefbgcffja", "hfae", "hfbjfgbfh", "hfda", "hfeiaaigaj", "hgdch", "hgiigf", "hhgiac", "hhigiaa", "hiaai", "hiebh", "higf", "hiiafcjife", "hiicc", "hiiifihiec", "hijjef", "hjahabacch", "hjcba", "hjeedcg", "iaaee", "iabj", "iacg", "iafibh", "iajhajfh", "ibccbgbjjd", "ibefibfgjd", "ibeiigfjbg", "ibjgbcc", "icfebgj", "iddgigbdf", "idgf", "idggh", "ieefd", "ifabiaad", "ifed", "ifeggbjcj", "ifjbjg", "igaiebjafc", "igdb", "igfaac", "igfighhii", "iggcgiaf", "igibdgfhjb", "ihdh", "ihdjafh", "ihjif", "iigafffbhh", "ijajjcijhb", "ijbe", "ijcjifbefh", "ijiibhihih", "jagai", "jbgechgh", "jcfaii", "jcfhiaadg", "jdfba", "jdhbcejb", "jdjegfjh", "jeagcchgc", "jecg", "jedfbbhic", "jefd", "jfaeefg", "jfbhiiddf", "jfhbchcj", "jfjafdd", "jfjdhi", "jgejfhaabj", "jggd", "jhaeifh", "jhafaad", "jhfdhjja", "jhfegjd", "jhfgigajb", "jibeghcbh", "jiedfgdd"]
+  expected: ["aaadfhi", "aafdccg", "aagbg", "abfebiif", "acaa", "accgejghia", "aeaaeehba", "aeacgffgfi", "aeafgiia", "aegdj", "aegg", "aeijhfeb", "afgiiacah", "afib", "ahdebi", "ajbe", "ajhfgibfj", "bdag", "bffgde", "bgcggfib", "bgfjb", "bhccj", "bibfgig", "bigibdhag", "bjfhagd", "bjgifag", "caigihi", "cbhci", "ccje", "cdfaeccg", "cgdhg", "cgfeefgc", "cgffef", "cggdeai", "cichjfgd", "cjiiaf", "daab", "dagbi", "dagbifeef", "ddgff", "deaegfih", "deafjafi", "dfii", "dfiibagbi", "dgeaf", "dgffbcj", "dhfdifge", "dhga", "djfae", "eaeef", "eaehbfaii", "eafgii", "eafiaca", "eafjfbigig", "ebadgc", "ebfija", "ecggj", "eddjf", "eeaaf", "eeafjdj", "eefaigccg", "eefgcb", "egce", "ehbei", "faegddgf", "fagi", "fahd", "fbcjecid", "fbjagfgbf", "fbjceijife", "fdihjc", "ffgcaeaaca", "ffgf", "ffgfeecg", "ffjhide", "fgajhaj", "fgccg", "fghihajfjf", "fhfebjfhdb", "fibg", "figcaaie", "fjagdbigf", "fjdhfbgfgi", "fjfajf", "fjff", "gaebhi", "gaii", "gbigibdhf", "gcah", "gdbigfhahf", "gddffbh", "gdiifgejf", "geefjffgd", "gfeahdj", "gffb", "gffig", "gfga", "gfgccedbg", "gfihdhaje", "gfjaijiibi", "ghbiiha", "ghdhi", "giaeeacee", "gibe", "gibj", "gifgih", "giiafhiaa", "giigfa", "haghi", "hbeefh", "hcicca", "hdei", "heeeacef", "hfae", "hfbjfgbfh", "hfda", "hfeiaaigaj", "hgiigf", "hhgiac", "hhigiaa", "hiaai", "hiebh", "higf", "hiiafcjife", "hiicc", "iaaee", "iacg", "iafibh", "iajhajfh", "ibeiigfjbg", "ibjgbcc", "idggh", "ifed", "igaiebjafc", "igdb", "igfaac", "igfighhii", "iggcgiaf", "igibdgfhjb", "ihdh", "ihdjafh", "ihjif", "ijbe", "ijcjifbefh", "ijiibhihih", "jcfaii", "jcfhiaadg", "jdjegfjh", "jecg", "jfaeefg", "jfbhiiddf", "jfjafdd", "jfjdhi", "jggd", "jhaeifh", "jhfdhjja", "jhfgigajb"]
+  example: false
