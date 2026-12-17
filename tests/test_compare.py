@@ -65,3 +65,22 @@ def test_arg_aware_modes_need_the_args() -> None:
     import pytest
     with pytest.raises(ValueError):
         outputs_match([0], [0], "topo_order")
+
+
+def test_topo_order_with_eleven_or_more_courses() -> None:
+    # Sorting by text would put 10 before 2; the check must be numeric.
+    args = [12, [[i + 1, i] for i in range(11)]]
+    assert outputs_match_with_args(list(range(12)), list(range(12)), "topo_order", args)
+    assert outputs_match_with_args(list(range(11)), list(range(11)), "topo_order", [11, []])
+
+
+def test_topo_order_rejects_bools_and_floats() -> None:
+    assert not outputs_match_with_args([0.0, 1], [0, 1], "topo_order", [2, []])
+    assert not outputs_match_with_args([True, 0], [0, 1], "topo_order", [2, []])
+    assert not outputs_match_with_args([1, False], [0, 1], "topo_order", [2, []])
+
+
+def test_alien_order_word_before_its_own_prefix_is_impossible() -> None:
+    # Even if a test were authored with a non-empty expected, only "" can be right.
+    assert not outputs_match_with_args("abc", "abc", "alien_order", [["abc", "ab"]])
+    assert not outputs_match_with_args("cab", "cab", "alien_order", [["x", "abc", "ab"]])

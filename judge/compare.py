@@ -52,7 +52,10 @@ def outputs_match(actual: object, expected: object, mode: str) -> bool:
 def _valid_topo_order(actual: object, args: list[Any]) -> bool:
     """Course Schedule II: every course exactly once, and each [a, b] pair has b before a."""
     count, prerequisites = args[0], args[1]
-    if not isinstance(actual, list) or sorted(actual, key=_key) != list(range(count)):
+    if not isinstance(actual, list) or len(actual) != count:
+        return False
+    # Real ints only: True == 1 and 0.0 == 0 in Python, but they aren't course numbers.
+    if not all(type(c) is int for c in actual) or set(actual) != set(range(count)):
         return False
     position = {course: i for i, course in enumerate(actual)}
     return all(position[b] < position[a] for a, b in prerequisites)
@@ -71,6 +74,9 @@ def _valid_alien_order(actual: object, args: list[Any]) -> bool:
                 if position[a] > position[b]:
                     return False
                 break
+        else:
+            if len(first) > len(second):
+                return False  # a word before its own start can't be sorted in any order
     return True
 
 
