@@ -2,7 +2,7 @@
 // Due dates and notes can be edited right in the sheet. Wide screens get a sortable
 // table; phones get one card per problem. Both are rendered and CSS shows one of them.
 
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { dueOverridesFrom, ratingOverridesFrom, useAttempts, useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import { solveHref } from '../app/router';
@@ -198,8 +198,17 @@ function RunNotesSummary({ notes }: { notes: RunNote[] }) {
 
 function NotesCell({ title, initial, onSave }: { title: string; initial: string; onSave: (text: string) => void }) {
   const [text, setText] = useState(initial);
+  const input = useRef<HTMLInputElement>(null);
+  const lastInitial = useRef(initial);
+  // The table and the cards each have a copy of this box. When the other copy saves, take
+  // the new text, unless you're typing in this one, so neither copy saves old text over it.
+  useEffect(() => {
+    if (initial === lastInitial.current) return;
+    lastInitial.current = initial;
+    if (document.activeElement !== input.current) setText(initial);
+  }, [initial]);
   return (
-    <input type="text" value={text} aria-label={`Notes for ${title}`} placeholder="Add a note"
+    <input ref={input} type="text" value={text} aria-label={`Notes for ${title}`} placeholder="Add a note"
            onInput={(e) => setText((e.target as HTMLInputElement).value)}
            onBlur={() => { if (text !== initial) onSave(text); }} />
   );

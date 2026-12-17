@@ -60,12 +60,12 @@ export function hasContent(r: Reflection): boolean {
   return r.tags.length > 0 || r.missed.trim() !== '' || r.keyIdea.trim() !== '';
 }
 
-/** Turns tags into their readable labels, e.g. "Edge case, Off-by-one". */
 /** The labels of the "tripped on" tags a reflection picked, in the usual tag order. */
 export function tripLabels(r: Reflection): string[] {
   return TRIP_TAGS.filter((t) => r.tags.includes(t.tag)).map((t) => t.label);
 }
 
+/** Turns tags into their readable labels, e.g. "Edge case, Off-by-one". */
 export function tagLabels(r: Reflection): string {
   return tripLabels(r).join(', ');
 }

@@ -167,3 +167,21 @@ test('the notes show how many run notes a problem has and the latest one', async
   const patterns = screen.getByRole('button', { name: 'Edge case · 2' });
   expect(patterns.compareDocumentPosition(document.querySelector('.review-table')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
+
+test('a note saved from the table shows in the card copy, so the card cannot save stale text over it', async () => {
+  const store = await seeded('review-notes-sync');
+  renderWith(<ReviewSheet />, { store });
+  await screen.findByRole('table');
+  const inTable = table().getByLabelText('Notes for p2') as HTMLInputElement;
+  inTable.focus();
+  fireEvent.input(inTable, { target: { value: 'sort first' } });
+  fireEvent.blur(inTable);
+  await waitFor(async () => expect(await store.getKv('notes:p2')).toBe('sort first'));
+  const inCard = cards().getByLabelText('Notes for p2') as HTMLInputElement;
+  await waitFor(() => expect(inCard.value).toBe('sort first'));
+  // Typing in the card then builds on the saved text rather than an old copy.
+  inCard.focus();
+  fireEvent.input(inCard, { target: { value: 'sort first, then two pointers' } });
+  fireEvent.blur(inCard);
+  await waitFor(async () => expect(await store.getKv('notes:p2')).toBe('sort first, then two pointers'));
+});
