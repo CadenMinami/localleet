@@ -1,0 +1,76 @@
+slug: coin-change-ii
+kind: function
+method: change
+statement: |
+  You have unlimited coins of each value in `coins` and want to make exactly `amount`.
+  Return how many different combinations of coins add up to `amount` (`0` if none do).
+
+  Order doesn't matter: `1 + 2` and `2 + 1` are the same combination. Making `0` takes
+  one combination, the empty one.
+constraints: [1 <= coins.length <= 300, '1 <= coins[i] <= 5000', All values in coins are distinct, 0 <= amount <= 5000, The
+    answer fits in a signed 32-bit integer]
+starter: |
+  class Solution:
+      def change(self, amount: int, coins: List[int]) -> int:
+          pass
+solution: |
+  class Solution:
+      def change(self, amount: int, coins: List[int]) -> int:
+          # ways[a] = combinations making a. Handling one coin at a time (outer loop)
+          # counts each combination once, never its reorderings.
+          ways = [1] + [0] * amount
+          for coin in coins:
+              for a in range(coin, amount + 1):
+                  ways[a] += ways[a - coin]
+          return ways[amount]
+tests:
+- args:
+  - 5
+  - [1, 2, 5]
+  expected: 4
+  example: true
+- args:
+  - 3
+  - [2]
+  expected: 0
+  example: true
+- args:
+  - 10
+  - [10]
+  expected: 1
+  example: false
+- args:
+  - 0
+  - [7]
+  expected: 1
+  example: false
+- args:
+  - 0
+  - [1, 2, 3]
+  expected: 1
+  example: false
+- args:
+  - 4
+  - [1, 2, 3]
+  expected: 4
+  example: false
+- args:
+  - 7
+  - [3, 5]
+  expected: 0
+  example: false
+- args:
+  - 100
+  - [99, 1]
+  expected: 2
+  example: false
+- args:
+  - 500
+  - [3, 5, 7, 8, 9, 10, 11]
+  expected: 35502874
+  example: false
+- args:
+  - 300
+  - [2, 5, 10, 20, 50, 100]
+  expected: 7954
+  example: false

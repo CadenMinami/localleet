@@ -1,0 +1,53 @@
+slug: unique-paths
+kind: function
+method: uniquePaths
+statement: |
+  A robot sits in the top-left cell of an `m x n` grid and wants to reach the bottom-right
+  cell. On each move it can only go one cell right or one cell down.
+
+  Return how many different routes the robot can take.
+constraints: ['1 <= m, n <= 100', The answer is at most 2 * 10^9]
+starter: |
+  class Solution:
+      def uniquePaths(self, m: int, n: int) -> int:
+          pass
+solution: |
+  class Solution:
+      def uniquePaths(self, m: int, n: int) -> int:
+          # row[c] = number of routes to column c of the current row.
+          row = [1] * n
+          for _ in range(m - 1):
+              for c in range(1, n):
+                  row[c] += row[c - 1]  # from above (old row[c]) plus from the left
+          return row[-1]
+tests:
+- args: [3, 7]
+  expected: 28
+  example: true
+- args: [3, 2]
+  expected: 3
+  example: true
+- args: [1, 1]
+  expected: 1
+  example: false
+- args: [1, 10]
+  expected: 1
+  example: false
+- args: [10, 1]
+  expected: 1
+  example: false
+- args: [2, 2]
+  expected: 2
+  example: false
+- args: [7, 3]
+  expected: 28
+  example: false
+- args: [10, 10]
+  expected: 48620
+  example: false
+- args: [23, 12]
+  expected: 193536720
+  example: false
+- args: [51, 9]
+  expected: 1916797311
+  example: false
