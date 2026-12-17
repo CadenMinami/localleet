@@ -9,7 +9,7 @@ statement: |
   - `search(word)` returns `true` if some added word matches `word`. Each `.` in
     the search matches any one letter; every other letter must match exactly, and
     the lengths must be equal.
-constraints: ["1 <= word.length <= 25", "addWord words use only lowercase English letters", "search words use lowercase letters or '.'", "At most 2 dots in each search word", "At most 10^4 calls in total"]
+constraints: ["1 <= word.length <= 25", "addWord words use only lowercase English letters", "search words use lowercase letters or '.', any number of dots", "At most 10^4 calls in total"]
 starter: |
   class WordDictionary:
 
