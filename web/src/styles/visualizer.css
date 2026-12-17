@@ -318,3 +318,130 @@
   40% { filter: drop-shadow(0 0 6px var(--gold)); }
   100% { filter: none; }
 }
+
+/* ---- The Visualize tab: controls, code strip, call stack ---- */
+
+.visualizer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.vz-controls,
+.vz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.vz-row { justify-content: space-between; }
+
+.vz-example {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.vz-message { margin: 0; white-space: pre-wrap; }
+
+/* Example and speed choices: each label is a 44px pill with a hidden radio. */
+.vz-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.vz-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-control);
+  font-weight: 800;
+  cursor: pointer;
+}
+.vz-option.is-selected { border-color: var(--blue); color: var(--blue-text); }
+.vz-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.vz-option:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.vz-player {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  outline: none;
+}
+
+.vz-transport {
+  display: flex;
+  gap: var(--space-2);
+}
+.vz-transport button {
+  flex: 1;
+  min-width: var(--tap);
+  padding: 0;
+}
+
+.vz-slider {
+  width: 100%;
+  min-height: var(--tap);
+  accent-color: var(--green);
+}
+
+.vz-readout {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The recorded code, a few lines tall, scrolling to keep the current line in view. */
+.vz-code {
+  position: relative; /* so line offsets are measured from the strip */
+  max-height: 9rem;
+  margin: 0;
+  overflow: auto;
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-small);
+  background: var(--stage-bg);
+  color: var(--stage-ink);
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+}
+.vz-code-line {
+  display: block;
+  padding: 0 var(--space-3);
+  white-space: pre;
+}
+.vz-code-line.is-current {
+  background: color-mix(in srgb, var(--gold) 28%, transparent);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+.vz-code-num {
+  display: inline-block;
+  width: 2.5ch;
+  margin-right: var(--space-3);
+  text-align: right;
+  opacity: 0.5;
+}
+
+.vz-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vz-frame {
+  width: 100%;
+  justify-content: space-between;
+  border-color: var(--line);
+  font-family: var(--font-code);
+}
+.vz-frame.is-shown { border-color: var(--blue); }
+.vz-frame-depth { color: var(--muted); font-family: var(--font-ui); font-size: var(--text-sm); }
+.vz-frame-gap { padding: 0 var(--space-3); color: var(--muted); }

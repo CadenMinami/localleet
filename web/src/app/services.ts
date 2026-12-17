@@ -6,11 +6,12 @@ import { useContext } from 'preact/hooks';
 import type { Bundle, Problem } from '../domain/types';
 import type { LocalStore } from '../store/db';
 import type { SyncClient } from '../store/syncClient';
-import type { RunOutcome } from '../runner/client';
+import type { RunOutcome, TraceOutcome } from '../runner/client';
 
 export interface RunnerLike {
   warmUp(): Promise<void>;
   runTests(code: string, problem: Problem, which: 'examples' | 'all'): Promise<RunOutcome>;
+  trace(code: string, problem: Problem, index: number): Promise<TraceOutcome>;
 }
 
 export interface AppServices {

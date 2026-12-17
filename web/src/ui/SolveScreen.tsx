@@ -17,12 +17,15 @@ import { KeyRow } from './KeyRow';
 import { LastTime, lastReflection } from './LastTime';
 import { Markdown } from './Markdown';
 import { Reflection } from './Reflection';
+import { Visualizer } from './visualizer/Visualizer';
 
-type Tab = 'problem' | 'code' | 'results' | 'hints';
+type Tab = 'problem' | 'code' | 'visualize' | 'results' | 'hints';
 type RunKind = 'run' | 'submit';
 
 const DRAFT_SAVE_MS = 500;
-const TAB_LABELS: [Tab, string][] = [['problem', 'Problem'], ['code', 'Code'], ['results', 'Results'], ['hints', 'Hints']];
+const TAB_LABELS: [Tab, string][] = [
+  ['problem', 'Problem'], ['code', 'Code'], ['visualize', 'Visualize'], ['results', 'Results'], ['hints', 'Hints'],
+];
 
 export interface HintSlotProps {
   problem: Problem;
@@ -47,6 +50,10 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
   const [code, setCode] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('problem');
+  // Wide screens show two columns at once. These remember what each one showed
+  // last, so picking a tab for one column leaves the other alone.
+  const [leftTab, setLeftTab] = useState<'problem' | 'hints'>('problem');
+  const [rightTab, setRightTab] = useState<'code' | 'visualize'>('code');
   const [running, setRunning] = useState<RunKind | null>(null);
   const [outcome, setOutcome] = useState<{ kind: RunKind; result: RunOutcome } | null>(null);
   const [pythonError, setPythonError] = useState<string | null>(null);
@@ -92,11 +99,18 @@ export function SolveScreen({ slug, renderHints }: Props) {
     saveTimer.current = setTimeout(() => void store.putKv(`draft:${slug}`, next), DRAFT_SAVE_MS);
   };
 
+  /** Switch tabs, and remember the choice for its column on wide screens. */
+  const pick = (name: Tab) => {
+    setTab(name);
+    if (name === 'problem' || name === 'hints') setLeftTab(name);
+    else setRightTab(name === 'visualize' ? 'visualize' : 'code');
+  };
+
   const run = async (kind: RunKind) => {
     if (code === null || running || runningNow.current) return;
     runningNow.current = true;
     setRunning(kind);
-    setTab('results');
+    pick('results');
     let passedAll = false;
     try {
       const result = await runner.runTests(code, problem, kind === 'run' ? 'examples' : 'all');
@@ -171,7 +185,6 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const last = attempts ? lastReflection(attempts, slug, kv) : null;
   const firstFailure = results.find((r) => !r.passed) ?? null;
 
-  const leftTab: Tab = tab === 'hints' ? 'hints' : 'problem';
   const paneClass = (name: Tab) => `pane pane-${name}${tab === name ? ' is-active' : ''}${leftTab === name ? ' is-left-active' : ''}`;
 
   return (
@@ -184,13 +197,14 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
       <div class="solve-tabs" role="tablist" aria-label="Sections">
         {TAB_LABELS.map(([name, label]) => (
-          <button type="button" role="tab" aria-selected={tab === name} class={`tab-${name}${tab === name ? ' is-active' : ''}${name === leftTab ? ' is-left' : ''}`} onClick={() => setTab(name)}>
+          <button type="button" role="tab" aria-selected={tab === name} class={`tab-${name}${tab === name ? ' is-active' : ''}${name === leftTab ? ' is-left' : ''}${name === rightTab ? ' is-right' : ''}`}
+            onClick={() => pick(name)}>
             {label}
           </button>
         ))}
       </div>
 
-      <div class="solve-body">
+      <div class={`solve-body${rightTab === 'visualize' ? ' shows-visualize' : ''}`}>
         <section class={paneClass('problem')} aria-label="Problem">
           {last && <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating} />}
           <div class="statement"><Markdown text={problem.statement ?? ''} /></div>
@@ -214,6 +228,10 @@ export function SolveScreen({ slug, renderHints }: Props) {
         <section class={paneClass('code')} aria-label="Code editor">
           {code === null ? <p class="muted">Loading…</p> : <Editor value={code} onChange={onCodeChange} handle={editor} />}
           <KeyRow editor={editor} />
+        </section>
+
+        <section class={paneClass('visualize')} aria-label="Visualize">
+          {code === null ? <p class="muted">Loading…</p> : <Visualizer problem={problem} code={code} runner={runner} />}
         </section>
 
         <section class={paneClass('results')} aria-label="Results" aria-live="polite">

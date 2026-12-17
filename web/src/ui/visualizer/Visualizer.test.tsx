@@ -1,0 +1,194 @@
+import { act, fireEvent, render, screen } from '@testing-library/preact';
+import { Visualizer } from './Visualizer';
+import type { TraceOutcome } from '../../runner/client';
+import type { Frame, Step, TraceResult, Value } from '../../domain/trace';
+import type { Problem } from '../../domain/types';
+
+const num = (v: number): Value => ({ t: 'num', v });
+const frame = (name: string, depth: number, locals: Record<string, Value>): Frame => ({ name, depth, locals });
+const step = (line: number, ...frames: Frame[]): Step => ({ line, event: 'line', frames });
+
+const code = 'class Solution:\n    def f(self, n):\n        a = 1\n        b = 2\n        return a + b\n';
+
+const problem: Problem = {
+  slug: 'add', title: 'Add', unit: 'arrays-hashing', difficulty: 'easy', url: 'https://leetcode.com/problems/add/',
+  authored: true, kind: 'function', method: 'f', starter: 'class Solution:\n    def f(self, n: int) -> int:\n        pass\n',
+  tests: [
+    { args: [1], expected: 3, example: true },
+    { args: [2], expected: 3, example: true },
+    { args: [9], expected: 3, example: false },
+  ],
+};
+
+// Three steps on lines 3, 4, 5 of one call.
+const threeSteps: TraceResult = {
+  steps: [
+    step(3, frame('f', 0, { n: num(1) })),
+    step(4, frame('f', 0, { n: num(1), a: num(1) })),
+    step(5, frame('f', 0, { n: num(1), a: num(1), b: num(2) })),
+  ],
+  heap: [{}, {}, {}],
+};
+
+/** A runner that answers every trace with `outcome`, and remembers what it was asked. */
+function fakeRunner(outcome: TraceOutcome | Promise<TraceOutcome>) {
+  const calls: { code: string; index: number }[] = [];
+  return {
+    calls,
+    trace: (c: string, _p: Problem, index: number) => { calls.push({ code: c, index }); return Promise.resolve(outcome); },
+  };
+}
+
+async function record(result: TraceResult = threeSteps, p: Problem = problem) {
+  const runner = fakeRunner({ timedOut: false, result });
+  const view = render(<Visualizer problem={p} code={code} runner={runner} />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  return { runner, ...view };
+}
+
+const readout = () => screen.getByText(/^Step \d+ of \d+/).textContent;
+
+test('the step buttons move through the recording', async () => {
+  await record();
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+  fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+  expect(readout()).toBe('Step 2 of 3 · line 4');
+  fireEvent.click(screen.getByRole('button', { name: 'Last step' }));
+  expect(readout()).toBe('Step 3 of 3 · line 5');
+  fireEvent.click(screen.getByRole('button', { name: 'Previous step' }));
+  expect(readout()).toBe('Step 2 of 3 · line 4');
+  fireEvent.click(screen.getByRole('button', { name: 'First step' }));
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
+test('the slider jumps to a step', async () => {
+  await record();
+  fireEvent.input(screen.getByRole('slider', { name: 'Step' }), { target: { value: '2' } });
+  expect(readout()).toBe('Step 3 of 3 · line 5');
+});
+
+test('Play steps every 600 ms and stops at the end', async () => {
+  vi.useFakeTimers();
+  await record();
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  act(() => { vi.advanceTimersByTime(600); });
+  expect(readout()).toBe('Step 2 of 3 · line 4');
+  act(() => { vi.advanceTimersByTime(600); });
+  expect(readout()).toBe('Step 3 of 3 · line 5');
+  act(() => { vi.advanceTimersByTime(600); });
+  expect(readout()).toBe('Step 3 of 3 · line 5');
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+});
+
+test('at 2× Play steps every 300 ms', async () => {
+  vi.useFakeTimers();
+  await record();
+  fireEvent.click(screen.getByRole('radio', { name: '2×' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  act(() => { vi.advanceTimersByTime(300); });
+  expect(readout()).toBe('Step 2 of 3 · line 4');
+});
+
+test('Pause stops the playback', async () => {
+  vi.useFakeTimers();
+  await record();
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+  act(() => { vi.advanceTimersByTime(2000); });
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
+test('the arrow keys step when the player has focus', async () => {
+  await record();
+  const next = screen.getByRole('button', { name: 'Next step' });
+  fireEvent.keyDown(next, { key: 'ArrowRight' });
+  fireEvent.keyDown(next, { key: 'ArrowRight' });
+  expect(readout()).toBe('Step 3 of 3 · line 5');
+  fireEvent.keyDown(next, { key: 'ArrowLeft' });
+  expect(readout()).toBe('Step 2 of 3 · line 4');
+});
+
+test('the code strip highlights the current line', async () => {
+  const { container } = await record();
+  expect(container.querySelector('.vz-code .is-current')?.textContent).toContain('a = 1');
+  fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+  expect(container.querySelector('.vz-code .is-current')?.textContent).toContain('b = 2');
+});
+
+test('the picked example is the one recorded, with the code it was given', async () => {
+  const runner = fakeRunner({ timedOut: false, result: threeSteps });
+  render(<Visualizer problem={problem} code={code} runner={runner} />);
+  fireEvent.click(screen.getByRole('radio', { name: 'Example 2' }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  expect(runner.calls).toEqual([{ code, index: 1 }]);
+});
+
+test('editing the code does not record again until Watch it run is pressed', async () => {
+  const { runner, rerender } = await record();
+  rerender(<Visualizer problem={problem} code={`${code}# edited\n`} runner={runner} />);
+  expect(runner.calls).toHaveLength(1);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  expect(runner.calls).toHaveLength(2);
+  expect(runner.calls[1].code).toContain('# edited');
+});
+
+test('while recording it says so', async () => {
+  const runner = { trace: () => new Promise<TraceOutcome>(() => {}) };
+  render(<Visualizer problem={problem} code={code} runner={runner} />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  expect(screen.getByText('Recording…')).toBeTruthy();
+});
+
+test('a timeout says the recording stopped', async () => {
+  const runner = fakeRunner({ timedOut: true });
+  render(<Visualizer problem={problem} code={code} runner={runner} />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  expect(screen.getByText('Took longer than 10 seconds, so the recording stopped.')).toBeTruthy();
+});
+
+test('hitting the step cap says so, and the steps still play', async () => {
+  await record({ ...threeSteps, stopped: 'cap' } as TraceResult);
+  expect(screen.getByText('Stopped after 2000 steps (is there an infinite loop?)')).toBeTruthy();
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
+test('an error before any step shows the error text', async () => {
+  await record({ error: 'SyntaxError: invalid syntax (line 2)' });
+  expect(screen.getByText('SyntaxError: invalid syntax (line 2)')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
+});
+
+test('a design problem from the trace says it is coming later', async () => {
+  await record({ unsupported: 'design' });
+  expect(screen.getByText('Visualizing class problems is coming later.')).toBeTruthy();
+});
+
+test('a design problem says so up front', () => {
+  const runner = fakeRunner({ timedOut: true });
+  render(<Visualizer problem={{ ...problem, kind: 'design' }} code={code} runner={runner} />);
+  expect(screen.getByText('Visualizing class problems is coming later.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Watch it run' })).toBeNull();
+});
+
+test('the call stack shows with more than one frame, and tapping one shows it', async () => {
+  const deep: TraceResult = {
+    steps: [{
+      line: 3, event: 'line', hiddenFrames: 5,
+      frames: [frame('f', 0, { n: num(10) }), frame('go', 6, { x: num(77) })],
+    }],
+    heap: [{}],
+  };
+  await record(deep);
+  const stack = screen.getByRole('list', { name: 'Call stack' });
+  expect(stack.textContent).toContain('… 5 more calls …');
+  // The innermost call is drawn first.
+  expect(screen.getByRole('img').getAttribute('aria-label')).toContain('x = 77');
+  fireEvent.click(screen.getByRole('button', { name: /^f/ }));
+  expect(screen.getByRole('img').getAttribute('aria-label')).toContain('n = 10');
+});
+
+test('one frame shows no call stack', async () => {
+  await record();
+  expect(screen.queryByRole('list', { name: 'Call stack' })).toBeNull();
+});

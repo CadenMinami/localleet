@@ -1,0 +1,101 @@
+// The Visualize tab: pick an example, press "Watch it run", and the code is
+// recorded running on it, then played back step by step on the chalkboard.
+// It only records when the button is pressed; editing the code changes nothing
+// until the next press.
+import { useId, useRef, useState } from 'preact/hooks';
+import type { TraceSteps } from '../../domain/scene';
+import { examplesFor } from '../../domain/examples';
+import type { Problem } from '../../domain/types';
+import type { TraceOutcome } from '../../runner/client';
+import { Player } from './Player';
+
+export interface TraceRunner {
+  trace(code: string, problem: Problem, index: number): Promise<TraceOutcome>;
+}
+
+interface Props {
+  problem: Problem;
+  /** The code as it is in the editor right now. */
+  code: string;
+  runner: TraceRunner;
+}
+
+const DESIGN_MESSAGE = 'Visualizing class problems is coming later.';
+
+/** What the tab shows under the controls. */
+type View =
+  | { kind: 'idle' }
+  | { kind: 'recording' }
+  | { kind: 'message'; text: string; error?: boolean }
+  | { kind: 'player'; result: TraceSteps; code: string; id: number };
+
+export function Visualizer({ problem, code, runner }: Props) {
+  const examples = examplesFor(problem);
+  const [example, setExample] = useState(0);
+  const [view, setView] = useState<View>({ kind: 'idle' });
+  // Counts presses, so a slow older recording can't replace a newer one.
+  const latest = useRef(0);
+  const name = useId();
+
+  if (problem.kind === 'design') return <div class="visualizer"><p class="muted">{DESIGN_MESSAGE}</p></div>;
+
+  const watch = async () => {
+    const id = ++latest.current;
+    const recorded = code;
+    setView({ kind: 'recording' });
+    let next: View;
+    try {
+      next = toView(await runner.trace(recorded, problem, example), recorded, id);
+    } catch (err) {
+      next = { kind: 'message', text: String(err), error: true };
+    }
+    if (id === latest.current) setView(next);
+  };
+
+  return (
+    <div class="visualizer">
+      <div class="vz-controls">
+        <button type="button" class="primary" disabled={view.kind === 'recording' || examples.length === 0} onClick={() => void watch()}>
+          Watch it run
+        </button>
+        {examples.length > 1 && (
+          <div class="vz-choice" role="radiogroup" aria-label="Example">
+            {examples.map((_, i) => (
+              <label class={`vz-option${example === i ? ' is-selected' : ''}`}>
+                <input type="radio" name={name} checked={example === i} onChange={() => setExample(i)} />
+                Example {i + 1}
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+      {examples.length === 0
+        ? <p class="muted">This problem has no examples to watch.</p>
+        : <pre class="vz-example">{examples[example].input}</pre>}
+
+      <div aria-live="polite">
+        {view.kind === 'idle' && <p class="muted">Pick an example and press Watch it run to see your code step by step.</p>}
+        {view.kind === 'recording' && <p class="muted">Recording…</p>}
+        {view.kind === 'message' && <p class={view.error ? 'error-text vz-message' : 'muted vz-message'}>{view.text}</p>}
+        {view.kind === 'player' && view.result.stopped === 'cap' && (
+          <p class="muted vz-message">Stopped after 2000 steps (is there an infinite loop?)</p>
+        )}
+      </div>
+      {view.kind === 'player' && <Player key={view.id} result={view.result} code={view.code} />}
+    </div>
+  );
+}
+
+/** Turns what the runner sent back into what the tab should show. */
+function toView(outcome: TraceOutcome, code: string, id: number): View {
+  if (outcome.timedOut) return { kind: 'message', text: 'Took longer than 10 seconds, so the recording stopped.' };
+  const result = outcome.result;
+  if ('unsupported' in result) return { kind: 'message', text: DESIGN_MESSAGE };
+  if (!('steps' in result) || result.steps.length === 0) {
+    const error = 'error' in result ? result.error : undefined;
+    return error
+      ? { kind: 'message', text: error, error: true }
+      : { kind: 'message', text: 'Nothing ran, so there is nothing to show.' };
+  }
+  return { kind: 'player', result, code, id };
+}

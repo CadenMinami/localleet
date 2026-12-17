@@ -203,6 +203,8 @@ button:disabled { opacity: 0.5; cursor: default; }
   padding: 0 var(--space-2);
 }
 .solve-tabs button.is-active { color: var(--ink); border-bottom-color: var(--green); }
+/* Five tabs share a phone's width, so the labels go a size down there. */
+@media (max-width: 480px) { .solve-tabs button { min-width: 0; font-size: var(--text-sm); } }
 
 .solve-body { flex: 1; min-height: 0; position: relative; }
 
@@ -377,9 +379,11 @@ button:disabled { opacity: 0.5; cursor: default; }
   /* Code and results are always visible here; the tabs only switch the left column. */
   .solve-tabs { padding: 0 var(--space-4); }
   .solve-tabs button { flex: 0 0 auto; padding: 0 var(--space-4); }
-  .solve-tabs .tab-code, .solve-tabs .tab-results { display: none; }
-  .solve-tabs button.is-left { color: var(--ink); border-bottom-color: var(--green); }
-  .solve-tabs button.is-active:not(.is-left) { color: var(--muted); border-bottom-color: transparent; }
+  /* Results always sit under the code, so that tab goes. Code and Visualize switch the right column. */
+  .solve-tabs .tab-results { display: none; }
+  .solve-tabs .tab-code { margin-left: auto; }
+  .solve-tabs button.is-left, .solve-tabs button.is-right { color: var(--ink); border-bottom-color: var(--green); }
+  .solve-tabs button.is-active:not(.is-left):not(.is-right) { color: var(--muted); border-bottom-color: transparent; }
   .solve-body {
     display: grid;
     grid-template-columns: minmax(20rem, 1fr) minmax(24rem, 1.25fr);
@@ -390,6 +394,10 @@ button:disabled { opacity: 0.5; cursor: default; }
   .pane-problem:not(.is-left-active), .pane-hints:not(.is-left-active) { display: none; }
   .pane-code { display: flex; flex-direction: column; grid-column: 2; grid-row: 1; padding: 0; overflow: hidden; border-bottom: 2px solid var(--line); }
   .pane-results { display: block; grid-column: 2; grid-row: 2; }
+  .pane-visualize { grid-column: 2; grid-row: 1 / span 2; }
+  .shows-visualize .pane-visualize { display: block; }
+  .shows-visualize .pane-code, .shows-visualize .pane-results { display: none; }
+  .solve-body:not(.shows-visualize) .pane-visualize { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

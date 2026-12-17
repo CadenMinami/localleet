@@ -14,7 +14,7 @@ test('a screen left open overnight moves to the new day when the app comes back 
   const store = new LocalStore('progress-day');
   await store.addAttempt(solve({ localDay: '2026-12-14', createdAt: '2026-12-14T20:00:00.000Z' }));
   let day = '2026-12-14';
-  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true as const }) };
+  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true as const }), trace: async () => ({ timedOut: true as const }) };
   render(
     <Services.Provider value={{ bundle: smallBundle(), store, sync: null, runner, today: () => day }}>
       <Probe />
@@ -36,7 +36,7 @@ test('the duck gets sleepy at 8pm without a reload', async () => {
   try {
     vi.setSystemTime(new Date(2026, 11, 14, 19, 30));
     const store = new LocalStore('progress-hour');
-    const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true as const }) };
+    const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true as const }), trace: async () => ({ timedOut: true as const }) };
     render(
       <Services.Provider value={{ bundle: smallBundle(), store, sync: null, runner, today: () => '2026-12-14' }}>
         <DuckProbe />

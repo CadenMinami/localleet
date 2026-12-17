@@ -44,13 +44,18 @@ let n = 0;
 function setup(outcome: (which: string) => RunOutcome, slug = 'two-sum') {
   const store = new LocalStore(`solve-${++n}`);
   const calls: string[] = [];
-  const runner = { warmUp: async () => {}, runTests: async (_c: string, _p: Problem, which: 'examples' | 'all') => { calls.push(which); return outcome(which); } };
+  const traced: string[] = [];
+  const runner = {
+    warmUp: async () => {},
+    runTests: async (_c: string, _p: Problem, which: 'examples' | 'all') => { calls.push(which); return outcome(which); },
+    trace: async (c: string) => { traced.push(c); return { timedOut: true as const }; },
+  };
   const { unmount } = render(
     <Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}>
       <SolveScreen slug={slug} />
     </Services.Provider>,
   );
-  return { store, calls, unmount };
+  return { store, calls, traced, unmount };
 }
 
 /** Tap away the pass celebration so the Reflection shows. */
@@ -188,7 +193,7 @@ test('redo opens with starter code, not the previous solution', async () => {
   const store = new LocalStore(`solve-${++n}`);
   await store.addAttempt({ id: 'old', problemSlug: 'two-sum', deviceId: 'd', createdAt: '2026-12-01T00:00:00.000Z', localDay: '2026-12-01',
     kind: 'solve', passed: true, rating: 'easy', maxHintLevel: 0, code: 'MY OLD SOLUTION', dueDay: null });
-  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true }) as RunOutcome };
+  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true }) as RunOutcome, trace: async () => ({ timedOut: true as const }) };
   render(<Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}><SolveScreen slug="two-sum" /></Services.Provider>);
   const code = (await screen.findByLabelText('Code')) as HTMLTextAreaElement;
   await waitFor(() => expect(code.value).toBe(problem.starter));
@@ -210,7 +215,7 @@ test('the statement renders with formatting and links to the original', async ()
 test('when hints are unreachable, Run and Submit still work', async () => {
   const { HintPanel } = await import('./HintPanel');
   const store = new LocalStore(`solve-${++n}`);
-  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: false, results: [pass(0)] }) as RunOutcome };
+  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: false, results: [pass(0)] }) as RunOutcome, trace: async () => ({ timedOut: true as const }) };
   render(
     <Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}>
       <SolveScreen slug="two-sum" renderHints={(p) => <HintPanel {...p} stream={async () => 'unreachable'} />} />
@@ -262,7 +267,7 @@ test('the celebration counts earlier solves and the streak from before today', a
   await store.addAttempt(earlier('y2', '2026-12-13'));
   await store.addAttempt(earlier('t1', '2026-12-14'));
   await store.putKv('settings', { dailyGoal: 1, importDone: true });
-  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: false, results: [pass(0)] }) as RunOutcome };
+  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: false, results: [pass(0)] }) as RunOutcome, trace: async () => ({ timedOut: true as const }) };
   render(<Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}><SolveScreen slug="two-sum" /></Services.Provider>);
   fireEvent.click(await ready('Submit'));
   await screen.findByText('Solved!');
@@ -317,4 +322,14 @@ test('the Problem pane shows worked examples between the statement and the const
 test('a problem with no example tests shows no Examples section', () => {
   setup(() => ({ timedOut: true }));
   expect(screen.getByRole('region', { name: 'Problem' }).querySelector('.examples')).toBeNull();
+});
+
+test('the Visualize tab records the code as it is in the editor now', async () => {
+  const { traced } = setup(() => ({ timedOut: true }), 'valid-parentheses');
+  const code = await screen.findByLabelText('Code');
+  fireEvent.input(code, { target: { value: 'class Solution: live edit' } });
+  fireEvent.click(screen.getByRole('tab', { name: 'Visualize' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Watch it run' }));
+  expect(await screen.findByText('Took longer than 10 seconds, so the recording stopped.')).toBeTruthy();
+  expect(traced).toEqual(['class Solution: live edit']);
 });

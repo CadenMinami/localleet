@@ -22,7 +22,7 @@ function progressFixture(): Progress {
 }
 
 function renderHeader() {
-  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true as const }) };
+  const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true as const }), trace: async () => ({ timedOut: true as const }) };
   return render(
     <Services.Provider value={{ bundle: smallBundle(), store: null as never, sync: null, runner, today: () => '2026-12-14' }}>
       <StreakHeader progress={progressFixture()} />
