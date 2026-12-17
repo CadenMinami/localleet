@@ -1,0 +1,112 @@
+slug: rotting-oranges
+kind: function
+method: orangesRotting
+statement: |
+  You are given a crate of oranges as a grid `grid`, where each cell is:
+
+  - `0`: empty,
+  - `1`: a fresh orange,
+  - `2`: a rotten orange.
+
+  Each minute, every fresh orange right next to a rotten one (up, down, left, or
+  right) turns rotten. Return how many minutes pass until no fresh orange is
+  left. If some fresh orange can never rot, return `-1`. If there are no fresh
+  oranges to begin with, the answer is `0`.
+constraints: ['1 <= grid.length, grid[i].length <= 10', 'grid[i][j] is 0, 1, or 2']
+starter: |
+  class Solution:
+      def orangesRotting(self, grid: List[List[int]]) -> int:
+          pass
+solution: |
+  class Solution:
+      def orangesRotting(self, grid: List[List[int]]) -> int:
+          rows, cols = len(grid), len(grid[0])
+          queue = deque()
+          fresh = 0
+          for r in range(rows):
+              for c in range(cols):
+                  if grid[r][c] == 2:
+                      queue.append((r, c))
+                  elif grid[r][c] == 1:
+                      fresh += 1
+          minutes = 0
+          # Each pass of the loop is one minute: rot everything next to the current rotten layer.
+          while queue and fresh:
+              for _ in range(len(queue)):
+                  r, c = queue.popleft()
+                  for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                      if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1:
+                          grid[nr][nc] = 2
+                          fresh -= 1
+                          queue.append((nr, nc))
+              minutes += 1
+          return minutes if fresh == 0 else -1
+tests:
+- args:
+  - - [2, 1, 1]
+    - [1, 1, 0]
+    - [0, 1, 1]
+  expected: 4
+  example: true
+- args:
+  - - [2, 1, 1]
+    - [0, 1, 1]
+    - [1, 0, 1]
+  expected: -1
+  example: true
+- args:
+  - - [0, 2]
+  expected: 0
+  example: false
+- args:
+  - - [0]
+  expected: 0
+  example: false
+- args:
+  - - [1]
+  expected: -1
+  example: false
+- args:
+  - - [2]
+  expected: 0
+  example: false
+- args:
+  - - [2, 1, 1, 1, 1, 1, 1, 2]
+  expected: 3
+  example: false
+- args:
+  - - [1, 1, 1]
+    - [1, 1, 1]
+    - [1, 1, 2]
+  expected: 4
+  example: false
+- args:
+  - - [2, 0, 1]
+  expected: -1
+  example: false
+- args:
+  - - [2, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  expected: 18
+  example: false
+- args:
+  - - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 0, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 0, 0, 2, 1, 1, 1, 1, 0]
+    - [1, 1, 1, 1, 0, 1, 1, 2, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 0, 0]
+    - [1, 1, 1, 1, 1, 1, 1, 1, 1, 2]
+    - [1, 1, 0, 1, 1, 1, 1, 1, 1, 1]
+  expected: 10
+  example: false

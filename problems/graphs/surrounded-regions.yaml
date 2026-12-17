@@ -1,0 +1,274 @@
+slug: surrounded-regions
+kind: function
+method: solve
+in_place: 0
+statement: |
+  You are given a board of `"X"` and `"O"` cells. A region is a group of `"O"`
+  cells joined up, down, left, or right. A region is captured if none of its
+  cells lies on the board's outer edge: then it is completely walled in by `"X"`s.
+
+  Turn every cell of every captured region into `"X"`. Regions that touch the edge
+  stay as they are. Change `board` in place; nothing needs to be returned.
+constraints: ['1 <= board.length, board[i].length <= 200', 'board[i][j] is "X" or "O"']
+starter: |
+  class Solution:
+      def solve(self, board: List[List[str]]) -> None:
+          pass
+solution: |
+  class Solution:
+      def solve(self, board: List[List[str]]) -> None:
+          rows, cols = len(board), len(board[0])
+          # Mark every "O" connected to the edge as safe ("S"), then flip the rest.
+          stack = [(r, c) for r in range(rows) for c in range(cols)
+                   if (r in (0, rows - 1) or c in (0, cols - 1)) and board[r][c] == "O"]
+          for r, c in stack:
+              board[r][c] = "S"
+          while stack:
+              r, c = stack.pop()
+              for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                  if 0 <= nr < rows and 0 <= nc < cols and board[nr][nc] == "O":
+                      board[nr][nc] = "S"
+                      stack.append((nr, nc))
+          for r in range(rows):
+              for c in range(cols):
+                  board[r][c] = "O" if board[r][c] == "S" else "X"
+tests:
+- args:
+  - - [X, X, X, X]
+    - [X, O, O, X]
+    - [X, X, O, X]
+    - [X, O, X, X]
+  expected:
+  - [X, X, X, X]
+  - [X, X, X, X]
+  - [X, X, X, X]
+  - [X, O, X, X]
+  example: true
+- args:
+  - - [X]
+  expected:
+  - [X]
+  example: true
+- args:
+  - - [O]
+  expected:
+  - [O]
+  example: false
+- args:
+  - - [X, X, X]
+    - [X, O, X]
+    - [X, X, X]
+  expected:
+  - [X, X, X]
+  - [X, X, X]
+  - [X, X, X]
+  example: false
+- args:
+  - - [O, O, O]
+    - [O, O, O]
+    - [O, O, O]
+  expected:
+  - [O, O, O]
+  - [O, O, O]
+  - [O, O, O]
+  example: false
+- args:
+  - - [X, O, X, X]
+    - [X, O, O, X]
+    - [X, X, O, X]
+    - [X, X, X, X]
+  expected:
+  - [X, O, X, X]
+  - [X, O, O, X]
+  - [X, X, O, X]
+  - [X, X, X, X]
+  example: false
+- args:
+  - - [X, X, X, X, X]
+    - [X, O, X, O, X]
+    - [X, X, O, X, X]
+    - [X, O, X, O, X]
+    - [X, X, X, X, X]
+  expected:
+  - [X, X, X, X, X]
+  - [X, X, X, X, X]
+  - [X, X, X, X, X]
+  - [X, X, X, X, X]
+  - [X, X, X, X, X]
+  example: false
+- args:
+  - - [O, X, X, O, X]
+    - [X, O, O, X, O]
+    - [X, O, X, O, X]
+    - [O, X, O, O, O]
+    - [X, X, O, X, O]
+  expected:
+  - [O, X, X, O, X]
+  - [X, X, X, X, O]
+  - [X, X, X, O, X]
+  - [O, X, O, O, O]
+  - [X, X, O, X, O]
+  example: false
+- args:
+  - - [O, O, O, X, X, O, O, O, X, X, X, O, O, O, X, X, X, O, X, O, O, X, X, O, O, O, O, X, O, X, O, X, O, X, X, X, X, X, X,
+      O]
+    - [O, X, O, X, X, O, X, O, X, O, O, X, X, X, X, O, X, O, X, X, X, O, X, X, O, X, X, X, X, X, O, X, O, X, X, X, X, X, O,
+      X]
+    - [X, X, O, O, X, X, X, X, X, X, O, X, X, O, X, X, X, X, X, O, X, O, X, X, X, X, X, X, X, O, X, O, X, X, X, O, X, O, O,
+      O]
+    - [X, X, O, O, X, O, O, O, X, X, O, X, O, X, X, O, O, O, O, X, O, X, X, X, X, X, O, O, X, X, X, X, O, X, X, X, X, X, O,
+      X]
+    - [X, X, O, O, X, O, X, X, O, X, X, X, O, O, O, O, O, O, O, X, O, X, O, X, X, X, X, O, O, X, X, O, O, X, O, X, O, O, X,
+      X]
+    - [X, X, X, X, X, O, X, O, X, O, X, X, O, X, X, O, X, X, O, X, O, X, X, X, X, O, X, X, X, X, O, X, O, X, O, O, X, X, X,
+      X]
+    - [X, X, X, O, O, O, X, O, O, X, X, X, O, X, O, O, X, X, O, X, X, X, O, X, X, O, X, O, X, X, O, X, X, X, X, O, X, O, O,
+      X]
+    - [O, O, O, X, O, X, O, X, X, O, O, X, O, O, X, X, X, O, O, X, X, O, O, X, O, X, X, X, O, O, X, X, X, O, X, O, O, O, O,
+      X]
+    - [X, X, X, X, X, X, X, X, X, O, O, X, X, X, X, X, O, O, O, X, O, X, X, O, O, X, X, X, O, X, O, X, X, O, O, X, X, X, O,
+      X]
+    - [X, X, X, O, X, O, O, O, X, X, X, X, O, O, X, O, X, X, X, O, X, O, X, O, O, X, X, O, O, O, O, O, O, X, X, O, O, O, X,
+      X]
+    - [X, X, O, X, O, X, X, X, X, X, X, X, X, O, X, O, X, O, X, X, O, O, X, O, O, X, O, X, X, X, X, O, X, O, X, X, X, X, X,
+      X]
+    - [O, O, X, X, X, X, O, O, O, X, X, X, X, X, O, X, X, X, O, X, X, X, X, X, O, O, O, X, O, X, X, X, O, O, X, X, X, X, O,
+      X]
+    - [X, X, X, X, X, X, O, X, O, O, X, O, X, X, O, X, O, X, O, X, O, X, X, X, O, O, X, X, X, X, X, O, X, X, X, O, X, O, O,
+      X]
+    - [X, X, X, O, X, X, O, X, X, O, O, O, X, X, X, O, X, X, X, O, X, O, X, X, X, X, X, X, X, O, X, O, X, O, X, O, X, O, O,
+      X]
+    - [X, O, O, O, O, O, X, X, X, O, X, X, X, X, O, X, X, X, X, X, X, O, X, O, X, X, X, X, O, O, X, X, X, X, X, X, O, X, O,
+      O]
+    - [X, X, O, X, X, X, O, X, X, O, O, X, X, X, X, X, O, X, X, O, X, O, O, X, X, O, X, O, O, X, X, O, O, X, O, X, X, O, X,
+      O]
+    - [X, X, X, X, O, O, O, X, O, O, O, X, X, O, X, X, X, X, X, X, O, O, X, X, O, O, O, O, O, O, O, X, X, X, X, X, O, X, O,
+      X]
+    - [O, X, X, X, X, X, X, X, O, O, X, O, O, O, X, X, O, X, X, X, O, O, O, X, X, O, O, O, O, X, X, O, O, X, O, O, O, O, X,
+      O]
+    - [O, X, O, O, X, X, O, X, O, O, O, X, X, O, O, X, O, X, X, X, X, O, X, O, X, X, O, X, O, X, X, O, X, X, X, X, X, O, X,
+      O]
+    - [O, O, X, O, X, O, X, X, X, X, X, X, O, X, X, X, X, X, O, X, X, O, O, X, X, X, X, O, X, O, X, X, X, O, X, O, X, O, X,
+      X]
+    - [O, X, X, O, X, X, X, X, X, X, X, X, X, O, O, X, X, O, X, X, X, O, O, X, X, O, O, X, O, X, X, X, X, O, X, O, X, X, X,
+      O]
+    - [O, O, O, X, X, X, O, X, X, X, X, X, X, X, O, O, X, X, X, O, X, X, O, X, X, X, X, X, X, O, O, O, O, X, X, X, X, O, X,
+      O]
+    - [X, X, X, X, X, X, O, O, O, X, O, O, X, X, O, O, O, X, O, O, O, O, X, O, X, X, O, O, X, X, X, X, O, X, X, O, X, X, X,
+      O]
+    - [X, O, X, X, X, X, X, X, X, O, X, X, X, X, X, X, X, X, X, O, X, X, X, O, O, O, O, O, X, X, O, X, X, X, X, O, X, O, O,
+      X]
+    - [X, X, X, X, X, X, O, O, X, X, X, O, O, O, O, X, O, O, X, X, X, O, X, X, X, X, O, X, O, X, X, X, X, O, X, O, X, X, X,
+      O]
+    - [X, X, O, X, X, O, O, X, O, X, X, X, X, O, X, X, O, X, X, X, O, X, O, X, X, X, X, X, O, X, O, O, O, X, O, O, O, X, X,
+      X]
+    - [O, X, O, X, O, X, X, X, X, O, O, X, O, O, X, X, O, O, X, X, X, X, X, O, O, X, O, O, X, O, O, X, X, X, X, O, X, O, O,
+      X]
+    - [O, X, X, O, O, X, O, X, X, O, X, O, X, O, X, O, X, X, X, O, O, O, X, O, X, X, O, X, O, X, O, O, X, X, X, X, X, X, X,
+      O]
+    - [X, O, O, O, X, O, X, X, O, O, O, X, X, X, O, X, X, X, X, X, X, X, X, X, X, O, X, X, O, X, X, O, X, O, X, O, O, X, O,
+      O]
+    - [O, X, O, X, X, X, X, O, X, X, X, X, X, O, X, O, O, X, X, O, O, X, X, O, X, X, X, O, X, X, O, X, O, O, X, O, O, O, X,
+      X]
+    - [X, X, X, X, X, O, X, X, O, O, O, O, X, X, X, X, X, O, X, X, X, O, X, X, X, O, O, O, O, O, O, X, X, O, X, O, X, O, X,
+      X]
+    - [X, O, X, X, X, X, O, O, O, O, O, O, X, X, O, X, X, O, X, X, X, X, X, O, X, O, X, O, O, O, X, X, O, O, O, X, O, X, O,
+      X]
+    - [X, O, O, X, O, X, X, X, X, O, X, X, X, O, X, O, X, O, O, X, X, X, X, O, X, O, O, X, X, X, O, O, O, X, X, O, O, O, O,
+      X]
+    - [O, O, O, O, X, O, X, O, X, X, X, X, O, X, O, O, O, X, O, X, X, X, X, X, X, O, X, O, O, X, X, O, O, O, X, O, X, O, O,
+      O]
+    - [O, X, O, X, O, X, X, X, X, X, X, O, X, O, X, X, O, O, O, O, O, X, O, O, O, X, O, O, O, O, O, O, X, X, X, O, X, X, O,
+      X]
+    - [X, O, X, O, O, O, O, X, X, X, X, X, O, X, X, O, O, X, O, X, X, X, O, X, X, X, O, O, O, O, X, O, X, X, O, O, X, O, O,
+      O]
+    - [X, X, O, X, O, O, X, X, O, X, X, X, O, X, X, O, X, X, O, X, X, X, X, O, X, X, X, X, X, O, X, O, X, O, O, O, O, O, X,
+      X]
+    - [O, X, O, X, O, O, X, X, X, X, O, O, X, O, X, X, O, O, X, X, O, O, O, X, X, O, O, O, O, X, X, X, O, O, X, O, X, O, X,
+      X]
+    - [X, X, O, X, X, X, O, O, O, X, X, O, X, O, O, O, O, X, X, X, O, X, X, X, O, X, X, X, O, O, X, X, O, O, X, X, X, O, X,
+      X]
+    - [X, O, O, X, O, X, O, O, X, X, O, O, O, O, X, O, O, O, X, X, X, X, O, X, X, X, X, O, O, X, X, X, O, O, X, X, X, X, X,
+      X]
+  expected:
+  - [O, O, O, X, X, O, O, O, X, X, X, O, O, O, X, X, X, O, X, O, O, X, X, O, O, O, O, X, O, X, O, X, O, X, X, X, X, X, X,
+    O]
+  - [O, X, O, X, X, O, X, O, X, X, X, X, X, X, X, X, X, O, X, X, X, X, X, X, O, X, X, X, X, X, O, X, O, X, X, X, X, X, O,
+    X]
+  - [X, X, O, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O, O,
+    O]
+  - [X, X, O, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O,
+    X]
+  - [X, X, O, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [O, O, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [O, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O, O,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O, O,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O,
+    O]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    O]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    O]
+  - [O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    O]
+  - [O, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    O]
+  - [O, O, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    O]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    O]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    O]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    O]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O,
+    O]
+  - [O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X,
+    X]
+  - [X, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O, X, O,
+    X]
+  - [X, O, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O, O, O, O,
+    X]
+  - [O, O, O, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O, X, O, O,
+    O]
+  - [O, X, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O, X, X, O,
+    X]
+  - [X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O, O, X, O, O,
+    O]
+  - [X, X, O, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, X, O, O, O, O, O, X,
+    X]
+  - [O, X, O, X, X, X, X, X, X, X, O, O, X, O, X, X, O, O, X, X, X, X, X, X, X, O, O, O, O, X, X, X, O, O, X, O, X, O, X,
+    X]
+  - [X, X, O, X, X, X, O, O, O, X, X, O, X, O, O, O, O, X, X, X, X, X, X, X, X, X, X, X, O, O, X, X, O, O, X, X, X, O, X,
+    X]
+  - [X, O, O, X, O, X, O, O, X, X, O, O, O, O, X, O, O, O, X, X, X, X, O, X, X, X, X, O, O, X, X, X, O, O, X, X, X, X, X,
+    X]
+  example: false
