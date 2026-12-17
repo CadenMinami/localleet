@@ -5,6 +5,7 @@
 <p>
   <img src="docs/screenshots/path.png" alt="The guided path on a phone: the duck, streak, XP and daily goal pills, reviews due today, and a winding trail of finished problems" width="260">
   <img src="docs/screenshots/solve.png" alt="A problem open on a phone, with the Last time card above the statement and Give up, Run and Submit at the bottom" width="260">
+  <img src="docs/screenshots/visualize.png" alt="The Visualize tab on a phone, part way through Daily Temperatures: the current line lit up in the code, the i and j pointers under the temperatures list, and a new stack entry outlined in gold" width="260">
 </p>
 
 ## What it does
@@ -13,11 +14,26 @@
 - **A duck that grows with your streak.** It starts as an egg, hatches, and grows up to a crowned duck at a 30-day streak. Its mood follows how your day is going.
 - **A little celebration on every pass.** When every test passes, the attempt is saved straight away and you get a short burst of confetti with what you earned. Any tap skips it, and with reduced motion turned on nothing moves.
 - **Reflections after every attempt.** Rate how it felt (pre-picked from the hints you used), tick what tripped you up, and note what you missed and the key idea. Next time you open the problem, a **Last time** card shows what you wrote.
+- **Watch your code run.** The **Visualize** tab steps through your code on one of the examples. See [Watch your code run](#watch-your-code-run).
 - **Worked examples.** Each problem shows its examples as Input and Output, the way LeetCode does.
 - **Review sheet.** Every problem you solve comes back for another go. A problem you found shaky returns in 3 days. One you found easy returns in a week, then twice as long each time after that.
 - **Runs offline.** Problems and the Python that checks your code both live on the device, so it works in airplane mode.
 - **Keeps devices in step.** Progress syncs through your Mac whenever a device can reach it.
 - **Hints that stop short of the answer.** You can ask for a nudge, the approach in words, or a pseudocode outline, from a model on your Mac. It never writes the solution.
+
+## Watch your code run
+
+Open a problem, go to the **Visualize** tab, pick an example, and press **Watch it run**. Your code runs on that example in the browser and records each line it runs. You can then step through the run, drag the slider, or press play at 0.5×, 1× or 2×. The left and right arrow keys step too.
+
+- The current line is lit up in a copy of your code.
+- Lists are drawn as rows of boxes. An int named like an index (`i`, `j`, `l`, `r`, `left`, `right`, `mid` and a few more) is drawn as an arrow under the list or string it points into, and slides when it moves.
+- Anything that changed on that step is outlined in gold, and the return value is shown in green.
+- In recursive code, the call stack is listed. Tap a lower call to see its variables.
+- A recording stops after 2000 steps, so an endless loop shows "Stopped after 2000 steps (is there an infinite loop?)" instead of freezing. A syntax error shows the error text.
+- Class problems such as Min Stack aren't supported yet. Their tab says "coming later".
+- With reduced motion turned on, nothing slides or pulses. Each step just appears.
+
+Design detail: [docs/superpowers/specs/2026-12-16-visualizer-design.md](docs/superpowers/specs/2026-12-16-visualizer-design.md).
 
 ## Quickstart (on the Mac)
 

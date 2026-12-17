@@ -99,6 +99,11 @@ describe('Stage', () => {
     expect(container.querySelector('.vz-loop')!.textContent).toContain('2');
   });
 
+  test('an empty list shows [] like an empty map shows {}', () => {
+    const { container } = render(<Stage scene={scene([{ kind: 'array', name: 'result', cells: [], pointers: [], changed: false }])} />);
+    expect(container.querySelector('.vz-array')!.textContent).toBe('result[]');
+  });
+
   test('a tree draws 3 circles and 2 edges', () => {
     const { container } = render(<Stage scene={scene([treeItem])} />);
     expect(container.querySelectorAll('circle')).toHaveLength(3);
@@ -131,6 +136,37 @@ describe('Stage', () => {
     const { container } = render(<Stage scene={scene([{ ...arrayItem([1, 2], true), changedCells: [0] } as SceneItem, treeItem])} />);
     expect(container.innerHTML).toContain('anim-');
     expect(container.innerHTML).toContain('vz-slide');
+  });
+
+  test('new cells and nodes grow in; ones already drawn and the first picture do not', () => {
+    stubReducedMotion(false);
+    const longer = (item: SceneItem, extra: object) => ({ ...item, ...extra }) as SceneItem;
+    const { container, rerender } = render(<Stage scene={scene([arrayItem([1, 2]), linkedItem, treeItem])} />);
+    expect(container.querySelector('.anim-grow')).toBeNull();
+
+    rerender(<Stage scene={scene([
+      arrayItem([1, 2, 5]),
+      longer(linkedItem, { nodes: [...(linkedItem as { nodes: object[] }).nodes, { id: 4, val: num(4) }] }),
+      longer(treeItem, { nodes: [...(treeItem as { nodes: object[] }).nodes, { id: 5, val: num(4), x: 3, depth: 2 }] }),
+    ])} />);
+    const grown = [...container.querySelectorAll('.anim-grow')];
+    expect(grown.map((el) => el.textContent)).toEqual(['52', '4', '44']);
+
+    // Drawing the same picture again grows nothing more.
+    rerender(<Stage scene={scene([
+      arrayItem([1, 2, 5]),
+      longer(linkedItem, { nodes: [...(linkedItem as { nodes: object[] }).nodes, { id: 4, val: num(4) }] }),
+      longer(treeItem, { nodes: [...(treeItem as { nodes: object[] }).nodes, { id: 5, val: num(4), x: 3, depth: 2 }] }),
+    ])} />);
+    expect(container.querySelector('.anim-grow')).toBeNull();
+  });
+
+  test('under reduced motion, new cells appear without growing', () => {
+    stubReducedMotion(true);
+    const { container, rerender } = render(<Stage scene={scene([arrayItem([1])])} />);
+    rerender(<Stage scene={scene([arrayItem([1, 2])])} />);
+    expect(container.querySelectorAll('.vz-cell')).toHaveLength(2);
+    expect(container.querySelector('.anim-grow')).toBeNull();
   });
 
   test('under reduced motion, nothing pulses or slides', () => {

@@ -1,9 +1,10 @@
 // A list drawn as a row of boxes with their index underneath, and pointer
 // arrows (l, r, mid...) under the cell they point at.
+import { useEffect, useRef } from 'preact/hooks';
 import type { SceneItem } from '../../domain/scene';
-import { changeClass, pulseKey, wholeChanged } from './changes';
+import { changeClass, growClass, pulseKey, useNewKeys, wholeChanged } from './changes';
 import { clip, formatValue } from './format';
-import { placePointers, slideTo } from './pointers';
+import { followScroll, movedPointer, placePointers, slideTo } from './pointers';
 
 type ArrayItem = Extract<SceneItem, { kind: 'array' }>;
 
@@ -15,22 +16,43 @@ export function ArrayView({ item, motion }: { item: ArrayItem; motion: boolean }
     name: p.name, slot: Math.min(Math.max(p.index, 0), item.cells.length),
   })));
   const lanes = Math.max(1, ...placed.map((p) => p.lane + 1));
+  const fresh = useNewKeys(texts.map((_, i) => String(i)), motion);
+
+  // On a phone a long row runs off screen. Once every pointer has left the view,
+  // scroll the row (only the row, never the page) to the one that just moved.
+  const strip = useRef<HTMLDivElement>(null);
+  const lastSlots = useRef<Map<string, number> | null>(null);
+  useEffect(() => {
+    const before = lastSlots.current;
+    lastSlots.current = new Map(placed.map((p) => [p.name, p.slot]));
+    const el = strip.current;
+    const cells = el?.querySelectorAll<HTMLElement>('.vz-cell');
+    if (!el || !cells?.length) return;
+    const cellAt = (slot: number) => cells[Math.min(slot, cells.length - 1)];
+    const onScreen = (slot: number) =>
+      followScroll(cellAt(slot).offsetLeft, cellAt(slot).offsetWidth, el.scrollLeft, el.clientWidth) === null;
+    const slot = movedPointer(before, placed, onScreen);
+    if (slot === null) return;
+    const left = followScroll(cellAt(slot).offsetLeft, cellAt(slot).offsetWidth, el.scrollLeft, el.clientWidth);
+    if (left !== null && typeof el.scrollTo === 'function') el.scrollTo({ left, behavior: motion ? 'smooth' : 'auto' });
+  });
 
   return (
     <div class={`vz-item vz-array${changeClass(wholeChanged(item.changed, item.changedCells), motion)}`}>
       <div class="vz-label">{item.name}</div>
-      <div class="vz-scroll">
+      <div class="vz-scroll" ref={strip}>
         <div class="vz-track">
           <div class="vz-cells">
             {texts.map((text, i) => {
               const marked = cells.has(i);
               return (
-                <div key={pulseKey(String(i), marked, text)} class={`vz-cell${changeClass(marked, motion)}`}>
+                <div key={pulseKey(String(i), marked, text)} class={`vz-cell${changeClass(marked, motion)}${growClass(fresh.has(String(i)))}`}>
                   <span class="vz-cell-val" title={text}>{clip(text, 6)}</span>
                   <span class="vz-cell-index">{i}</span>
                 </div>
               );
             })}
+            {texts.length === 0 && !item.more && <span class="vz-empty">[]</span>}
             {item.more ? <div class="vz-more">+{item.more} more</div> : null}
           </div>
           {placed.length > 0 && (

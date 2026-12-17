@@ -44,7 +44,8 @@
 .vz-scroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  padding-bottom: var(--space-1);
+  /* Room for an overlay scrollbar under the pointer names, so it never covers them. */
+  padding-bottom: var(--space-3);
 }
 
 .vz-track {
@@ -303,14 +304,36 @@
   .vz-slide {
     transition: transform 250ms ease-out;
   }
+
+  /* A cell or node that wasn't there last step fades and grows in. */
+  .anim-grow {
+    animation: vz-grow 250ms ease-out both;
+  }
+
+  /* SVG groups scale around their own middle, not the drawing's corner. */
+  .vz-tree-node.anim-grow {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* New and changed at once: grow in and glow together. */
+  .anim-grow.anim-chalk {
+    animation: vz-grow 250ms ease-out both, chalk-pulse 300ms ease-out;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .anim-chalk,
+  .anim-grow,
   .vz-slide {
     animation: none;
     transition: none;
   }
+}
+
+@keyframes vz-grow {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes chalk-pulse {
@@ -446,3 +469,5 @@
 .vz-frame.is-shown { border-color: var(--blue); }
 .vz-frame-depth { color: var(--muted); font-family: var(--font-ui); font-size: var(--text-sm); }
 .vz-frame-gap { padding: 0 var(--space-3); color: var(--muted); }
+
+.vz-icon { display: block; margin: auto; }

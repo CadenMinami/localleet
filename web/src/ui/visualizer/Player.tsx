@@ -10,6 +10,22 @@ import { Stage } from './Stage';
 const STEP_MS = 600;
 const SPEEDS: [number, string][] = [[0.5, '0.5×'], [1, '1×'], [2, '2×']];
 
+// Button icons as small drawings: the ▶ ⏮ characters turn into colour emoji on phones.
+const PLAY = 'M5 3l9 5-9 5z';
+const PAUSE = 'M4 3h3v10H4zM9 3h3v10H9z';
+const NEXT = 'M4 3l8 5-8 5z';
+const PREV = 'M12 3l-8 5 8 5z';
+const FIRST = 'M3 3h2v10H3zM13 3l-7 5 7 5z';
+const LAST = 'M11 3h2v10h-2zM3 3l7 5-7 5z';
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg class="vz-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <path d={d} fill="currentColor" />
+    </svg>
+  );
+}
+
 interface Props {
   result: TraceSteps;
   /** The code that was recorded (line numbers in the steps point into it). */
@@ -64,11 +80,11 @@ export function Player({ result, code, active = true }: Props) {
     <div class="vz-player" role="group" aria-label="Player" tabIndex={-1} onKeyDown={onKeyDown}>
       <div class="vz-transport">
         {/* aria-disabled, not disabled: a disabled button drops keyboard focus, and the arrow keys with it. */}
-        <button type="button" class="secondary" aria-label="First step" aria-disabled={at === 0} onClick={() => go(0)}>⏮</button>
-        <button type="button" class="secondary" aria-label="Previous step" aria-disabled={at === 0} onClick={() => go(at - 1)}>◀</button>
-        <button type="button" class="primary" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlay}>{playing ? '⏸' : '▶'}</button>
-        <button type="button" class="secondary" aria-label="Next step" aria-disabled={at === last} onClick={() => go(at + 1)}>▶</button>
-        <button type="button" class="secondary" aria-label="Last step" aria-disabled={at === last} onClick={() => go(last)}>⏭</button>
+        <button type="button" class="secondary" aria-label="First step" aria-disabled={at === 0} onClick={() => go(0)}><Icon d={FIRST} /></button>
+        <button type="button" class="secondary" aria-label="Previous step" aria-disabled={at === 0} onClick={() => go(at - 1)}><Icon d={PREV} /></button>
+        <button type="button" class="primary" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlay}><Icon d={playing ? PAUSE : PLAY} /></button>
+        <button type="button" class="secondary" aria-label="Next step" aria-disabled={at === last} onClick={() => go(at + 1)}><Icon d={NEXT} /></button>
+        <button type="button" class="secondary" aria-label="Last step" aria-disabled={at === last} onClick={() => go(last)}><Icon d={LAST} /></button>
       </div>
 
       <input class="vz-slider" type="range" aria-label="Step" min={0} max={last} value={at}

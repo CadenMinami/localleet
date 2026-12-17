@@ -1,7 +1,7 @@
 // A binary tree drawn in SVG: each node sits at (in-order position, depth), with
 // lines to its children and pointer names (root, node, cur...) just above it.
 import type { SceneItem } from '../../domain/scene';
-import { changeClass, pulseKey, wholeChanged } from './changes';
+import { changeClass, growClass, pulseKey, useNewKeys, wholeChanged } from './changes';
 import { clip, formatValue } from './format';
 import { placePointers } from './pointers';
 
@@ -25,6 +25,8 @@ export function TreeView({ item, motion }: { item: TreeItem; motion: boolean }) 
     .filter((p) => byId.has(p.id))
     .map((p) => ({ name: p.name, slot: p.id })));
 
+  const fresh = useNewKeys(item.nodes.map((n) => String(n.id)), motion);
+
   const width = Math.max(1, ...item.nodes.map((n) => n.x + 1)) * COL;
   const height = TOP + Math.max(1, ...item.nodes.map((n) => n.depth + 1)) * ROW;
 
@@ -42,7 +44,7 @@ export function TreeView({ item, motion }: { item: TreeItem; motion: boolean }) 
           {item.nodes.map((n, i) => {
             const marked = changedIds.has(n.id);
             return (
-              <g key={pulseKey(String(n.id), marked, texts[i])} class={`vz-tree-node${changeClass(marked, motion)}`}>
+              <g key={pulseKey(String(n.id), marked, texts[i])} class={`vz-tree-node${changeClass(marked, motion)}${growClass(fresh.has(String(n.id)))}`}>
                 <title>{texts[i]}</title>
                 <circle cx={cx(n.x)} cy={cy(n.depth)} r={R} />
                 <text x={cx(n.x)} y={cy(n.depth)} dy="0.35em" text-anchor="middle">{clip(texts[i], 4)}</text>

@@ -1,7 +1,7 @@
 // A linked list drawn as nodes joined by arrows, with pointer names (head,
 // slow, fast...) above the node they hold. A cycle ends in a loop-back marker.
 import type { SceneItem } from '../../domain/scene';
-import { changeClass, pulseKey, wholeChanged } from './changes';
+import { changeClass, growClass, pulseKey, useNewKeys, wholeChanged } from './changes';
 import { clip, formatValue } from './format';
 import { placePointers, slideTo } from './pointers';
 
@@ -15,6 +15,7 @@ export function LinkedView({ item, motion }: { item: LinkedItem; motion: boolean
     .filter((p) => slotOf.has(p.id))
     .map((p) => ({ name: p.name, slot: slotOf.get(p.id)! })));
   const lanes = Math.max(1, ...placed.map((p) => p.lane + 1));
+  const fresh = useNewKeys(item.nodes.map((n) => String(n.id)), motion);
   const loopIndex = item.loopsTo !== undefined ? slotOf.get(item.loopsTo) : undefined;
 
   return (
@@ -40,7 +41,7 @@ export function LinkedView({ item, motion }: { item: LinkedItem; motion: boolean
             {item.nodes.map((n, i) => {
               const marked = changedIds.has(n.id);
               return (
-                <div key={pulseKey(String(n.id), marked, texts[i])} class="vz-link">
+                <div key={pulseKey(String(n.id), marked, texts[i])} class={`vz-link${growClass(fresh.has(String(n.id)))}`}>
                   <span class={`vz-node${changeClass(marked, motion)}`} title={texts[i]}>{clip(texts[i], 5)}</span>
                   {i < item.nodes.length - 1 && <span class="vz-arrow" aria-hidden="true">→</span>}
                 </div>
