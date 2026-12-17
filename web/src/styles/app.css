@@ -798,6 +798,27 @@ select, input[type='date'], input[type='text'], textarea {
 .sheet-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .sheet-table .cap { text-transform: capitalize; }
 .sheet-table input { min-height: 36px; font-size: var(--text-sm); border-bottom-width: 2px; border-radius: var(--radius-small); }
+
+/* On a phone the table is far wider than the screen, so each problem becomes a card
+   with just what matters there: due date, what you tripped on, and notes. From 768px
+   up the table comes back. display:none also hides the unused copy from screen readers. */
+.review-cards { display: none; }
+@media (max-width: 767px) {
+  .review-screen .table-scroll { display: none; }
+  .review-cards { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+}
+.review-card { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 2px solid var(--line); border-radius: var(--radius-control); background: var(--bg); }
+/* Due today: the same blue edge the table puts on its problem column. */
+.review-card.is-due { border-color: var(--blue); box-shadow: inset 4px 0 0 var(--blue); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.card-head a { color: var(--ink); font-weight: 700; text-decoration: none; min-height: var(--tap); display: flex; align-items: center; }
+.review-card.is-due .card-head a { color: var(--blue-text); }
+.card-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.card-label { flex: 0 0 6rem; color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
+.card-empty { font-size: var(--text-sm); }
+.card-notes input { flex: 1 1 12rem; min-width: 0; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.tag-chip { padding: 2px var(--space-2); border: 1px solid var(--line); border-radius: 999px; font-size: var(--text-sm); }
 .sheet-table input[type='text'] { width: 14rem; }
 
 /* ---------- settings ---------- */

@@ -14,6 +14,11 @@ async function seeded(name: string) {
   return store;
 }
 
+// The sheet renders both a table (wide screens) and cards (phones); CSS hides one.
+// jsdom ignores media queries, so tests look inside one or the other explicitly.
+const table = () => within(document.querySelector<HTMLElement>('.review-table')!);
+const cards = () => within(document.querySelector<HTMLElement>('.review-cards')!);
+
 const rowNames = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent);
 
 test('one row per attempted problem with its schedule', async () => {
@@ -37,7 +42,8 @@ test('sort by next due orders rows', async () => {
 test("editing a due date changes that row's next due and survives reload", async () => {
   const store = await seeded('review-3');
   renderWith(<ReviewSheet />, { store });
-  const input = await screen.findByLabelText('Next due for p1');
+  await screen.findByRole('table');
+  const input = table().getByLabelText('Next due for p1');
   fireEvent.change(input, { target: { value: '2026-12-25' } });
   await waitFor(async () => expect(await store.getKv('due:p1')).toBe('2026-12-25'));
   renderWith(<ReviewSheet />, { store: new LocalStore('review-3') });
@@ -47,7 +53,8 @@ test("editing a due date changes that row's next due and survives reload", async
 test('notes are saved per problem', async () => {
   const store = await seeded('review-4');
   renderWith(<ReviewSheet />, { store });
-  const notes = await screen.findByLabelText('Notes for p2');
+  await screen.findByRole('table');
+  const notes = table().getByLabelText('Notes for p2');
   fireEvent.input(notes, { target: { value: 'sort first' } });
   fireEvent.blur(notes);
   await waitFor(async () => expect(await store.getKv('notes:p2')).toBe('sort first'));
@@ -100,4 +107,47 @@ test('the review sheet uses the calm style', async () => {
   renderWith(<ReviewSheet />, { store: await seeded('review-calm') });
   const title = await screen.findByRole('heading', { name: 'Review sheet' });
   expect(title.closest('.screen')?.classList.contains('calm')).toBe(true);
+});
+
+test('cards show due date and notes for each problem', async () => {
+  renderWith(<ReviewSheet />, { store: await seeded('review-cards-1') });
+  await waitFor(() => expect(document.querySelectorAll('.review-cards li')).toHaveLength(3));
+  for (const slug of ['p1', 'p2', 'q1']) {
+    const card = [...document.querySelectorAll<HTMLElement>('.review-cards li')].find((li) => li.textContent?.includes(slug))!;
+    expect(within(card).getByRole('link', { name: slug })).toBeTruthy();
+    expect(within(card).getByLabelText(`Next due for ${slug}`)).toBeTruthy();
+    expect(within(card).getByLabelText(`Notes for ${slug}`)).toBeTruthy();
+  }
+  const p2 = cards().getByLabelText('Next due for p2');
+  expect(p2).toHaveProperty('value', '2026-12-04');
+});
+
+test('editing a note in a card saves through the store', async () => {
+  const store = await seeded('review-cards-2');
+  renderWith(<ReviewSheet />, { store });
+  await waitFor(() => expect(document.querySelector('.review-cards')).not.toBeNull());
+  const notes = cards().getByLabelText('Notes for p2');
+  fireEvent.input(notes, { target: { value: 'two pointers' } });
+  fireEvent.blur(notes);
+  await waitFor(async () => expect(await store.getKv('notes:p2')).toBe('two pointers'));
+});
+
+test('editing due date in a card saves', async () => {
+  const store = await seeded('review-cards-3');
+  renderWith(<ReviewSheet />, { store });
+  await waitFor(() => expect(document.querySelector('.review-cards')).not.toBeNull());
+  fireEvent.change(cards().getByLabelText('Next due for p1'), { target: { value: '2026-12-25' } });
+  await waitFor(async () => expect(await store.getKv('due:p1')).toBe('2026-12-25'));
+});
+
+test('a card shows tripped-on tags as chips, and quiet placeholders when empty', async () => {
+  const store = await seeded('review-cards-4');
+  const newest = (await store.allAttempts()).find((a) => a.problemSlug === 'p2')!;
+  await store.putKv(`reflect:${newest.id}`, { tags: ['edge-case', 'pattern'], missed: '', keyIdea: '' });
+  renderWith(<ReviewSheet />, { store });
+  await waitFor(() => expect(document.querySelectorAll('.review-cards li')).toHaveLength(3));
+  const card = (slug: string) => [...document.querySelectorAll<HTMLElement>('.review-cards li')].find((li) => li.textContent?.includes(slug))!;
+  const chips = [...card('p2').querySelectorAll('.tag-chip')].map((c) => c.textContent);
+  expect(chips).toEqual(["Didn't see the pattern", 'Edge case']);
+  expect(card('p1').textContent).toContain('Nothing noted');
 });
