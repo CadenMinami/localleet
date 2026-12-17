@@ -1,8 +1,8 @@
 // Plays back one recording as a little film: each step's changes fly across the
 // stage (values travelling, boxes dropping in, pointers sliding) while the duck says
-// what happened. Around it: the step buttons, a slider, a speed choice, the code with
-// the current line lit up, and the call stack. Left and Right arrow keys step while
-// focus is anywhere inside.
+// what happened. Top to bottom: the duck, the call stack, the stage, then the step
+// buttons, a slider, a speed choice, and the code with the current line lit up. Left
+// and Right arrow keys step while focus is anywhere inside.
 //
 // Playback is one async loop (in one effect) holding a Run. Anything that should stop
 // it (a hand step, Pause, the tab going out of sight, unmounting) stops that Run, which
@@ -306,6 +306,18 @@ export function Player({ result, code, active = true, autoplay = true, onLine, s
       {/* Quiet for screen readers while the loop plays (it never ends); speaks when paused or stepping. */}
       <Narrator say={say} live={!playing} />
 
+      {/* The stage (with the call stack above it) comes straight after the duck, so on a
+          phone the animation is in view first; the controls and the code follow. */}
+      {step.frames.length > 1 && (
+        <CallStack frames={scene.frames} shownDepth={scene.shownDepth} hidden={step.hiddenFrames ?? 0}
+          onPick={(depth) => setPicked({ step: at, depth })} />
+      )}
+
+      {/* The chosen speed, for CSS: pointer slides divide their time by it. */}
+      <div class="vz-stage-box" ref={box} style={{ '--vz-speed': String(speed) }}>
+        <Stage scene={scene} hidden={hidden} />
+      </div>
+
       <div class="vz-transport">
         {/* aria-disabled, not disabled: a disabled button drops keyboard focus, and the arrow keys with it. */}
         <button type="button" class="secondary" aria-label="First step" aria-disabled={at === 0} onClick={() => go(0)}><Icon d={FIRST} /></button>
@@ -331,16 +343,6 @@ export function Player({ result, code, active = true, autoplay = true, onLine, s
       </div>
 
       {showCode && <CodeStrip code={code} line={step.line} />}
-
-      {step.frames.length > 1 && (
-        <CallStack frames={scene.frames} shownDepth={scene.shownDepth} hidden={step.hiddenFrames ?? 0}
-          onPick={(depth) => setPicked({ step: at, depth })} />
-      )}
-
-      {/* The chosen speed, for CSS: pointer slides divide their time by it. */}
-      <div class="vz-stage-box" ref={box} style={{ '--vz-speed': String(speed) }}>
-        <Stage scene={scene} hidden={hidden} />
-      </div>
     </div>
   );
 }

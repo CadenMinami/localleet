@@ -189,3 +189,49 @@ test('the duck stays quiet for screen readers while autoplaying, and speaks when
   fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
   expect(bubble(container)?.getAttribute('aria-live')).toBe('polite');
 });
+
+/** True when `a` comes before `b` in the page. */
+const before = (a: Element | null, b: Element | null) =>
+  !!a && !!b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+test('on a phone the stage sits right under the duck, then the controls, then the code', () => {
+  const { container } = render(<Player result={twoSteps} code={code} autoplay={false} />);
+  const duck = container.querySelector('.vz-narrator');
+  const stage = container.querySelector('.vz-stage-box');
+  const transport = container.querySelector('.vz-transport');
+  const slider = container.querySelector('.vz-slider');
+  const readoutRow = container.querySelector('.vz-row');
+  const strip = container.querySelector('.vz-code');
+  expect(before(duck, stage)).toBe(true);
+  expect(before(stage, transport)).toBe(true);
+  expect(before(transport, slider)).toBe(true);
+  expect(before(slider, readoutRow)).toBe(true);
+  expect(before(readoutRow, strip)).toBe(true);
+});
+
+test('the call stack sits just above the stage', () => {
+  const inner: Frame = { name: 'helper', depth: 1, locals: { x: num(1) } };
+  const deep: TraceSteps = {
+    steps: twoSteps.steps.map((s) => ({ ...s, frames: [...s.frames, inner] })),
+    heap: [{}, {}],
+  };
+  const { container } = render(<Player result={deep} code={code} autoplay={false} />);
+  const stack = container.querySelector('.vz-stack');
+  expect(before(container.querySelector('.vz-narrator'), stack)).toBe(true);
+  expect(before(stack, container.querySelector('.vz-stage-box'))).toBe(true);
+  expect(before(stack, container.querySelector('.vz-transport'))).toBe(true);
+});
+
+test('with nothing to say the bubble keeps its place but is hidden, and the duck stays', async () => {
+  const { container } = render(<Player result={twoSteps} code={code} autoplay={false} />);
+  const pill = container.querySelector('.vz-bubble');
+  expect(pill).not.toBeNull();
+  expect(pill?.classList.contains('is-empty')).toBe(true);
+  expect(container.querySelector('.vz-duck')).not.toBeNull();
+  // The live region around it stays in the page so the next sentence is still heard.
+  expect(bubble(container)?.getAttribute('aria-live')).toBe('polite');
+  fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+  await tick(0);
+  await tick(1000);
+  expect(container.querySelector('.vz-bubble')?.classList.contains('is-empty')).toBe(false);
+});
