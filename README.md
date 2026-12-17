@@ -5,7 +5,7 @@
 <p>
   <img src="docs/screenshots/path.png" alt="The guided path on a phone: the duck, streak, XP and daily goal pills, reviews due today, and a winding trail of finished problems" width="260">
   <img src="docs/screenshots/solve.png" alt="A problem open on a phone, with the Last time card above the statement and Give up, Run and Submit at the bottom" width="260">
-  <img src="docs/screenshots/visualize.png" alt="The Visualize tab on a phone, part way through Daily Temperatures: the current line lit up in the code, the i and j pointers under the temperatures list, and a new stack entry outlined in gold" width="260">
+  <img src="docs/screenshots/visualize.png" alt="The Visualize tab on a phone, part way through Two Sum: the duck saying seen[8] = 1, the i pointer under the nums tiles, and the new 8 → 1 entry landing in gold in the seen tray" width="260">
 </p>
 
 ## What it does
@@ -23,17 +23,18 @@
 
 ## Watch your code run
 
-Open a problem, go to the **Visualize** tab, pick an example, and press **Watch it run**. Your code runs on that example in the browser and records each line it runs. You can then step through the run, drag the slider, or press play at 0.5×, 1× or 2×. The left and right arrow keys step too.
+Open a problem and go to the **Visualize** tab. Half a second after you stop typing, your code runs on the chosen example in the browser and the run plays as an animation, over and over. A duck says what each step did, like "seen[8] = 1" or "is 8 in seen? yes". Pause, step, drag the slider, or change the speed to 0.5×, 1× or 2×. The left and right arrow keys step too.
 
-- The current line is lit up in a copy of your code.
-- Lists are drawn as rows of boxes. An int named like an index (`i`, `j`, `l`, `r`, `left`, `right`, `mid` and a few more) is drawn as an arrow under the list or string it points into, and slides when it moves.
-- Anything that changed on that step is outlined in gold, and the return value is shown in green.
+- Values fly from where they came from to where they're stored, then land with a small squash. A missed lookup shakes, a hit glows green.
+- Lists are rows of tiles and dicts are trays of key and value tiles. An int named like an index (`i`, `j`, `l`, `r`, `left`, `right`, `mid` and a few more) is an arrow under the list it points into, and glides when it moves.
+- On a laptop the animation sits beside the editor, and the line that's running is lit up in gold in the editor. On a phone, Visualize is its own tab with a copy of the code under the controls.
+- While you're mid-edit, the last version that ran keeps playing, with a short note if the new code has an error.
 - In recursive code, the call stack is listed. Tap a lower call to see its variables.
-- A recording stops after 2000 steps, so an endless loop shows "Stopped after 2000 steps (is there an infinite loop?)" instead of freezing. A syntax error shows the error text.
+- A recording stops after 2000 steps, so an endless loop shows "Stopped after 2000 steps (is there an infinite loop?)" instead of freezing.
 - Class problems such as Min Stack aren't supported yet. Their tab says "coming later".
-- With reduced motion turned on, nothing slides or pulses. Each step just appears.
+- With reduced motion turned on, nothing flies or plays by itself. Each step just appears when you step.
 
-Design detail: [docs/superpowers/specs/2026-12-16-visualizer-design.md](docs/superpowers/specs/2026-12-16-visualizer-design.md).
+Design detail: [docs/superpowers/specs/2026-12-16-visualizer-design.md](docs/superpowers/specs/2026-12-16-visualizer-design.md) and [docs/superpowers/specs/2026-12-16-live-visualizer-design.md](docs/superpowers/specs/2026-12-16-live-visualizer-design.md).
 
 ## Quickstart (on the Mac)
 
