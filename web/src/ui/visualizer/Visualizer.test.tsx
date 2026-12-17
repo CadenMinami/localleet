@@ -67,36 +67,43 @@ test('the slider jumps to a step', async () => {
   expect(readout()).toBe('Step 3 of 3 · line 5');
 });
 
-test('Play steps every 600 ms and stops at the end', async () => {
+/** Moves fake time on, then lets the player draw what its loop set meanwhile. */
+const tick = async (ms: number) => {
+  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+};
+
+test('the player plays on its own, a beat per step, and starts over after a rest', async () => {
   vi.useFakeTimers();
   await record();
-  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
   expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
-  act(() => { vi.advanceTimersByTime(600); });
+  await tick(380);
   expect(readout()).toBe('Step 2 of 3 · line 4');
-  act(() => { vi.advanceTimersByTime(600); });
+  await tick(380);
   expect(readout()).toBe('Step 3 of 3 · line 5');
-  act(() => { vi.advanceTimersByTime(600); });
+  await tick(2000);
   expect(readout()).toBe('Step 3 of 3 · line 5');
-  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  await tick(500);
+  expect(readout()).toBe('Step 1 of 3 · line 3');
 });
 
-test('at 2× Play steps every 300 ms', async () => {
+test('at 2× Play steps every 190 ms', async () => {
   vi.useFakeTimers();
   await record();
+  fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
   fireEvent.click(screen.getByRole('radio', { name: '2×' }));
   fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-  act(() => { vi.advanceTimersByTime(300); });
+  await tick(190);
   expect(readout()).toBe('Step 2 of 3 · line 4');
 });
 
 test('Pause stops the playback', async () => {
   vi.useFakeTimers();
   await record();
-  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
   fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
-  act(() => { vi.advanceTimersByTime(2000); });
+  await tick(2000);
   expect(readout()).toBe('Step 1 of 3 · line 3');
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
 });
 
 test('the arrow keys step when the player has focus', async () => {
@@ -281,9 +288,9 @@ test('playback pauses when the tab is hidden', async () => {
   const runner = fakeRunner({ timedOut: false, result: threeSteps });
   const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} active />);
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
-  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   rerender(<Visualizer problem={problem} code={code} runner={runner} active={false} />);
-  act(() => { vi.advanceTimersByTime(2000); });
+  await tick(2000);
   expect(readout()).toBe('Step 1 of 3 · line 3');
   expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
 });

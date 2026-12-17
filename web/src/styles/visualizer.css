@@ -624,6 +624,55 @@
   outline: none;
 }
 
+/* The duck and its speech bubble, above everything else in the player. The row is
+   tall enough for a two-line sentence, so the stage below never jumps as the
+   sentences change (or go blank). */
+.vz-narrator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 3.75rem;
+}
+.vz-duck {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+.vz-say {
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+  border-radius: 14px;
+  background: #fff;
+  color: #1b2233;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  transition: opacity 0.2s;
+}
+/* The bubble's little tail, pointing back at the duck. */
+.vz-say::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #fff;
+  transform: translateY(-50%) rotate(45deg);
+}
+/* Nothing to say: the bubble stays in the page (for screen readers) but can't be seen. */
+.vz-say.is-empty { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .vz-say { transition: none; }
+}
+
+/* Holds the stage so the player can find it; lets the stage shrink on a phone. */
+.vz-stage-box { min-width: 0; }
+
 .vz-transport {
   display: flex;
   gap: var(--space-2);
