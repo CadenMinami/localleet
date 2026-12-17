@@ -31,6 +31,23 @@ export const TRIP_TAGS: { tag: TripTag; label: string }[] = [
   { tag: 'nothing', label: 'Nothing!' },
 ];
 
+/** What a run note says went wrong. Same as the Reflection tags, minus "nothing", plus "other". */
+export type RunNoteTag = Exclude<TripTag, 'nothing'> | 'other';
+
+/** A 1–2 sentence note left by a failed Run or Submit, stored as `runnote:<slug>:<id>`.
+ *  It starts as an 'auto' note built from the error and becomes 'ai' if the model answers. */
+export interface RunNote {
+  slug: string;
+  at: string; // ISO time in UTC
+  runKind: 'run' | 'submit';
+  note: string;
+  tag: RunNoteTag;
+  source: 'ai' | 'auto';
+  code: string;
+  /** The first failing test, or null for a timeout or a crash. */
+  failing: { input: string; expected: string; actual: string; error: string | null } | null;
+}
+
 /** A short note after an attempt: what tripped you, what you missed, the key idea. */
 export interface Reflection {
   tags: TripTag[];
@@ -39,7 +56,8 @@ export interface Reflection {
 }
 
 /** Values where the newest edit wins: `draft:<slug>`, `notes:<slug>`, `due:<slug>`, `settings`,
- *  `rating:<attemptId>` (a rating changed after saving) and `reflect:<attemptId>` (a Reflection). */
+ *  `rating:<attemptId>` (a rating changed after saving), `reflect:<attemptId>` (a Reflection)
+ *  and `runnote:<slug>:<id>` (a RunNote). */
 export interface KvRecord {
   key: string;
   value: unknown;
