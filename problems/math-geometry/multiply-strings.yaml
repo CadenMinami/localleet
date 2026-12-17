@@ -1,0 +1,65 @@
+slug: multiply-strings
+kind: function
+method: multiply
+statement: |
+  Two non-negative integers are given as strings of digits, `num1` and `num2`. Return
+  their product, also as a string of digits.
+
+  Don't turn the whole strings into numbers (no `int(num1)`) or use a big-number library;
+  multiply digit by digit the way you would on paper. The judge only checks the answer,
+  so keeping to this rule is up to you.
+constraints: ['1 <= num1.length, num2.length <= 200', num1 and num2 have only digits, 'Neither has leading zeros, except the
+    number 0 itself']
+starter: |
+  class Solution:
+      def multiply(self, num1: str, num2: str) -> str:
+          pass
+solution: |
+  class Solution:
+      def multiply(self, num1: str, num2: str) -> str:
+          if num1 == "0" or num2 == "0":
+              return "0"
+          # Digit i of num1 (from the right) times digit j of num2 lands in place i + j.
+          places = [0] * (len(num1) + len(num2))
+          for i, a in enumerate(reversed(num1)):
+              for j, b in enumerate(reversed(num2)):
+                  places[i + j] += (ord(a) - 48) * (ord(b) - 48)
+          # Push each place's carry up to the next one.
+          for k in range(len(places) - 1):
+              places[k + 1] += places[k] // 10
+              places[k] %= 10
+          while places[-1] == 0:
+              places.pop()
+          return "".join(str(d) for d in reversed(places))
+tests:
+- args: ['2', '3']
+  expected: '6'
+  example: true
+- args: ['123', '456']
+  expected: '56088'
+  example: true
+- args: ['0', '0']
+  expected: '0'
+  example: false
+- args: ['0', '98765']
+  expected: '0'
+  example: false
+- args: ['1', '1']
+  expected: '1'
+  example: false
+- args: ['9', '9']
+  expected: '81'
+  example: false
+- args: ['999', '999']
+  expected: '998001'
+  example: false
+- args: ['1000', '100']
+  expected: '100000'
+  example: false
+- args: ['123456789', '987654321']
+  expected: '121932631112635269'
+  example: false
+- args: ['86133991383651770257794526320447805051797824831138105770337067102062022523575686264851976003597742050355326047654510812073129642327693553047060848238230049352027612276123500075704932119904960282698736',
+    '655972677628226536419098127414766542368985411725258236177090077647819119872138503827701001527917619054425571320188645363038292616380547625465808044729']
+  expected: '56501544962740644846698448701341281910570912841745339187057403192790659933841100642017380933531746043294121380085289069931953313521043892151710231485105081124494867421354914033871015502243823238541966048472367025618818312972973796085144056251592898483458272592995354019245216446393039139849218937456986541311829213969847909748307105894301303519762544'
+  example: false

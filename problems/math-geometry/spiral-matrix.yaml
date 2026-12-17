@@ -1,0 +1,93 @@
+slug: spiral-matrix
+kind: function
+method: spiralOrder
+statement: |
+  Given an `m x n` grid `matrix`, return all of its values in spiral order: start at the
+  top-left, go right along the top row, down the right column, left along the bottom row,
+  up the left column, and keep circling inwards until every value is listed once.
+constraints: ['1 <= m, n <= 10', '-100 <= matrix[i][j] <= 100']
+starter: |
+  class Solution:
+      def spiralOrder(self, matrix: List[List[int]]) -> List[int]:
+          pass
+solution: |
+  class Solution:
+      def spiralOrder(self, matrix: List[List[int]]) -> List[int]:
+          out = []
+          top, bottom, left, right = 0, len(matrix) - 1, 0, len(matrix[0]) - 1
+          while top <= bottom and left <= right:
+              out.extend(matrix[top][c] for c in range(left, right + 1))
+              out.extend(matrix[r][right] for r in range(top + 1, bottom + 1))
+              # A single remaining row or column has no way back, so skip the return trip.
+              if top < bottom and left < right:
+                  out.extend(matrix[bottom][c] for c in range(right - 1, left - 1, -1))
+                  out.extend(matrix[r][left] for r in range(bottom - 1, top, -1))
+              top, bottom, left, right = top + 1, bottom - 1, left + 1, right - 1
+          return out
+tests:
+- args:
+  - - [1, 2, 3]
+    - [4, 5, 6]
+    - [7, 8, 9]
+  expected: [1, 2, 3, 6, 9, 8, 7, 4, 5]
+  example: true
+- args:
+  - - [1, 2, 3, 4]
+    - [5, 6, 7, 8]
+    - [9, 10, 11, 12]
+  expected: [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]
+  example: true
+- args:
+  - - [7]
+  expected: [7]
+  example: false
+- args:
+  - - [1, 2, 3, 4, 5]
+  expected: [1, 2, 3, 4, 5]
+  example: false
+- args:
+  - - [1]
+    - [2]
+    - [3]
+    - [4]
+  expected: [1, 2, 3, 4]
+  example: false
+- args:
+  - - [1, 2]
+    - [3, 4]
+    - [5, 6]
+    - [7, 8]
+  expected: [1, 2, 4, 6, 8, 7, 5, 3]
+  example: false
+- args:
+  - - [1, 2, 3]
+    - [4, 5, 6]
+    - [7, 8, 9]
+    - [10, 11, 12]
+    - [13, 14, 15]
+  expected: [1, 2, 3, 6, 9, 12, 15, 14, 13, 10, 7, 4, 5, 8, 11]
+  example: false
+- args:
+  - - [-21, -32, 70, 99, 15, 10, -50]
+    - [-80, 30, -76, -15, 38, 24, 22]
+    - [-10, -64, 76, 11, 23, -61, -85]
+    - [-35, 53, -18, -20, -22, 40, -85]
+  expected: [-21, -32, 70, 99, 15, 10, -50, 22, -85, -85, 40, -22, -20, -18, 53, -35, -10, -80, 30, -76, -15, 38, 24, -61,
+    23, 11, 76, -64]
+  example: false
+- args:
+  - - [98, -17, -70, 76, 81, 56, 78, -42, 41, 30]
+    - [51, 49, 96, -55, -33, -65, 39, -23, -1, 52]
+    - [12, 38, -19, 55, 72, -34, 91, -81, 65, 57]
+    - [-57, -62, 76, -64, 21, 36, 84, 83, 89, -64]
+    - [9, 16, -54, -56, 17, 31, -66, 74, 49, -9]
+    - [-1, 24, -49, 23, -14, -97, 27, -5, 69, 95]
+    - [-52, 84, -66, 23, -22, -59, -47, 81, -76, 88]
+    - [18, 51, 27, -12, -66, -82, 92, 62, 53, -26]
+    - [-57, -84, -75, -96, -87, -11, 45, -54, -40, -82]
+    - [-6, 5, 6, -24, 32, -87, -24, 2, -75, -84]
+  expected: [98, -17, -70, 76, 81, 56, 78, -42, 41, 30, 52, 57, -64, -9, 95, 88, -26, -82, -84, -75, 2, -24, -87, 32, -24,
+    6, 5, -6, -57, 18, -52, -1, 9, -57, 12, 51, 49, 96, -55, -33, -65, 39, -23, -1, 65, 89, 49, 69, -76, 53, -40, -54, 45,
+    -11, -87, -96, -75, -84, 51, 84, 24, 16, -62, 38, -19, 55, 72, -34, 91, -81, 83, 74, -5, 81, 62, 92, -82, -66, -12, 27,
+    -66, -49, -54, 76, -64, 21, 36, 84, -66, 27, -47, -59, -22, 23, 23, -56, 17, 31, -97, -14]
+  example: false
