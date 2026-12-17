@@ -1,0 +1,127 @@
+slug: task-scheduler
+kind: function
+method: leastInterval
+statement: |
+  A CPU has to run a list of `tasks`, each a capital letter naming its type. Every
+  time slot the CPU either runs one task or sits idle. After running a task of
+  some type, it must wait at least `n` slots before running another task of that
+  same type (other types can run in between).
+
+  Tasks can be run in any order. Return the fewest time slots needed to finish all
+  of them, counting idle slots.
+constraints: [1 <= tasks.length <= 10^4, 'tasks[i] is an uppercase English letter', 0 <= n <= 100]
+starter: |
+  class Solution:
+      def leastInterval(self, tasks: List[str], n: int) -> int:
+          pass
+solution: |
+  class Solution:
+      def leastInterval(self, tasks: List[str], n: int) -> int:
+          # The most common type sets the frame: (top - 1) full rounds of n + 1 slots,
+          # then one last round holding every type tied for the top count.
+          counts = Counter(tasks).values()
+          top = max(counts)
+          tied = sum(1 for c in counts if c == top)
+          return max(len(tasks), (top - 1) * (n + 1) + tied)
+tests:
+- args:
+  - [A, A, A, B, B, B]
+  - 2
+  expected: 8
+  example: true
+- args:
+  - [A, C, A, B, D, B]
+  - 1
+  expected: 6
+  example: true
+- args:
+  - [A, A, A, B, B, B]
+  - 0
+  expected: 6
+  example: false
+- args:
+  - [A]
+  - 5
+  expected: 1
+  example: false
+- args:
+  - [A, A, A]
+  - 3
+  expected: 9
+  example: false
+- args:
+  - [A, A, A, A, A, A, B, C, D, E, F, G]
+  - 2
+  expected: 16
+  example: false
+- args:
+  - [A, B, C, D, E, F, A, B]
+  - 3
+  expected: 8
+  example: false
+- args:
+  - [A, A, B, B, C, C, D, D]
+  - 1
+  expected: 8
+  example: false
+- args:
+  - [C, G, D, G, G, A, D, B, E, D, C, H, A, E, D, B, E, H, F, B, D, B, B, G, E, C, D, B, E, C, G, D, F, F, D, D, D, F, D,
+    B, C, A, D, D, H, C, E, D, A, H, C, E, G, E, F, H, C, G, D, C, E, F, E, F, A, H, B, E, E, C, F, F, B, F, B, A, C, A, C,
+    B, D, C, A, C, G, F, F, D, E, E, A, F, D, C, A, D, H, H, H, F, A, F, F, E, F, G, G, E, A, A, B, C, A, G, H, D, D, F, A,
+    E, D, G, B, E, A, C, D, H, F, G, G, G, C, A, C, G, H, D, C, C, B, H, C, A, C, E, G, F, B, D, A, G, A, A, G, B, H, E, E,
+    G, C, H, D, D, E, C, A, G, A, C, F, B, C, E, H, D, G, F, B, F, F, C, D, A, B, H, G, F, A, G, F, E, H, D, D, B, C, A, C,
+    F, E, D, C, G, H, F, E, D, D, E, H, C, A, D, C, B, E, E, C, G, C, F, B, E, H, H, E, B, A, C, D, A, F, C, E, B, D, F, F,
+    C, A, G, B, B, G, A, G, E, C, C, G, B, A, F, F, E, B, C, G, A, B, H, A, H, A, G, H, F, B, B, H, A, E, D, F, G, E, E, H,
+    H, F, C, G, H, A, B, F, F, A, H, F, B, E, H, E, F, G, E, G, F, G, A, C, H, C, E, E, H, G, B, B, A, B, A, F, B, E, B, E,
+    A, F, D, G, H, D, E, G, G, B, B, H, D, A, G, C, C, H, C, H, G, F, C, D, D, H, F, B, E, D, A, B, G, C, D, A, F, E, C, G,
+    C, F, E, B, G, A, B, C, H, H, D, D, E, C, E, C, H, G, A, F, B, G, A, F, G, F, C, G, B, F, D, A, F, H, B, C, F, A, F, G,
+    E, E, E, B, E, E, F, A, A, H, E, C, E, G, A, E, F, C, F, F, F, D, D, C, C, H, B, H, H, H, F, D, F, F, A, G, A, B, B, E,
+    F, F, E, G, G, C, D, F, B, E, E, D, F, A, E, F, A, C, H, H, H, E, E, B, D, B, B, F, H, F, B, C, G, A, C, H, G, B, E, A,
+    A, F, G, H, B, H, H, F, B, F, D, B, G, G, E, C, H, D, D, G, F, E, E, E, G, D, D, A, A, E, C, F, H, G, C, F, D, E, D, C,
+    F, A, D, B, B, E, G, C, E, A, F, D, D, C, C, F, H, B, H, C, D, B, D, B, D, F, F, G, G, A, A, E, C, C, B, F, H, D, E, F,
+    F, H, H, F, C, F, D, F, A, B, B, E, H, H, B, C, G, G, B, E, E, E, D, E, E, D, B, B, H, E, F, C, F, F, C, G, G, C, C, E,
+    C, A, H, D, A, C, E, A, H, A, F, B, A, G, C, B, E, F, G, E, C, E, D, H, C, A, E, E, E, G, F, G, A, B, G, F, C, H, A, F,
+    A, H, G, B, H, C, A, E, A, C, D, B, F, D, F, A, C, H, F, F, G, C, E, E, G, H, F, F, B, D, B, F, H, F, D, F, B, A, G, D,
+    H, H, C, G, B, G, A, E, A, B, H, E, F, D, C, D, H, E, B, D, E, A, G, G, A, C, F, C, C, F, A, C, F, C, G, C, D, H, D, B,
+    H, C, G, G, D, E, C, C, F, A, E, H, B, H, F, H, A, B, D, B, H, A, C, G, B, B, A, H, E, B, F, F, C, A, E, G, D, C, G, H,
+    F, C, H, G, G, D, D, H, E, A, B, C, D, E, G, G, A, B, E, A, A, G, F, F, G, D, H, A, G, B, E, H, C, D, D, B, A, F, E, H,
+    E, C, D, B, F, E, B, F, G, H, F, A, C, G, D, A, H, G, D, A, H, H, G, A, D, F, E, B, C, B, E, H, A, A, G, B, H, D, C, H,
+    G, E, F, D, B, A, B, G, F, A, F, C, D, D, A, D, B, B, C, A, E, H, F, B, G, H, H, F, F, F, F, E, B, G, C, D, B, G, A, A,
+    A, A, C, D, C, B, C, G, F, F, G, E, D, B, B, B, F, E, G, D, H, E, E, E, E, G, A, B, E, D, D, G, A, A, B, A, E, B, D, D,
+    B, F, E, C, A, F, E, C, F, E, G, C, H, H, F, B, E, H, F, C, H, E, C, E, E, F, C, A, D, C, B, B, A, B, A, D, D, F, B, H,
+    A, C, F, G, B, C, F, G, F, B, B, H, E, B, A, B, H, H, F, G, B, A, B, G, A, E, F, A, C, G, F, E, G, F, C, B, B, F, C, C,
+    E, B, C, F, B, G, F, E, C, G, F, D, A, C, F, C, D, D, C, D, B, D, A, H, D, E, G, E, E, H, C, C, E, H, F, H, D, C, F, B,
+    F, D, B, B, H, F, F, A, C, D, F, B, D, D, F, C, B, H, D, G, G, G, B, G, D, D, D, D, G, G, D, D, B, C, C, C, C, B, G, E,
+    A, B, H, B, F, C, D, C, E, F, C, H, H, H, C, F, F, E, B, C, A, F, H, D, E, E, B, D, F, G, B, A, H, D, D, H, G, G, G, E,
+    C, A, C, C, A, H, D, E, H, G, C, E, A, A, E, D, G, G, H, B, F, G, B, G, F, H, E, C, C, H, B, D, H, E, A, G, B, G, C, F,
+    B, C, E, G, D, D, D, F, D, H, E, B, A, F, D, H, D, E, F, B, B, H, A, B, H, F, H, H, G, H, E, A, C, G, A, G, F, C, B, B,
+    C, H, C, B, D, E, C, H, C, D, B, E, C, E, B, D, F, A, D, D, F, D, D, C, G, C, F, D, F, E, C, E, B, B, B, G, G, F, H, G,
+    G, F, E, E, D, D, F, C, F, G, B, G, E, G, E, A, G, A, D, A, E, B, H, C, G, H, B, G, C, C, F, H, B, F, G, A, G, H, H, F,
+    F, G, G, F, B, H, G, G, A, F, E, G, G, B, E, F, E, D, E, C, H, G, G, E, F, C, A, A, A, B, C, H, E, C, H, F, F, H, A, E,
+    A, E, D, F, D, H, H, D, A, H, A, B, H, E, G, D, D, F, G, G, A, D, F, B, B, D, E, H, E, G, B, C, A, B, B, F, D, D, G, H,
+    G, A, C, A, H, E, A, A, C, D, C, D, H, C, D, B, G, A, H, C, B, H, G, G, A, E, E, G, A, H, D, G, H, A, G, H, E, F, A, H,
+    A, H, F, G, C, A, H, E, H, B, H, F, H, E, C, F, C, A, C, G, C, H, D, B, B, B, E, A, G, A, F, F, A, H, F, E, G, B, F, B,
+    F, D, A, D, F, F, E, A, E, A, D, D, C, F, F, G, A, F, H, G, D, E, C, C, B, H, A, F, D, E, D, B, D, D, F, F, G, E, F, B,
+    D, H, B, H, E, A, B, B, H, H, A, C, H, B, F, C, D, D, E, F, F, H, G, H, F, G, D, G, F, F, G, D, D, F, G, D, D, A, B, F,
+    B, B, F, C, B, B, G, C, B, G, F, C, B, D, C, C, B, D, D, H, B, G, H, D, G, D, C, B, G, A, E, H, B, A, F, C, C, D, G, G,
+    E, A, H, F, F, B, F, C, D, G, C, E, C, F, A, E, G, F, H, H, G, G, F, D, D, C, C, D, F, C, D, B, D, C, B, A, G, A, B, G,
+    A, C, E, F, D, E, F, G, G, H, A, C, H, F, E, C, E, A, C, H, G, D, E, G, C, E, D, H, C, C, B, E, D, D, H, C, F, D, D, A,
+    C, H, C, F, E, A, G, E, F, G, C, C, G, F, E, C, G, C, C, E, F, C, D, H, A, F, C, G, E, G, H, A, C, B, C, E, D, G, C, A,
+    B, B, C, H, D, H, D, E, E, C, H, F, E, B, A, C, F, F, H, H, E, F, D, B, D, G, G, E, F, H, G, H, B, F, B, B, E, F, H, B,
+    C, B, G, F, B, G, H, A, C, B, B, B, A, C, C, D, H, B, C, C, A, D, A, E, A, F, G, A, G, A, H, D, G, B, D, A, F, F, H, B,
+    B, B, E, B, D, B, E, C, B, D, H, E, B, F, E, B, B, C, H, A, G, H, F, F, H, A, B, E, G, F, B, A, F, D, H, E, A, D, C, A,
+    C, D, D, H, A, H, C, F, E, A, B, F, G, E, C, D, A, H, A, F, C, A, H, F, E, C, C, H, D, E, E, E, F, A, B, H, H, C, H, B,
+    G, B, B, C, E, D, A, E, F, A, F, B, H, G, H, C, C, H, G, E, D, E, A, C, E, F, D, H, E, C, B, D, B, D, A, H, G, E, D, H,
+    A, F, A, A, G, F, A, B, D, C, A, D, H, E, D, B, B, H, F, G, H, A, D, G, C, B, G, C, H, E, H, H, A, G, G, F, C, C, G, D,
+    B, B, F, A, H, B, F, F, H, D, F, G, G, F, F, D, D, B, B, A, A, A, H, G, F, E, D, C, C, B, A, C, A, F, D, H, D, D, G, H,
+    F, C, H, G, A, A, E, B, G, H, G, G, G, E, B, A, A, F, G, G, B, G, G, G, B, H, H, C, D, E, C, C, D, D, D, E, A, D, D, H,
+    C]
+  - 7
+  expected: 2201
+  example: false
+- args:
+  - [A, A, A, B, B, B, C, C, C, D, D, D, E, E, E, F, F, F, G, G, G, H, H, H, I, I, I, J, J, J, K, K, K, L, L, L, M, M, M,
+    N, N, N, O, O, O, P, P, P, Q, Q, Q, R, R, R, S, S, S, T, T, T, U, U, U, V, V, V, W, W, W, X, X, X, Y, Y, Y, Z, Z, Z]
+  - 25
+  expected: 78
+  example: false
