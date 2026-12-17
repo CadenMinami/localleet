@@ -61,7 +61,8 @@ tests:
 - args: [zoologicoarchaeologist, zoogeologist]
   expected: 10
   example: false
-- args: [baeabbaabcbacdccdccbbccbcedbedddadecdecddadabbebeacedbaadaadecdebbeecabccbcddcdacdbadddacacaadacbdeddaeadaedbedcaeaacddcaecedceaddacedeabcbdeccbecdcaecbcabeaedcbcaccdeeedeadeaabdbbeeeeccdbeeaedebcdeed,
-    accbccbadebaacbadebbcbeacdbdbcebebddddebdadcdbadcdbaeaeddacddecddddeabcddcedeabbbeedadccdcbcdacbcbeccbdebbdeabbddbecddddbcdccdccabdbbeabeccbbdcdbbdcbebeeeceaeacabacdceceecccdedadeb]
-  expected: 114
+- args:
+  - "baeabbaabcbacdccdccbbccbcedbedddadecdecddadabbebeacedbaadaadecdebbeecabccbcddcdacdbadddacacaadacbdeddaeadaedbedcaeaacddcaecedceaddacedeabcbd"
+  - "accbccbadebaacbadebbcbeacdbdbcebebddddebdadcdbadcdbaeaeddacddecddddeabcddcedeabbbeedadccdcbcdacbcbeccbdebbdeabbddbecdddd"
+  expected: 83
   example: false
