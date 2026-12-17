@@ -38,6 +38,35 @@ test('ints that are out of range or not pointer-named stay scalars', () => {
   ]);
 });
 
+test('a string that a pointer indexes is drawn as a row of letters, so two pointers can walk it', () => {
+  const s = buildScene(trace([step(4, frame({ s: str('race'), l: num(0), r: num(3) }))]), 0);
+  expect(s.items).toEqual([{
+    kind: 'array', name: 's', changed: false,
+    cells: [str('r'), str('a'), str('c'), str('e')],
+    pointers: [{ name: 'l', index: 0 }, { name: 'r', index: 3 }],
+  }]);
+});
+
+test('a pointer prefers a list to a string; strings nobody points into stay pills', () => {
+  const s = buildScene(trace([step(1, frame({ word: str('abc'), nums: list(1, 2, 3), i: num(1) }))]), 0);
+  expect(s.items.map((it) => [it.kind, it.name])).toEqual([['scalar', 'word'], ['array', 'nums']]);
+});
+
+test('a cut-short string keeps its "more" count when drawn as letters', () => {
+  const s = buildScene(trace([step(1, frame({ s: { t: 'str', v: 'ab', more: 5 }, i: num(1) }))]), 0);
+  const item = s.items[0];
+  expect(item.kind === 'array' && item.more).toBe(5);
+});
+
+test('a string drawn as letters marks the letters that changed', () => {
+  const s = buildScene(trace([
+    step(1, frame({ s: str('abc'), i: num(0) })),
+    step(2, frame({ s: str('abd'), i: num(0) })),
+  ]), 1);
+  const item = s.items[0];
+  expect(item.kind === 'array' && item.changedCells).toEqual([2]);
+});
+
 test('two variables on one linked list label it once instead of drawing two copies', () => {
   // cur is listed before head but sits mid-list; head still draws the chain.
   const heap: Heap = { '1': ln(1, 2), '2': ln(2, 3), '3': ln(3, null) };

@@ -33,7 +33,7 @@ export interface Scene {
   caption: string;
 }
 
-/** Int variables with these names are drawn as arrows under a list they index into. */
+/** Int variables with these names are drawn as arrows under a list (or string) they index into. */
 const POINTER_NAMES = new Set(['i', 'j', 'k', 'l', 'r', 'left', 'right', 'lo', 'hi', 'mid',
   'start', 'end', 'p', 'q', 'slow', 'fast', 'idx']);
 const CAPTION_MAX = 4;
@@ -81,8 +81,9 @@ export function buildScene(result: TraceSteps, stepIndex: number, frameDepth?: n
 function markParts(item: SceneItem, before: Value | undefined, prevHeap: Heap, heap: Heap): void {
   if (!before) return;
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  if (item.kind === 'array' && before.t === 'list') {
-    item.changedCells = item.cells.flatMap((v, i) => (same(v, before.items[i]) ? [] : [i]));
+  if (item.kind === 'array' && (before.t === 'list' || before.t === 'str')) {
+    const old = before.t === 'list' ? before.items : letters(before);
+    item.changedCells = item.cells.flatMap((v, i) => (same(v, old[i]) ? [] : [i]));
   } else if (item.kind === 'map' && before.t === 'dict') {
     const old = new Map(before.entries.map(([k, v]) => [JSON.stringify(k), JSON.stringify(v)]));
     item.changedKeys = item.entries.map(([k]) => JSON.stringify(k))
@@ -111,12 +112,15 @@ function buildItems(locals: Record<string, Value>, heap: Heap, changed: (name: s
   for (const name of names) {
     const v = locals[name];
     if (v.t !== 'num' || !POINTER_NAMES.has(name) || !Number.isInteger(v.v)) continue;
-    const list = names.find((n) => {
+    // Lists first; failing that, a string, so pointers can walk its letters.
+    const fits = (n: string, kind: 'list' | 'str') => {
       const l = locals[n];
-      return l.t === 'list' && v.v >= 0 && v.v < l.items.length;
-    });
+      return l.t === kind && v.v >= 0 && v.v < (l.t === 'list' ? l.items.length : letters(l).length);
+    };
+    const list = names.find((n) => fits(n, 'list')) ?? names.find((n) => fits(n, 'str'));
     if (list) pointerOf.set(name, list);
   }
+  const pointedInto = new Set(pointerOf.values());
 
   const nodeVars = names.filter((n) => locals[n].t === 'node');
   const reach = new Map(nodeVars.map((n) => [n, reachable(heap, (locals[n] as NodeValue).id)]));
@@ -127,8 +131,9 @@ function buildItems(locals: Record<string, Value>, heap: Heap, changed: (name: s
   for (const name of names) {
     const v = locals[name];
     const c = changed(name);
-    if (v.t === 'list') {
-      const item: SceneItem = { kind: 'array', name, cells: v.items, pointers: [], changed: c };
+    if (v.t === 'list' || (v.t === 'str' && pointedInto.has(name))) {
+      const cells = v.t === 'list' ? v.items : letters(v);
+      const item: SceneItem = { kind: 'array', name, cells, pointers: [], changed: c };
       if (v.more !== undefined) item.more = v.more;
       arrays.set(name, item);
       items.push(item);
@@ -158,6 +163,11 @@ function buildItems(locals: Record<string, Value>, heap: Heap, changed: (name: s
     if (v.t === 'node') holderOf(v.id)?.pointers.push({ name, id: v.id });
   }
   return items;
+}
+
+/** A string's letters as one-letter string values (by code point, like Python indexes them). */
+function letters(v: Extract<Value, { t: 'str' }>): Value[] {
+  return [...v.v].map((ch) => ({ t: 'str', v: ch }));
 }
 
 /** Every node id reachable from `id` that is in the heap. Stops on repeats, so cycles are safe. */
