@@ -1,0 +1,66 @@
+slug: house-robber-ii
+kind: function
+method: rob
+statement: |
+  Same as House Robber, except the houses stand in a circle: the first and last
+  houses are neighbours too. Given `nums[i]`, the money in house `i`, return the
+  largest total you can take without ever choosing two neighbouring houses.
+constraints: [1 <= nums.length <= 100, '0 <= nums[i] <= 1000']
+starter: |
+  class Solution:
+      def rob(self, nums: List[int]) -> int:
+          pass
+solution: |
+  class Solution:
+      def rob(self, nums: List[int]) -> int:
+          def rob_line(houses: List[int]) -> int:
+              before_last, best = 0, 0
+              for money in houses:
+                  before_last, best = best, max(best, before_last + money)
+              return best
+
+          if len(nums) == 1:
+              return nums[0]
+          # The first and last houses can't both be taken, so leave one of them out.
+          return max(rob_line(nums[1:]), rob_line(nums[:-1]))
+tests:
+- args:
+  - [3, 4, 3]
+  expected: 4
+  example: true
+- args:
+  - [2, 6, 1, 3, 4]
+  expected: 10
+  example: true
+- args:
+  - [9]
+  expected: 9
+  example: false
+- args:
+  - [1, 8]
+  expected: 8
+  example: false
+- args:
+  - [5, 1, 1, 5]
+  expected: 6
+  example: false
+- args:
+  - [0, 0, 0, 0]
+  expected: 0
+  example: false
+- args:
+  - [4, 1, 2, 7, 5, 3, 1]
+  expected: 14
+  example: false
+- args:
+  - [515, 476, 234, 758, 101, 627, 439, 158, 415, 655, 133, 563, 975, 96, 18, 799, 451]
+  expected: 4487
+  example: false
+- args:
+  - [608, 252, 199, 418, 981, 856, 349, 986, 847, 408, 241, 729, 425, 913, 472, 297, 283, 406, 34, 443, 771, 856, 752, 310,
+    205, 918, 353, 189, 866, 697, 616, 645, 175, 34, 801, 335, 589, 855, 976, 411, 719, 58, 888, 481, 50, 553, 612, 480, 814,
+    431, 285, 960, 171, 686, 547, 454, 142, 457, 441, 788, 117, 243, 827, 493, 517, 778, 21, 92, 197, 151, 315, 52, 59, 685,
+    365, 819, 859, 677, 696, 634, 533, 32, 608, 372, 473, 982, 344, 847, 256, 331, 380, 867, 232, 969, 71, 953, 584, 209,
+    24, 10]
+  expected: 29297
+  example: false

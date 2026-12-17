@@ -1,0 +1,75 @@
+slug: valid-parenthesis-string
+kind: function
+method: checkValidString
+statement: |
+  The string `s` holds only `(`, `)` and `*`. Each `*` can stand for `(`, for `)`,
+  or for nothing at all. Return `true` if some choice for the stars makes `s` a
+  balanced bracket string: every `(` is closed by a later `)`, and every `)`
+  closes an earlier `(`.
+constraints: [1 <= s.length <= 100, 's[i] is ''('', '')'' or ''*''']
+starter: |
+  class Solution:
+      def checkValidString(self, s: str) -> bool:
+          pass
+solution: |
+  class Solution:
+      def checkValidString(self, s: str) -> bool:
+          # low / high: the fewest and most unclosed '(' possible after reading this far.
+          low = high = 0
+          for ch in s:
+              if ch == "(":
+                  low, high = low + 1, high + 1
+              elif ch == ")":
+                  low, high = low - 1, high - 1
+              else:
+                  low, high = low - 1, high + 1
+              if high < 0:  # too many ')' even if every star opens
+                  return False
+              low = max(low, 0)  # a star can't make the count go below zero
+          return low == 0
+tests:
+- args: [(*))]
+  expected: true
+  example: true
+- args: ['*)(']
+  expected: false
+  example: true
+- args: ['*']
+  expected: true
+  example: false
+- args: [)]
+  expected: false
+  example: false
+- args: [((]
+  expected: false
+  example: false
+- args: [()]
+  expected: true
+  example: false
+- args: [(*()]
+  expected: true
+  example: false
+- args: ['*(']
+  expected: false
+  example: false
+- args: [(*)*(]
+  expected: false
+  example: false
+- args: ['**((']
+  expected: false
+  example: false
+- args: [((*)(*))]
+  expected: true
+  example: false
+- args: [(((((*)))**]
+  expected: true
+  example: false
+- args: [((((((((((((((((((((((((((((((*************************)))))*()()(*)(**)()()*)(***(*)(*)()()()*)()*(*()(*)(*(***)(*)()*]
+  expected: true
+  example: false
+- args: [)))*()*)***(*))))*)(*(()(()()(()(((((***)**)*((*((***(()*))())*)))*(()(*(*()*()(((****))(()))**((**(]
+  expected: false
+  example: false
+- args: [)**************************************************************************************************(]
+  expected: false
+  example: false

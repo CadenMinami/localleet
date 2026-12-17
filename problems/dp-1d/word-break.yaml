@@ -1,0 +1,72 @@
+slug: word-break
+kind: function
+method: wordBreak
+statement: |
+  Given a string `s` and a list of words `wordDict`, return `true` if `s` can be
+  cut into pieces that are all words from the list. A word may be used any number
+  of times.
+constraints: [1 <= s.length <= 300, 1 <= wordDict.length <= 1000, '1 <= wordDict[i].length <= 20', '`s` and the words hold
+    only lowercase English letters', The words are all different]
+starter: |
+  class Solution:
+      def wordBreak(self, s: str, wordDict: List[str]) -> bool:
+          pass
+solution: |
+  class Solution:
+      def wordBreak(self, s: str, wordDict: List[str]) -> bool:
+          words = set(wordDict)
+          longest = max(map(len, words))
+          # can_end[i]: the first i characters split into words.
+          can_end = [True] + [False] * len(s)
+          for end in range(1, len(s) + 1):
+              for start in range(max(0, end - longest), end):
+                  if can_end[start] and s[start:end] in words:
+                      can_end[end] = True
+                      break
+          return can_end[len(s)]
+tests:
+- args:
+  - pineapple
+  - [apple, pine]
+  expected: true
+  example: true
+- args:
+  - catsandog
+  - [cats, dog, sand, and, cat]
+  expected: false
+  example: true
+- args:
+  - a
+  - [a]
+  expected: true
+  example: false
+- args:
+  - a
+  - [b]
+  expected: false
+  example: false
+- args:
+  - aaaaaaa
+  - [aaa, aaaa]
+  expected: true
+  example: false
+- args:
+  - cars
+  - [car, ca, rs]
+  expected: true
+  example: false
+- args:
+  - goalspecial
+  - [go, goal, goals, special]
+  expected: true
+  example: false
+- args:
+  - aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab
+  - [a, aa, aaa, aaaa, aaaaa]
+  expected: false
+  example: false
+- args:
+  - abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab
+  - [a, b, ab, ba]
+  expected: true
+  example: false

@@ -1,0 +1,55 @@
+slug: partition-labels
+kind: function
+method: partitionLabels
+statement: |
+  Split the string `s` into as many consecutive pieces as possible so that every
+  letter appears in at most one piece. Glued back together in order, the pieces
+  must give `s` again.
+
+  Return the lengths of the pieces, in order.
+constraints: [1 <= s.length <= 500, '`s` holds only lowercase English letters']
+starter: |
+  class Solution:
+      def partitionLabels(self, s: str) -> List[int]:
+          pass
+solution: |
+  class Solution:
+      def partitionLabels(self, s: str) -> List[int]:
+          last = {ch: i for i, ch in enumerate(s)}
+          sizes = []
+          start = end = 0
+          # A piece can only close once it has passed the last copy of every letter in it.
+          for i, ch in enumerate(s):
+              end = max(end, last[ch])
+              if i == end:
+                  sizes.append(end - start + 1)
+                  start = i + 1
+          return sizes
+tests:
+- args: [abacdcdeffe]
+  expected: [3, 4, 4]
+  example: true
+- args: [xyzzyx]
+  expected: [6]
+  example: true
+- args: [q]
+  expected: [1]
+  example: false
+- args: [abc]
+  expected: [1, 1, 1]
+  example: false
+- args: [aaaa]
+  expected: [4]
+  example: false
+- args: [ababcdce]
+  expected: [4, 3, 1]
+  example: false
+- args: [ababcbacadefegdehijhklij]
+  expected: [9, 7, 8]
+  example: false
+- args: [eccbbbbdec]
+  expected: [10]
+  example: false
+- args: [zdzzzzmmzdmzmdmddzddddzdmzdmmzmzdmmdzddmmmdmmzdmmmddmdmzdzmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeecqxlckckccckxlqkxlxlqxqqlxlxqklxqlcqkqcqcqclklcqqqllqlqckxwhwhhwwhhwhhhwhhhhwhhhwhwhbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbfpfuvnsvynfsfnnapnsasnnpynpssypyuanafuynvyuyafuvnusfsanayfspypaussunvpyusnafvpijtggjiijgjrootrioijjjjrorjgoogijtr]
+  expected: [59, 46, 58, 26, 32, 78, 35]
+  example: false
