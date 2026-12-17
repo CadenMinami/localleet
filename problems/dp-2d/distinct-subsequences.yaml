@@ -55,3 +55,6 @@ tests:
 - args: [yyyyxyxxxyyyyyxxxxxxyxxyyxyxyyxyyxyxyyxyxxxxyxyxyxxyyyyxyxyy, xyxyx]
   expected: 113040
   example: false
+- args: [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaa]
+  expected: 155117520
+  example: false
