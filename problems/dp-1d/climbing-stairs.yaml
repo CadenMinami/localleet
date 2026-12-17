@@ -1,0 +1,48 @@
+slug: climbing-stairs
+kind: function
+method: climbStairs
+statement: |
+  A staircase has `n` steps. Each move takes you up either `1` or `2` steps.
+  Return how many different sequences of moves get you from the bottom to exactly
+  the top step.
+constraints: [1 <= n <= 45]
+starter: |
+  class Solution:
+      def climbStairs(self, n: int) -> int:
+          pass
+solution: |
+  class Solution:
+      def climbStairs(self, n: int) -> int:
+          # ways(i) = ways(i - 1) + ways(i - 2): the last move was a 1-step or a 2-step.
+          before, current = 1, 1
+          for _ in range(n - 1):
+              before, current = current, before + current
+          return current
+tests:
+- args: [2]
+  expected: 2
+  example: true
+- args: [3]
+  expected: 3
+  example: true
+- args: [1]
+  expected: 1
+  example: false
+- args: [4]
+  expected: 5
+  example: false
+- args: [5]
+  expected: 8
+  example: false
+- args: [10]
+  expected: 89
+  example: false
+- args: [20]
+  expected: 10946
+  example: false
+- args: [35]
+  expected: 14930352
+  example: false
+- args: [45]
+  expected: 1836311903
+  example: false

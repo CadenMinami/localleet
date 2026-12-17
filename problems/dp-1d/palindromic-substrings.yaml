@@ -1,0 +1,49 @@
+slug: palindromic-substrings
+kind: function
+method: countSubstrings
+statement: |
+  Given a string `s`, count how many of its substrings are palindromes (read the
+  same both ways). Substrings at different positions count separately even if
+  their text is the same.
+constraints: [1 <= s.length <= 1000, '`s` holds only lowercase English letters']
+starter: |
+  class Solution:
+      def countSubstrings(self, s: str) -> int:
+          pass
+solution: |
+  class Solution:
+      def countSubstrings(self, s: str) -> int:
+          count = 0
+          # Every palindrome has a centre; expand from each one and count each step that still matches.
+          for centre in range(len(s)):
+              for left, right in ((centre, centre), (centre, centre + 1)):
+                  while left >= 0 and right < len(s) and s[left] == s[right]:
+                      count += 1
+                      left -= 1
+                      right += 1
+          return count
+tests:
+- args: [xyz]
+  expected: 3
+  example: true
+- args: [bbb]
+  expected: 6
+  example: true
+- args: [a]
+  expected: 1
+  example: false
+- args: [ab]
+  expected: 2
+  example: false
+- args: [abba]
+  expected: 6
+  example: false
+- args: [racecar]
+  expected: 10
+  example: false
+- args: [aaaaaaaaaa]
+  expected: 55
+  example: false
+- args: [abaabbbaaaaaabbbbabaababbabbabbabbbaaaaaabbababaabbabbaaaabbbaabbaabbbbabbbaabbaabbaaabaaaabbbabaaaaabaaabbababbbbbbbbabbbbbabababaaaaaaaaaabbabbbaaaabbbbbaabbaabbbbaabbbaaabbaabbababbaaabaaabbaaaaaabababaababaabaaaabbbabbbbaaaaababbbbbaaaabbbabbababbbbabbaababbaabbbbababbabbbbabaabbbaabbabaaaabaaab]
+  expected: 902
+  example: false

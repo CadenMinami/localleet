@@ -1,0 +1,60 @@
+slug: house-robber
+kind: function
+method: rob
+statement: |
+  A row of houses holds `nums[i]` money each. You may take money from any set of
+  houses as long as no two chosen houses are next to each other. Return the
+  largest total you can collect.
+constraints: [1 <= nums.length <= 100, '0 <= nums[i] <= 400']
+starter: |
+  class Solution:
+      def rob(self, nums: List[int]) -> int:
+          pass
+solution: |
+  class Solution:
+      def rob(self, nums: List[int]) -> int:
+          # best_before_last / best_so_far: answers for the prefixes ending one and zero houses back.
+          best_before_last, best_so_far = 0, 0
+          for money in nums:
+              best_before_last, best_so_far = best_so_far, max(best_so_far, best_before_last + money)
+          return best_so_far
+tests:
+- args:
+  - [2, 9, 4, 1]
+  expected: 10
+  example: true
+- args:
+  - [3, 1, 1, 5, 2]
+  expected: 8
+  example: true
+- args:
+  - [7]
+  expected: 7
+  example: false
+- args:
+  - [0, 0, 0]
+  expected: 0
+  example: false
+- args:
+  - [2, 1, 1, 2]
+  expected: 4
+  example: false
+- args:
+  - [5, 5, 5, 5, 5, 5]
+  expected: 15
+  example: false
+- args:
+  - [1, 2]
+  expected: 2
+  example: false
+- args:
+  - [386, 52, 329, 132, 146, 348, 267, 113, 16, 237, 320, 88, 385, 329, 170, 309]
+  expected: 2190
+  example: false
+- args:
+  - [326, 227, 155, 396, 383, 306, 212, 26, 55, 217, 264, 114, 347, 347, 387, 280, 369, 313, 349, 139, 397, 4, 300, 297, 6,
+    276, 179, 9, 132, 237, 352, 171, 376, 263, 165, 97, 308, 96, 370, 171, 41, 181, 343, 122, 98, 29, 391, 65, 288, 96, 200,
+    387, 343, 391, 136, 164, 110, 186, 294, 86, 203, 264, 399, 309, 42, 148, 227, 251, 266, 372, 142, 9, 193, 374, 23, 189,
+    269, 56, 362, 225, 325, 365, 212, 271, 0, 304, 287, 353, 41, 284, 205, 280, 25, 53, 333, 329, 150, 33, 323, 67]
+  expected: 12970
+  example: false

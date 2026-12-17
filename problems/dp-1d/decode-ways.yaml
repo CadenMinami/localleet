@@ -1,0 +1,62 @@
+slug: decode-ways
+kind: function
+method: numDecodings
+statement: |
+  Letters were turned into numbers with `A = 1`, `B = 2`, ..., `Z = 26` and the
+  numbers were written one after another with no separators. Given the resulting
+  digit string `s`, return how many different letter strings it could have come
+  from.
+
+  A piece with a leading zero (like `"06"`) is not a valid letter, and neither is
+  `"0"` alone. If `s` can't be decoded at all, return `0`. The answer fits in a
+  32-bit integer.
+constraints: [1 <= s.length <= 100, '`s` holds only digits and may start with `0`']
+starter: |
+  class Solution:
+      def numDecodings(self, s: str) -> int:
+          pass
+solution: |
+  class Solution:
+      def numDecodings(self, s: str) -> int:
+          # ways_two_back / ways_one_back: decodings of the prefixes two and one characters shorter.
+          ways_two_back, ways_one_back = 0, 1
+          for i, digit in enumerate(s):
+              ways = ways_one_back if digit != "0" else 0
+              if i > 0 and 10 <= int(s[i - 1:i + 1]) <= 26:
+                  ways += ways_two_back
+              ways_two_back, ways_one_back = ways_one_back, ways
+          return ways_one_back
+tests:
+- args: ['13']
+  expected: 2
+  example: true
+- args: ['2263']
+  expected: 3
+  example: true
+- args: ['0']
+  expected: 0
+  example: false
+- args: ['06']
+  expected: 0
+  example: false
+- args: ['10']
+  expected: 1
+  example: false
+- args: ['100']
+  expected: 0
+  example: false
+- args: ['2101']
+  expected: 1
+  example: false
+- args: ['27']
+  expected: 1
+  example: false
+- args: ['1111111111']
+  expected: 89
+  example: false
+- args: ['22622622622622622610']
+  expected: 729
+  example: false
+- args: ['111111111111111111111111111111111111111199999999999999999999999999999999999999991201234']
+  expected: 803742888
+  example: false

@@ -1,0 +1,79 @@
+slug: partition-equal-subset-sum
+kind: function
+method: canPartition
+statement: |
+  Given a list of positive integers `nums`, return `true` if it can be split into
+  two groups (every element in exactly one) whose sums are equal.
+constraints: [1 <= nums.length <= 200, '1 <= nums[i] <= 100']
+starter: |
+  class Solution:
+      def canPartition(self, nums: List[int]) -> bool:
+          pass
+solution: |
+  class Solution:
+      def canPartition(self, nums: List[int]) -> bool:
+          total = sum(nums)
+          if total % 2:
+              return False
+          target = total // 2
+          # reachable[s]: some subset of the numbers seen so far sums to s.
+          reachable = [True] + [False] * target
+          for x in nums:
+              for s in range(target, x - 1, -1):  # downwards so each number is used once
+                  reachable[s] = reachable[s] or reachable[s - x]
+          return reachable[target]
+tests:
+- args:
+  - [3, 1, 4, 2]
+  expected: true
+  example: true
+- args:
+  - [2, 3, 7]
+  expected: false
+  example: true
+- args:
+  - [1]
+  expected: false
+  example: false
+- args:
+  - [6, 6]
+  expected: true
+  example: false
+- args:
+  - [1, 2, 5]
+  expected: false
+  example: false
+- args:
+  - [2, 2, 3, 5]
+  expected: false
+  example: false
+- args:
+  - [1, 1, 1, 1, 1, 1, 1, 1]
+  expected: true
+  example: false
+- args:
+  - [100, 1, 1, 1, 1, 98]
+  expected: true
+  example: false
+- args:
+  - [3, 3, 3, 4, 5]
+  expected: true
+  example: false
+- args:
+  - [60, 98, 11, 32, 68, 56, 93, 38, 32, 31, 95, 5, 52, 46, 34, 80, 31, 21, 8, 96, 66, 77, 56, 59, 13, 1, 18, 51, 30, 34,
+    88, 97, 34, 56, 51, 29, 67, 10, 80, 100, 85, 11, 74, 47, 72, 57, 20, 5, 5, 54, 66, 2, 98, 60, 8, 41, 86, 17, 36, 19, 95,
+    65, 93, 95, 71, 85, 92, 2, 53, 58, 45, 23, 83, 35, 86, 66, 91, 33, 57, 99, 34, 85, 52, 72, 13, 45, 54, 61, 2, 16, 77,
+    42, 11, 1, 15, 96, 53, 83, 72, 18, 34, 40, 43, 50, 37, 22, 32, 31, 76, 58, 87, 96, 83, 97, 29, 30, 54, 52, 11, 60, 19,
+    73, 49, 48, 20, 6, 59, 40, 100, 94, 3, 10, 33, 77, 63, 45, 62, 25, 83, 47, 57, 20, 3, 20, 25, 18, 59, 27, 60, 30, 6, 61,
+    81, 3, 69, 69, 29, 50, 55, 88, 21, 4, 48, 53, 47, 11, 45, 36, 37, 83, 66, 13, 71, 97, 63, 14, 65, 53, 58, 82, 95, 42,
+    84, 45, 96, 77, 80, 47, 36, 63, 14, 78, 3, 20, 69, 95, 45, 75, 67, 1]
+  expected: false
+  example: false
+- args:
+  - [90, 14, 100, 50, 64, 54, 74, 46, 86, 26, 38, 92, 72, 6, 100, 70, 82, 80, 76, 84, 38, 14, 82, 68, 92, 54, 74, 40, 98,
+    76, 54, 6, 40, 4, 82, 20, 58, 82, 60, 48, 68, 84, 22, 78, 44, 22, 30, 16, 100, 72, 32, 50, 96, 88, 48, 20, 50, 4, 100,
+    42, 96, 18, 86, 6, 14, 10, 50, 28, 16, 8, 66, 12, 12, 58, 48, 2, 16, 18, 96, 44, 32, 16, 40, 28, 64, 46, 48, 28, 40, 86,
+    12, 88, 58, 86, 46, 18, 48, 68, 70, 64, 80, 60, 44, 72, 26, 58, 36, 10, 22, 22, 18, 48, 16, 52, 40, 30, 18, 54, 14, 70,
+    68, 4, 12, 52, 42, 86, 4, 64, 6, 26, 80, 96, 10, 4, 52, 68, 18, 8, 14, 54, 100, 96, 72, 80, 92, 20, 32, 6, 60, 64]
+  expected: false
+  example: false

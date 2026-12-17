@@ -1,0 +1,52 @@
+slug: longest-palindromic-substring
+kind: function
+method: longestPalindrome
+statement: |
+  Given a string `s`, return its longest substring that reads the same forwards
+  and backwards. (Every test here has exactly one longest palindrome.)
+constraints: [1 <= s.length <= 1000, '`s` holds only digits and English letters']
+starter: |
+  class Solution:
+      def longestPalindrome(self, s: str) -> str:
+          pass
+solution: |
+  class Solution:
+      def longestPalindrome(self, s: str) -> str:
+          best_start, best_len = 0, 0
+          # Grow outwards from every centre: a single character (odd length) or a gap (even length).
+          for centre in range(len(s)):
+              for left, right in ((centre, centre), (centre, centre + 1)):
+                  while left >= 0 and right < len(s) and s[left] == s[right]:
+                      left -= 1
+                      right += 1
+                  if right - left - 1 > best_len:
+                      best_start, best_len = left + 1, right - left - 1
+          return s[best_start:best_start + best_len]
+tests:
+- args: [xracecarz]
+  expected: racecar
+  example: true
+- args: [abccbd]
+  expected: bccb
+  example: true
+- args: [q]
+  expected: q
+  example: false
+- args: [zzzz]
+  expected: zzzz
+  example: false
+- args: [abcdedcbaf]
+  expected: abcdedcba
+  example: false
+- args: [noonracecar]
+  expected: racecar
+  example: false
+- args: [abaxyzzyxf]
+  expected: xyzzyx
+  example: false
+- args: [aaabaaaa]
+  expected: aaabaaa
+  example: false
+- args: [babaaabaaaabbaaabaaaabaaaabbaabaaabaaaabbbbbbbaaaabbbbbaabababbaabbbbbaabbaabbbbbabbaabaabaabbbaabbbabbbbbaaaaaaaababbaabbbaabbbbbabbaaaabaabaaaaabaaababbbbaabbbbbaaabbbaaabaababbababaaabaabbaabbbabbbbaaaababababbaabababbabbbaaaaaababbaaaaaabaaabababbbaabbbaaabaaaaabaabbaaaabaabaabbabbbababababbbaabaabaabababaabbaaabbbbabbababbbabbbaaaaabbaababbbabbabaababaabaaabababbbaaaaabaaabbabbabbabaaaabababbxcbcbcaabacccabbaaaaccbbaaacbccccbcaaabbccaaaabbacccabaacbcbcybababaabbabbbbaababaabbabbaaaabaabababbaaabbbabaabaaaaaaababbaaabbabaaabbabaaabbbabbaaaabbbaababbaabbbbbbaabababbabbbaaaaabbabababbbaaabbbbabbbbababbbaaabbbabbabbbabaabaabbbabbabaaabbabbaaabbbbbbbbabbbaaaaababbbbaaaaabababbaabbbabbbabbbaaababbbbbaaabbbaabbbaaaaaabaaaaaababbaaababbaaabbbbabaaabbaaabbababbababbbbaabaababaababbabaabbaabaaaabaaabbbaaabaababbbbbaaaababbaabbbbaababbabbbababababaabaabbbb]
+  expected: cbcbcaabacccabbaaaaccbbaaacbccccbcaaabbccaaaabbacccabaacbcbc
+  example: false
