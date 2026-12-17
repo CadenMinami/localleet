@@ -1,0 +1,64 @@
+slug: invert-binary-tree
+kind: function
+method: invertTree
+params: [tree]
+returns: tree
+statement: |
+  You get the `root` of a binary tree. Mirror it: at every node, swap the left
+  and right children. Return the root of the mirrored tree.
+constraints: ["0 <= number of nodes <= 100", "-100 <= Node.val <= 100"]
+starter: |
+  # Definition for a binary tree node.
+  # class TreeNode:
+  #     def __init__(self, val=0, left=None, right=None):
+  #         self.val = val
+  #         self.left = left
+  #         self.right = right
+
+  class Solution:
+      def invertTree(self, root: Optional[TreeNode]) -> Optional[TreeNode]:
+          pass
+solution: |
+  class Solution:
+      def invertTree(self, root: Optional[TreeNode]) -> Optional[TreeNode]:
+          if root:
+              # Swap the two subtrees, mirroring each one on the way.
+              root.left, root.right = self.invertTree(root.right), self.invertTree(root.left)
+          return root
+tests:
+- args:
+  - [4, 2, 7, 1, 3, 6, 9]
+  expected: [4, 7, 2, 9, 6, 3, 1]
+  example: true
+- args:
+  - [2, 1, 3]
+  expected: [2, 3, 1]
+  example: true
+- args:
+  - []
+  expected: []
+  example: false
+- args:
+  - [1]
+  expected: [1]
+  example: false
+- args:
+  - [1, 2]
+  expected: [1, null, 2]
+  example: false
+- args:
+  - [1, null, 2, null, 3]
+  expected: [1, 2, null, 3]
+  example: false
+- args:
+  - [5, 5, 5, 5, null, null, 5]
+  expected: [5, 5, 5, 5, null, null, 5]
+  example: false
+- args:
+  - [-1, -2, -3, null, -4, -5]
+  expected: [-1, -3, -2, null, -5, -4]
+  example: false
+- args:
+  - [-17, -77, 2, 92, 42, -52, -23, -78, null, 95, -89, -42, 74, -63, 22, 41, -73, null, -10, null, 66, -59, 90, null, null, -25, 1, -5, 7, null, 67, null, 77, null, null, null, null, -28, null, 13, 89, -66, -65, 61, 25, -97, 37, null, -15, null, -96, null, -32, null, null, -64, -68, 94, 64, 28, -12, null, 37, 98, 26, null, null, 45, 18, null, null, -87, 93, 99, null, null, null, -76, -48, null, 51, null, null, 97, -92, null, null, null, 59, 48, null, -84, -31, null, null, null, null, -26, -56, -24, 65, null, 69, -93, null, null, null, -67, -27, 14, -57, null, null, 70, -62, 16, -24, -57, -25, null, null, 93, null, null, null, null, 8, null, 23, 70, -69, null, null, null, null, null, null, -32, null, -50, null, null, 47, null, null, null, null, null, -83, null, null, null, null, null, 87, null, null, null, -31, -86, -93, null, null, null, null, null, null, -3, 47, null, null, null, null, null, null, null, null, -31, null, -43, -82, null, -10, -55, 16, -70, null, null, null, null, null, null, 74]
+  expected: [-17, 2, -77, -23, -52, 42, 92, 22, -63, 74, -42, -89, 95, null, -78, 7, -5, 1, -25, null, null, 90, -59, 66, null, -10, null, -73, 41, -15, null, 37, -97, 25, 61, -65, -66, 89, 13, null, -28, null, null, null, null, 77, null, 67, null, 93, -87, null, null, 18, 45, null, null, 26, 98, 37, null, -12, 28, 64, 94, -68, -64, null, null, -32, null, -96, null, 69, null, 65, -24, -56, -26, null, null, null, null, -31, -84, null, 48, 59, null, null, null, -92, 97, null, null, 51, null, -48, -76, null, null, null, 99, null, null, -69, 70, 23, null, 8, null, null, null, null, 93, null, null, -25, -57, -24, 16, -62, 70, null, null, -57, 14, -27, -67, null, null, null, -93, null, null, null, null, -93, -86, -31, null, null, null, 87, null, null, null, null, null, -83, null, null, null, null, null, 47, null, null, -50, null, -32, null, null, null, null, -82, -43, null, -31, null, null, null, null, null, null, null, null, 47, -3, null, null, null, null, null, null, null, -70, 16, -55, -10, null, null, null, null, null, null, null, 74]
+  example: false

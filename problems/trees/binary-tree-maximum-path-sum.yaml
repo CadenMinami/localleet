@@ -1,0 +1,86 @@
+slug: binary-tree-maximum-path-sum
+kind: function
+method: maxPathSum
+params: [tree]
+statement: |
+  A path in a binary tree is a chain of nodes where each neighbouring pair is
+  joined by an edge, and no node is used twice. A path has at least one node and
+  doesn't need to pass through the root. Its sum is the total of its node values.
+
+  You get the `root` of a binary tree. Return the largest sum any path can have.
+  Values can be negative, so the best path may be a single node.
+constraints: ["1 <= number of nodes <= 3 * 10^4", "-1000 <= Node.val <= 1000"]
+starter: |
+  # Definition for a binary tree node.
+  # class TreeNode:
+  #     def __init__(self, val=0, left=None, right=None):
+  #         self.val = val
+  #         self.left = left
+  #         self.right = right
+
+  class Solution:
+      def maxPathSum(self, root: Optional[TreeNode]) -> int:
+          pass
+solution: |
+  class Solution:
+      def maxPathSum(self, root: Optional[TreeNode]) -> int:
+          best = root.val
+
+          def gain(node: Optional[TreeNode]) -> int:
+              # The best sum of a path that starts at node and goes straight down.
+              nonlocal best
+              if not node:
+                  return 0
+              left = max(gain(node.left), 0)  # a losing branch is better left off
+              right = max(gain(node.right), 0)
+              # A path that bends at node can use both branches.
+              best = max(best, node.val + left + right)
+              return node.val + max(left, right)
+
+          gain(root)
+          return best
+tests:
+- args:
+  - [1, 2, 3]
+  expected: 6
+  example: true
+- args:
+  - [-10, 9, 20, null, null, 15, 7]
+  expected: 42
+  example: true
+- args:
+  - [-3]
+  expected: -3
+  example: false
+- args:
+  - [-2, -1]
+  expected: -1
+  example: false
+- args:
+  - [2, -1]
+  expected: 2
+  example: false
+- args:
+  - [5, 4, 8, 11, null, 13, 4, 7, 2, null, null, null, 1]
+  expected: 48
+  example: false
+- args:
+  - [1, -2, 3]
+  expected: 4
+  example: false
+- args:
+  - [-1, 10, null, 20, 30]
+  expected: 60
+  example: false
+- args:
+  - [0, 0, 0]
+  expected: 0
+  example: false
+- args:
+  - [-323, -146, -38, 650, 529, 786, -930, -39, -158, -109, 484, 977, -720, 359, -622, 756, null, 128, -694, 332, 107, -386, -707, -468, 601, -486, 980, 534, 395, -946, null, -169, -937, -851, null, 911, 183, -307, -186, -965, -425, null, null, -487, null, 81, -201, -385, -120, 10, 537, -102, 244, null, null, null, -4, 684, null, 882, null, null, null, -640, null, null, null, null, null, -943, -570, -376, -455, null, null, -495, -876, null, null, 319, -685, 352, 343, null, null, null, 499, -354, 960, 457, -529, -401, 40, 704, null, null, null, -418, 362, null, null, null, null, -70, -638, 432, 350, -705, 69, 898, 722, 836, null, null, null, null, null, 374, -964, -687, null, null, -256, 466, null, null, null, 470, null, -779, 733, -887, 241, null, null, -617, null, null, 784, null, null, 939, -137, -961, -865, 453, 250, null, -152, null, 459, 644, -462, -315, 492, null, null, -138, 776, null, -59, null, 759, -725, -157, null, 927, 476, null, null, null, null, null, null, 756, null, 373, null, null, -508, null, null, null, 967, null, null, null, -425, null, -266, null, 275, -108, -151, null, -575, 662, 542, 915, null, 34, null, null, null, 48, -617, null, null, -202, -49, null, -617, 90, null, null, 510, -283, 825, null, -983, -14, null, 593, null, null, null, 488, null, -981, null, 830, null, -866, null, null, null, null, 736, 493, 731, -298, -752, 409, null, 405, null, -137, null, null, -961, -144, null, -367, null, null, null, -307, null, 226, null, -235, -372, null, null, null, -267, null, null, -578, null, 868, 889, null, null, null, 930, 693, null, null, null, 247, -694, -704, null, null, -479, null, 46, 48, null, null, 806, null, -379, null, null, null, null, null, 619, -559, null, null, 725, -42, -589, 222, null, null, null, null, null, null, -22, -112, -403, null, -406, null, -448, null, null, -798, null, null, 64, null, null, null, null, 810, null, null, 409, null, 675, -777, -847, null, null, -409, null, null, null, null, null, null, -329, null, null, -190, 309, null, null, null, -903, -122, 979, null, -454, null, null, null, null, null, 926, null, null, null, null, null, null, null, null, null, null, null, 303, null, null, null, -312]
+  expected: 6168
+  example: false
+- args:
+  - [-157, -821, -809, -410, 156, 67, -612, -325, -143, -210, 148, 219, null, -291, -112, 214, null, -301, -924, -346, -493, 203, -912, -92, 262, -874, 181, -794, -663, null, null, null, 39, null, null, null, null, -296, -331, -158, 109, -892, null, -826, -473, -380, -320, -881, -281, -775, null, -247, -540, -869, -299, null, null, -84, -407, null, -563, null, null, null, -893, null, null, -413, 37, -423, -543, 283, -43, -817, -843, -744, null, -962, -245, -203, -102, -936, null, -49, -979, -446, -279, -215, -362, -993, -700, null, -647, null, -913, null, null, -932, -849, null, null, -223, null, null, null, 30, 261, null, 163, -514, -420, -471, -250, null, null, null, null, -782, -594, 194, null, -331, null, -20, 251, null, 53, 215, null, -712, -727, null, null, 196, null, -427, -902, null, null, null, null, 171, -933, null, null, -273, 156, null, -46, -637, 9, -524, null, null, 238, null, null, null, -325, -539, null, 98, 46, -471, -445, null, null, null, null, null, -127, null, -348, 137, null, 24, null, 262, -718, null, -606, null, -184, -349, null, -241, -952, null, null, null, null, -146, -945, null, 138, 173, null, null, -461, -935, 244, -200, -526, null, null, null, null, null, null, 251, null, null, -64, null, null, -535, 277, -761, -542, -838, -992, null, null, null, null, -534, null, null, -471, null, -153, 87, null, null, -42, null, -234, null, null, null, null, -910, null, null, null, -509, -710, null, -414, -599, -19, null, null, -69, -217, -577, null, null, null, null, null, 11, null, null, null, 176, -277, null, null, -183, -222, -211, -706, -861, -162, null, -942, null, null, null, null, null, null, null, null, null, null, null, null, -64, null, null, null, null, null, -581, 68, null, null, null, null, -379, -755, null, -525, null, -387, null, null, null, -219, -894, 262, null, null, -451, null, null, null, -676, null, -800, null, null, null, -551, -574, null, null, -613, null, null, null, null, null, null, null, -843, null, null, null, null, null, null, null, null, 94, null, 180, null, -871, null, -102, null, null, null, null, null, null, null, null, null, null, null, -781, -837, null, 250, -627, null, null, null, null, 237, 60, -813, -520, null, null, null, null, null, 51, 174, -758, null, null, null, null, 83, null, -932, -550, -966, null, -234]
+  expected: 950
+  example: false

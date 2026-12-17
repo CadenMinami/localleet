@@ -1,0 +1,89 @@
+slug: validate-binary-search-tree
+kind: function
+method: isValidBST
+params: [tree]
+statement: |
+  You get the `root` of a binary tree. Return `true` if it is a valid binary
+  search tree, meaning that for every node:
+
+  - every value in its left subtree is strictly smaller than the node's value,
+  - every value in its right subtree is strictly larger, and
+  - both subtrees are valid binary search trees too.
+
+  Comparing each node only with its own children isn't enough: a value deep in a
+  subtree can still be on the wrong side of an ancestor.
+constraints: ["1 <= number of nodes <= 10^4", "-2^31 <= Node.val <= 2^31 - 1"]
+starter: |
+  # Definition for a binary tree node.
+  # class TreeNode:
+  #     def __init__(self, val=0, left=None, right=None):
+  #         self.val = val
+  #         self.left = left
+  #         self.right = right
+
+  class Solution:
+      def isValidBST(self, root: Optional[TreeNode]) -> bool:
+          pass
+solution: |
+  class Solution:
+      def isValidBST(self, root: Optional[TreeNode]) -> bool:
+          # Each node must sit strictly inside the range its ancestors allow.
+          stack = [(root, float("-inf"), float("inf"))]
+          while stack:
+              node, low, high = stack.pop()
+              if not node:
+                  continue
+              if not low < node.val < high:
+                  return False
+              stack.append((node.left, low, node.val))
+              stack.append((node.right, node.val, high))
+          return True
+tests:
+- args:
+  - [2, 1, 3]
+  expected: true
+  example: true
+- args:
+  - [5, 1, 4, null, null, 3, 6]
+  expected: false
+  example: true
+- args:
+  - [1]
+  expected: true
+  example: false
+- args:
+  - [1, 1]
+  expected: false
+  example: false
+- args:
+  - [2, 2, 2]
+  expected: false
+  example: false
+- args:
+  - [5, 4, 6, null, null, 3, 7]
+  expected: false
+  example: false
+- args:
+  - [2147483647]
+  expected: true
+  example: false
+- args:
+  - [-2147483648, null, 2147483647]
+  expected: true
+  example: false
+- args:
+  - [3, 1, 5, 0, 2, 4, 6]
+  expected: true
+  example: false
+- args:
+  - [10, 5, 15, null, null, 6, 20]
+  expected: false
+  example: false
+- args:
+  - [-7086, -8322, 8146, -9245, -7843, -2311, 8734, -9691, -8924, -8256, -7707, -2548, 3901, 8160, 9232, -9822, -9254, -9094, -8624, -8297, -8215, null, -7259, -6596, -2497, -1311, 6791, null, 8326, 9178, 9884, -9851, -9700, -9320, null, -9137, -8957, -8786, -8578, null, null, -8224, -7854, -7687, -7169, -6641, -2910, -2508, -2390, -1392, -635, 5047, 7447, 8323, 8489, 8898, 9215, 9463, 9955, -9918, -9829, null, null, -9688, null, -9230, -9126, -8980, -8931, null, null, null, -8504, null, null, -8100, null, -7701, -7672, null, -7135, -7070, -6637, -3694, -2716, null, null, -2448, -2344, -1648, -1365, -1286, 2243, 4984, 6580, 7410, 7569, 8230, null, null, 8713, 8736, 8926, null, null, 9316, 9817, 9932, 9977, -9974, null, null, null, null, -9457, null, -9190, -9136, null, -9037, null, null, null, null, -8388, -8167, -8046, null, null, null, -7483, null, null, null, -7014, null, null, -5810, -3406, -2859, -2561, -2476, -2411, -2369, null, -2233, -1449, null, null, -1307, -1266, 1499, 2315, 4713, 4995, 5741, 6761, 7350, 7428, 7454, 7791, 8191, null, null, null, null, 8804, null, 9115, null, 9326, 9767, 9852, null, 9941, 9960, null, null, -9922, -9635, -9416, null, -9148, null, null, null, null, null, null, null, null, null, -7921, -7622, -7370, null, -6756, -6075, -5576, -3455, -2962, -2891, -2806, -2645, -2557, null, null, null, null, null, -2367, -2241, -2191, -1554, null, null, null, null, -1025, -144, 2157, 2284, 3518, 3983, 4735, null, 5009, 5549, 6381, 6736, 6778, 6792, null, null, null, null, null, 7759, 8122, null, null, 8766, 8825, 9094, 9160, null, 9343, 9588, 9787, null, null, null, null, null, null, null, null, null, -9520, -9431, -9384, null, null, null, null, -7656, null, null, -7349, -6886, -6731, -6565, -5857, -5601, -3873, -3493, null, -3285, null, null, null, null, -2720, -2693, null, null, null, null, null, -2245, null, -2213, -1864, -1594, null, -1228, -795, -618, 1225, 1988, null, null, null, 3212, 3851, null, 4423, null, 4873, null, 5036, 5343, 5677, 5759, 6486, 6700, null, null, null, null, 7010, 7703, 7763, 7954, 8133, null, null, null, 8838, 9044, 9110, null, null, null, null, 9488, null, null, null, -9580, null, -9442, null, null, -9327, null, null, -7368, null, -6927, -6812, null, -6672, null, -6087, -6051, null, -5675, null, -5317, -3848, null, null, -3388, -3152, null, null, null, -2654, null, null, null, -2212, -2097, -1849, null, -1559, null, -1074, -839, -669, null, -404, 535, 1429, 1665, 2022, 2541, 3471, 3588, null, 4277, 4553, 4775, 4975, null, null, 5307, 5380, 5563, 5699, null, 6355, null, null, null, null, 6977, 7298, 7609, 7754, null, 7774, null, 8033, null, null, null, null, null, null, 9107, null, null, null, -9600, null, null, null, null, null, null, null, null, -6917, null, null, null, null, -6380, null, null, -5987, -5683, -5628, -5466, -4917, null, -3816, -3397, null, -3217, -3035, -2683, null, null, null, -2113, null, null, null, null, null, -1197, null, -997, -834, -712, null, -551, -393, -85, 930, 1258, 1438, 1584, 1772, null, 2058, 2520, 2560, 3259, 3475, 3532, 3598, 4113, 4335, 4506, 4629, null, 4847, null, null, 5168, 5328, null, 5402, null, 5635, null, null, 5967, null, 6804, null, 7024, 7309, null, null, 7714, null, null, null, 7962, 8076, null, null, -9629, null, null, null, -6389, -6336, -6041, -5974, null, null, null, null, -5569, -5373, -5016, -4300, -3844, -3805, null, null, -3247, -3202, -3054, -3018, null, -2669, null, null, null, -1076, null, -967, null, -807, -713, -677, -612, -474, null, -392, -128, 317, 755, 1109, 1228, 1423, null, 1475, 1574, null, 1766, 1906, null, null, 2451, null, null, 2651, 3243, 3439, null, 3511, 3527, 3536, null, 3708, null, null, 4319, null, 4436, 4519, 4568, null, null, null, 5130, 5182, null, null, null, 5409, 5626, null, 5904, 6108, 6799, null, null, 7151, null, null, null, null, 7957, null, 8046, null, null, null, -6453, null, null, -6202, null, -5993, null, -5942, null, -5547, -5421, null, -5282, -4984, -4540, -4190, null, null, null, -3711, null, null, null, null, null, -3037, null, -3010, null, null, -1172, null, null, -897, null, null, -772, null, null, null, null, -594, null, null, null, -249, null, -117, 2, 385, 624, 781, 949, 1184, null, 1242, null, null, null, null, null, null, 1710, null, 1814, 1968, 2431, null, 2588, 2901, 3233, 3258, 3437, 3451, null, null, null, null, null, null, 3659, 3802, null, null, null, 4469, null, null, null, null, 5124, null, null, 5237, null, 5466, 5616, null, 5812, null, null, 6215, null, null, null, null, null, null, null, null, null, null, -6282, -6122, null, null, null, null, -5555, -5469, -5453, null, -5297, -5055, null, -4965, -4557, null, -4223, -4017, -3788, null, null, null, null, null, null, -1166, -944, -861, null, null, null, null, null, -232, null, null, -78, 134, 370, 388, 586, 662, null, 868, null, 1052, 1174, null, null, null, 1675, 1765, null, 1882, 1934, null, 2416, null, null, null, 2718, 3208, 3220, null, null, null, 3317, null, 3442, 3466, null, 3707, 3740, 3833, null, null, null, null, null, null, 5433, 5513, null, null, null, null, 6204, 6262, null, null, null, null, null, null, null, null, null, null, null, -5283, -5196, -5028, null, -4961, -4726, null, -4263, null, null, null, null, null, null, null, null, -925, null, null, null, null, null, -1, 71, 143, 319, null, null, 484, null, null, 636, 719, 853, null, null, null, 1156, null, null, null, null, null, null, null, null, null, null, null, null, 2882, 3023, null, null, null, 3312, 3356, null, null, null, null, 3704, null, null, null, 3803, null, null, 5455, null, 5524, 6135, 6207, 6216, null, null, null, -5206, -5102, null, null, null, null, -4729, -4686, null, null, null, null, -5, null, null, null, 141, 251, null, null, null, null, null, null, 691, 728, null, null, null, null, 2863, null, null, 3204, null, null, null, 3412, null, null, null, null, null, null, null, null, null, null, null, null, null, 6226, null, null, null, null, -4864, null, null, null, null, null, null, null, null, 286, null, null, null, null, 2859, null, 3172, null, null, null, null, null, -4904, null, null, null, 2739, null, 3026, null, null, null, null, null, null, 3127, 3066]
+  expected: true
+  example: false
+- args:
+  - [-7086, -8322, 8146, -9245, -7843, -2311, 8734, -9691, -8924, -8256, -7707, -2548, 3901, 8160, 9232, -9822, -9254, -9094, -8624, -8297, -8215, null, -7259, -6596, -2497, -1311, 6791, null, 8326, 9178, 9884, -9851, -9700, -9320, null, -9137, -8957, -8786, -8578, null, null, -8224, -7854, -7687, -7169, -6641, -2910, -2508, -2390, -1392, -635, 5047, 7447, 8323, 8489, 8898, 9215, 9463, 9955, -9918, -9829, null, null, -9688, null, -9230, -9126, -8980, -8931, null, null, null, -8504, null, null, -8100, null, -7701, -7672, null, -7135, -7070, -6637, -3694, -2716, null, null, -2448, -2344, -1648, -1365, -1286, 2243, 4984, 6580, 7410, 7569, 8230, null, null, 8713, 8736, 8926, null, null, 7714, 9817, 9932, 9977, -9974, null, null, null, null, -9457, null, -9190, -9136, null, -9037, null, null, null, null, -8388, -8167, -8046, null, null, null, -7483, null, null, null, -7014, null, null, -5810, -3406, -2859, -2561, -2476, -2411, -2369, null, -2233, -1449, null, null, -1307, -1266, 1499, 2315, 4713, 4995, 5741, 6761, 7350, 7428, 7454, 7791, 8191, null, null, null, null, 8804, null, 9115, null, 9326, 9767, 9852, null, 9941, 9960, null, null, -9922, -9635, -9416, null, -9148, null, null, null, null, null, null, null, null, null, -7921, -7622, -7370, null, -6756, -6075, -5576, -3455, -2962, -2891, -2806, -2645, -2557, null, null, null, null, null, -2367, -2241, -2191, -1554, null, null, null, null, -1025, -144, 2157, 2284, 3518, 3983, 4735, null, 5009, 5549, 6381, 6736, 6778, 6792, null, null, null, null, null, 7759, 8122, null, null, 8766, 8825, 9094, 9160, null, 9343, 9588, 9787, null, null, null, null, null, null, null, null, null, -9520, -9431, -9384, null, null, null, null, -7656, null, null, -7349, -6886, -6731, -6565, -5857, -5601, -3873, -3493, null, -3285, null, null, null, null, -2720, -2693, null, null, null, null, null, -2245, null, -2213, -1864, -1594, null, -1228, -795, -618, 1225, 1988, null, null, null, 3212, 3851, null, 4423, null, 4873, null, 5036, 5343, 5677, 5759, 6486, 6700, null, null, null, null, 7010, 7703, 7763, 7954, 8133, null, null, null, 8838, 9044, 9110, null, null, null, null, 9488, null, null, null, -9580, null, -9442, null, null, -9327, null, null, -7368, null, -6927, -6812, null, -6672, null, -6087, -6051, null, -5675, null, -5317, -3848, null, null, -3388, -3152, null, null, null, -2654, null, null, null, -2212, -2097, -1849, null, -1559, null, -1074, -839, -669, null, -404, 535, 1429, 1665, 2022, 2541, 3471, 3588, null, 4277, 4553, 4775, 4975, null, null, 5307, 5380, 5563, 5699, null, 6355, null, null, null, null, 6977, 7298, 7609, 7754, null, 7774, null, 8033, null, null, null, null, null, null, 9107, null, null, null, -9600, null, null, null, null, null, null, null, null, -6917, null, null, null, null, -6380, null, null, -5987, -5683, -5628, -5466, -4917, null, -3816, -3397, null, -3217, -3035, -2683, null, null, null, -2113, null, null, null, null, null, -1197, null, -997, -834, -712, null, -551, -393, -85, 930, 1258, 1438, 1584, 1772, null, 2058, 2520, 2560, 3259, 3475, 3532, 3598, 4113, 4335, 4506, 4629, null, 4847, null, null, 5168, 5328, null, 5402, null, 5635, null, null, 5967, null, 6804, null, 7024, 7309, null, null, 9316, null, null, null, 7962, 8076, null, null, -9629, null, null, null, -6389, -6336, -6041, -5974, null, null, null, null, -5569, -5373, -5016, -4300, -3844, -3805, null, null, -3247, -3202, -3054, -3018, null, -2669, null, null, null, -1076, null, -967, null, -807, -713, -677, -612, -474, null, -392, -128, 317, 755, 1109, 1228, 1423, null, 1475, 1574, null, 1766, 1906, null, null, 2451, null, null, 2651, 3243, 3439, null, 3511, 3527, 3536, null, 3708, null, null, 4319, null, 4436, 4519, 4568, null, null, null, 5130, 5182, null, null, null, 5409, 5626, null, 5904, 6108, 6799, null, null, 7151, null, null, null, null, 7957, null, 8046, null, null, null, -6453, null, null, -6202, null, -5993, null, -5942, null, -5547, -5421, null, -5282, -4984, -4540, -4190, null, null, null, -3711, null, null, null, null, null, -3037, null, -3010, null, null, -1172, null, null, -897, null, null, -772, null, null, null, null, -594, null, null, null, -249, null, -117, 2, 385, 624, 781, 949, 1184, null, 1242, null, null, null, null, null, null, 1710, null, 1814, 1968, 2431, null, 2588, 2901, 3233, 3258, 3437, 3451, null, null, null, null, null, null, 3659, 3802, null, null, null, 4469, null, null, null, null, 5124, null, null, 5237, null, 5466, 5616, null, 5812, null, null, 6215, null, null, null, null, null, null, null, null, null, null, -6282, -6122, null, null, null, null, -5555, -5469, -5453, null, -5297, -5055, null, -4965, -4557, null, -4223, -4017, -3788, null, null, null, null, null, null, -1166, -944, -861, null, null, null, null, null, -232, null, null, -78, 134, 370, 388, 586, 662, null, 868, null, 1052, 1174, null, null, null, 1675, 1765, null, 1882, 1934, null, 2416, null, null, null, 2718, 3208, 3220, null, null, null, 3317, null, 3442, 3466, null, 3707, 3740, 3833, null, null, null, null, null, null, 5433, 5513, null, null, null, null, 6204, 6262, null, null, null, null, null, null, null, null, null, null, null, -5283, -5196, -5028, null, -4961, -4726, null, -4263, null, null, null, null, null, null, null, null, -925, null, null, null, null, null, -1, 71, 143, 319, null, null, 484, null, null, 636, 719, 853, null, null, null, 1156, null, null, null, null, null, null, null, null, null, null, null, null, 2882, 3023, null, null, null, 3312, 3356, null, null, null, null, 3704, null, null, null, 3803, null, null, 5455, null, 5524, 6135, 6207, 6216, null, null, null, -5206, -5102, null, null, null, null, -4729, -4686, null, null, null, null, -5, null, null, null, 141, 251, null, null, null, null, null, null, 691, 728, null, null, null, null, 2863, null, null, 3204, null, null, null, 3412, null, null, null, null, null, null, null, null, null, null, null, null, null, 6226, null, null, null, null, -4864, null, null, null, null, null, null, null, null, 286, null, null, null, null, 2859, null, 3172, null, null, null, null, null, -4904, null, null, null, 2739, null, 3026, null, null, null, null, null, null, 3127, 3066]
+  expected: false
+  example: false

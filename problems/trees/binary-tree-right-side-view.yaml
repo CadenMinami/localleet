@@ -1,0 +1,76 @@
+slug: binary-tree-right-side-view
+kind: function
+method: rightSideView
+params: [tree]
+statement: |
+  You get the `root` of a binary tree. Picture standing to its right and looking
+  at it: on each level you can see only the rightmost node. Return the values you
+  see, top to bottom.
+
+  The node you see on a level isn't always in the right subtree; when the right
+  side is short, a left-side node shows through.
+constraints: ["0 <= number of nodes <= 100", "-100 <= Node.val <= 100"]
+starter: |
+  # Definition for a binary tree node.
+  # class TreeNode:
+  #     def __init__(self, val=0, left=None, right=None):
+  #         self.val = val
+  #         self.left = left
+  #         self.right = right
+
+  class Solution:
+      def rightSideView(self, root: Optional[TreeNode]) -> List[int]:
+          pass
+solution: |
+  class Solution:
+      def rightSideView(self, root: Optional[TreeNode]) -> List[int]:
+          seen = []
+
+          def walk(node: Optional[TreeNode], depth: int) -> None:
+              if not node:
+                  return
+              # Visiting right before left, the first node at each depth is the visible one.
+              if depth == len(seen):
+                  seen.append(node.val)
+              walk(node.right, depth + 1)
+              walk(node.left, depth + 1)
+
+          walk(root, 0)
+          return seen
+tests:
+- args:
+  - [1, 2, 3, null, 5, null, 4]
+  expected: [1, 3, 4]
+  example: true
+- args:
+  - [1, null, 3]
+  expected: [1, 3]
+  example: true
+- args:
+  - []
+  expected: []
+  example: false
+- args:
+  - [7]
+  expected: [7]
+  example: false
+- args:
+  - [1, 2, 3, 4]
+  expected: [1, 3, 4]
+  example: false
+- args:
+  - [1, 2, 3, null, 5, null, null, 6, 7]
+  expected: [1, 3, 5, 7]
+  example: false
+- args:
+  - [1, 2, null, 3, null, 4, null, 5, null]
+  expected: [1, 2, 3, 4, 5]
+  example: false
+- args:
+  - [1, 2, 3, 4, 5, 6, 7]
+  expected: [1, 3, 7]
+  example: false
+- args:
+  - [-76, 13, 73, 8, 47, 76, null, -28, 41, 46, 50, -92, -2, 44, 77, -81, -93, 83, -4, null, null, null, -52, 67, 40, 62, null, 73, 39, null, -46, -35, 14, null, null, null, null, 29, 33, null, 93, -10, -71, null, null, null, -13, -88, null, 11, null, -52, 75, 84, 3, -52, 58, null, -69, null, 21, 73, -36, -64, -96, null, null, null, null, null, -7, 27, -5, null, -27, 36, -15, null, -93, -47, 13, -97, 0, null, null, null, null, null, 10, null, null, 8, null, 75, -6, null, null, -52, null, null, null, 49, null, null, null, null, null, null, null, null, 61, null, -67, 77, 87, null, -54, null, 2, 38, 100, null, 84, -61, 68, -95, null, -59, null, 82, -52, -8, 81, null, null, null, 82, null, null, null, null, null, null, null, null, 79, -43, null, null, null, -84, null, null, -43, null, -88, null, 76, null, null, null, 77, 69, null, null, null, null, null, -63, null, null, 72, 52, 78, null, null, null, -6, -50, -8, -21, null, null, null, null, null, null, null, null, -96, null, null, null, null, null, null, null, null, 67]
+  expected: [-76, 73, 76, -2, 40, -71, -96, -6, 68, -84, -63, -21, -96, 67]
+  example: false
