@@ -39,6 +39,19 @@ export function formatValue(v: unknown): string {
   return JSON.stringify(v) ?? 'null';
 }
 
+/** One argument written out. Most kinds are just their test value; a few read better
+ *  the way LeetCode shows them. */
+function formatArg(label: string, kind: string | undefined, value: unknown): string {
+  if (kind === 'cycle_list' && value !== null && typeof value === 'object') {
+    // {values, pos}: the list, then which node the tail links back to (-1 = none).
+    const { values, pos } = value as { values?: unknown; pos?: unknown };
+    return `${label} = ${formatValue(values)}, pos = ${formatValue(pos ?? -1)}`;
+  }
+  // A graph arrives as node 1, but its test value is the whole adjacency list, as LeetCode names it.
+  if (kind === 'graph') return `adjList = ${formatValue(value)}`;
+  return `${label} = ${formatValue(value)}`;
+}
+
 function isDesignTest(t: FunctionTest | DesignTest): t is DesignTest {
   return 'ops' in t;
 }
@@ -51,6 +64,7 @@ export function examplesFor(problem: Problem): Example[] {
     if (isDesignTest(t)) return { input: `${formatValue(t.ops)}\n${formatValue(t.args)}`, output: formatValue(t.expected) };
     // Fall back to arg1, arg2… if the starter's names don't line up with the test.
     const labels = names.length === t.args.length ? names : t.args.map((_, i) => `arg${i + 1}`);
-    return { input: t.args.map((a, i) => `${labels[i]} = ${formatValue(a)}`).join(', '), output: formatValue(t.expected) };
+    const kinds = problem.params ?? [];
+    return { input: t.args.map((a, i) => formatArg(labels[i], kinds[i], a)).join(', '), output: formatValue(t.expected) };
   });
 }

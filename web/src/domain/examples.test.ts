@@ -70,3 +70,49 @@ test('a design problem shows the ops on the first line and the args on the secon
 test('a problem with no tests has no examples', () => {
   expect(examplesFor(base)).toEqual([]);
 });
+
+test('a cycle list shows its values and where the tail links back to', () => {
+  const p: Problem = {
+    ...base, kind: 'function', method: 'hasCycle', params: ['cycle_list'],
+    starter: 'class Solution:\n    def hasCycle(self, head: Optional[ListNode]) -> bool:\n        pass\n',
+    tests: [
+      { args: [{ values: [3, 2, 0, -4], pos: 1 }], expected: true, example: true },
+      { args: [{ values: [1], pos: -1 }], expected: false, example: true },
+    ],
+  };
+  expect(examplesFor(p)).toEqual([
+    { input: 'head = [3,2,0,-4], pos = 1', output: 'true' },
+    { input: 'head = [1], pos = -1', output: 'false' },
+  ]);
+});
+
+test('graphs, random lists and node values show as their plain test values', () => {
+  const graph: Problem = {
+    ...base, kind: 'function', method: 'cloneGraph', params: ['graph'], returns: 'graph',
+    starter: "class Solution:\n    def cloneGraph(self, node: Optional['Node']) -> Optional['Node']:\n        pass\n",
+    tests: [{ args: [[[2, 4], [1, 3], [2, 4], [1, 3]]], expected: [[2, 4], [1, 3], [2, 4], [1, 3]], example: true }],
+  };
+  expect(examplesFor(graph)).toEqual([{ input: 'adjList = [[2,4],[1,3],[2,4],[1,3]]', output: '[[2,4],[1,3],[2,4],[1,3]]' }]);
+  const random: Problem = {
+    ...base, kind: 'function', method: 'copyRandomList', params: ['random_list'], returns: 'random_list',
+    starter: "class Solution:\n    def copyRandomList(self, head: 'Optional[Node]') -> 'Optional[Node]':\n        pass\n",
+    tests: [{ args: [[[7, null], [13, 0]]], expected: [[7, null], [13, 0]], example: true }],
+  };
+  expect(examplesFor(random)[0].input).toBe('head = [[7,null],[13,0]]');
+  const lca: Problem = {
+    ...base, kind: 'function', method: 'lowestCommonAncestor', params: ['tree', 'node', 'node'], returns: 'node',
+    starter: "class Solution:\n    def lowestCommonAncestor(self, root: 'TreeNode', p: 'TreeNode', q: 'TreeNode') -> 'TreeNode':\n        pass\n",
+    tests: [{ args: [[6, 2, 8], 2, 8], expected: 6, example: true }],
+  };
+  expect(examplesFor(lca)).toEqual([{ input: 'root = [6,2,8], p = 2, q = 8', output: '6' }]);
+});
+
+test('a codec class shows the tree it round-trips', () => {
+  const p: Problem = {
+    ...base, kind: 'function', class_name: 'Codec', method: 'serialize', roundtrip: 'deserialize',
+    params: ['tree'], returns: 'tree',
+    starter: 'class Codec:\n    def serialize(self, root):\n        pass\n\n    def deserialize(self, data):\n        pass\n',
+    tests: [{ args: [[1, 2, 3, null, null, 4, 5]], expected: [1, 2, 3, null, null, 4, 5], example: true }],
+  };
+  expect(examplesFor(p)).toEqual([{ input: 'root = [1,2,3,null,null,4,5]', output: '[1,2,3,null,null,4,5]' }]);
+});
