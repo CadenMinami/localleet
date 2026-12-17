@@ -139,3 +139,59 @@ test('with no failed runs, the reflection says nothing about them', async () => 
   await screen.findByText(/Back on/);
   expect(screen.queryByText(/failed this time/)).toBeNull();
 });
+
+const tripTag = (name: string) => screen.getByRole('button', { name });
+
+test('Continue saves the pre-ticked tags as if they had been ticked by hand', async () => {
+  const { a, store } = await withNotes();
+  const onContinue = vi.fn();
+  renderWith(<Reflection attempt={a} ratingFixed onContinue={onContinue} />, { store });
+  await waitFor(() => expect(tripTag('Edge case').getAttribute('aria-pressed')).toBe('true'));
+  fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+  expect(onContinue).toHaveBeenCalled();
+  await waitFor(async () => expect(await store.getKv(`reflect:${a.id}`)).toEqual({ tags: ['edge-case'], missed: '', keyIdea: '' }));
+});
+
+test('leaving the screen saves the pre-ticked tags too', async () => {
+  const { a, store } = await withNotes();
+  const { unmount } = renderWith(<Reflection attempt={a} ratingFixed onContinue={() => {}} />, { store });
+  await waitFor(() => expect(tripTag('Edge case').getAttribute('aria-pressed')).toBe('true'));
+  unmount();
+  await waitFor(async () => expect(await store.getKv(`reflect:${a.id}`)).toEqual({ tags: ['edge-case'], missed: '', keyIdea: '' }));
+});
+
+test('an untick before Continue is what gets saved', async () => {
+  const { a, store } = await withNotes();
+  renderWith(<Reflection attempt={a} ratingFixed onContinue={() => {}} />, { store });
+  await waitFor(() => expect(tripTag('Edge case').getAttribute('aria-pressed')).toBe('true'));
+  fireEvent.click(tripTag('Edge case'));
+  fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+  await waitFor(async () => expect(await store.getKv(`reflect:${a.id}`)).toEqual({ tags: [], missed: '', keyIdea: '' }));
+});
+
+test('Continue never overwrites a reflection that was already saved', async () => {
+  const { a, store } = await withNotes();
+  const saved = { tags: ['pattern'], missed: 'kept', keyIdea: '' };
+  await store.putKv(`reflect:${a.id}`, saved);
+  const { unmount } = renderWith(<Reflection attempt={a} ratingFixed onContinue={() => {}} />, { store });
+  await waitFor(() => expect((screen.getByLabelText('What did you miss?') as HTMLTextAreaElement).value).toBe('kept'));
+  fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+  unmount();
+  await new Promise((r) => setTimeout(r, 30));
+  expect(await store.getKv(`reflect:${a.id}`)).toEqual(saved);
+});
+
+test('tags from run notes that arrive or change later are ticked too, until he edits', async () => {
+  const { a, store } = await withNotes();
+  renderWith(<Reflection attempt={a} ratingFixed onContinue={() => {}} />, { store });
+  await waitFor(() => expect(tripTag('Edge case').getAttribute('aria-pressed')).toBe('true'));
+  // The model's note replaces the plain 'other' note for the newest run.
+  await store.putKv('runnote:p1:n2', runNote({ at: '2026-12-05T10:01:00.000Z', tag: 'pattern', note: 'Wrong idea.' }));
+  await waitFor(() => expect(tripTag("Didn't see the pattern").getAttribute('aria-pressed')).toBe('true'));
+  expect(tripTag('Edge case').getAttribute('aria-pressed')).toBe('true');
+  // Once he changes a tick himself, new notes stop adding tags.
+  fireEvent.click(tripTag('Edge case'));
+  await store.putKv('runnote:p1:n3', runNote({ at: '2026-12-05T10:02:00.000Z', tag: 'too-slow' }));
+  await new Promise((r) => setTimeout(r, 30));
+  expect(tripTag('Too slow').getAttribute('aria-pressed')).toBe('false');
+});

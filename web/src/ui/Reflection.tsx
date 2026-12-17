@@ -39,7 +39,8 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
   const [note, setNote] = useState<ReflectionNote>(EMPTY_NOTE);
   const [showPast, setShowPast] = useState(false);
   const edited = useRef(false); // set once you change the note, so a late load can't overwrite it
-  const started = useRef(false); // set once the note has its starting value (saved, or pre-ticked)
+  const savedBefore = useRef(false); // set once a saved note for this attempt is seen; it is never overwritten
+  const preTicked = useRef<ReflectionNote | null>(null); // tags ticked for you from run notes, not yet saved
   const pending = useRef<ReflectionNote | null>(null); // a change not yet written to the store
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -47,30 +48,48 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
   const runNotes = kv && attempts ? notesThisTime(attempts, attempt, runNotesFrom([...kv.values()], attempt.problemSlug)) : [];
 
   // If this attempt already has a note (say you came back to it), start from that.
-  // Otherwise start with the tags your failed runs pointed at already ticked. That happens
-  // once: untick one and it stays unticked, and nothing is saved unless you change the note.
+  // Otherwise tick the tags your failed runs pointed at, adding more as notes arrive or
+  // change (the model's note can turn a plain 'other' into 'pattern'). Once you tick or
+  // untick anything yourself, nothing more is added, so an untick stays unticked.
   // Run notes tagged 'other' have no matching tag here, so they tick nothing.
   useEffect(() => {
     if (!kv || edited.current) return;
     const saved = reflectionsFrom(kv)[attempt.id];
     if (saved) {
+      savedBefore.current = true;
+      preTicked.current = null;
       setNote(saved);
-      started.current = true;
       return;
     }
-    if (started.current || !attempts) return;
-    started.current = true;
+    if (savedBefore.current || !attempts) return;
+    const already = preTicked.current?.tags ?? [];
     const fromRuns = new Set<string>(runNotes.map((n) => n.tag));
-    const tags = TRIP_TAGS.map((t) => t.tag).filter((t) => fromRuns.has(t));
-    if (tags.length > 0) setNote({ ...EMPTY_NOTE, tags });
+    const tags = TRIP_TAGS.map((t) => t.tag).filter((t) => already.includes(t) || fromRuns.has(t));
+    if (tags.length === already.length) return;
+    preTicked.current = { ...EMPTY_NOTE, tags };
+    setNote(preTicked.current);
   }, [kv, attempts, attempt.id]);
 
-  // Leaving the screen writes any change still waiting on the timer. A layout effect,
-  // because a plain effect is set up after paint and could miss a very quick exit.
-  useLayoutEffect(() => () => {
+  // Writes whatever hasn't been saved yet: a change still waiting on the timer, or the
+  // pre-ticked tags, which count as ticked once you leave (as if you had tapped them).
+  // A note that was already saved is never written over.
+  const saveNow = () => {
     if (timer.current) clearTimeout(timer.current);
-    if (pending.current) void store.putKv(reflectKey, pending.current);
-  }, [store, reflectKey]);
+    timer.current = null;
+    if (pending.current) {
+      void store.putKv(reflectKey, pending.current);
+      pending.current = null;
+    } else if (preTicked.current && !edited.current && !savedBefore.current) {
+      void store.putKv(reflectKey, preTicked.current);
+      savedBefore.current = true;
+    }
+  };
+  const saveNowRef = useRef(saveNow);
+  saveNowRef.current = saveNow;
+
+  // Leaving the screen saves anything not yet written (see saveNow). A layout effect,
+  // because a plain effect is set up after paint and could miss a very quick exit.
+  useLayoutEffect(() => () => saveNowRef.current(), []);
 
   const overrides = ratingOverridesFrom(kv);
   const rating: Rating = picked ?? overrides[attempt.id] ?? attempt.rating ?? 'failed';
@@ -158,7 +177,7 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
                   onInput={(e) => updateNote({ keyIdea: (e.target as HTMLTextAreaElement).value })} />
       </label>
 
-      <button type="button" class="primary reflect-continue" onClick={onContinue}>Continue</button>
+      <button type="button" class="primary reflect-continue" onClick={() => { saveNow(); onContinue(); }}>Continue</button>
       <p class="reflect-hint centered">All optional. Saves as you type.</p>
 
       {olderSolves.length > 0 && (
