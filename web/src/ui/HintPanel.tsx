@@ -2,11 +2,12 @@
 // by the one before: a nudge, the approach in words, then a pseudocode outline.
 // You can also ask about your own code. It never hands over the answer.
 
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { streamHint, type ChatMessage, type HintRequest } from '../hints/hintClient';
 import type { HintLevel } from '../domain/types';
 import type { HintSlotProps } from './SolveScreen';
 import { Markdown } from './Markdown';
+import { prefersReducedMotion } from '../app/motion';
 
 type StreamFn = (req: HintRequest, onChunk: (s: string) => void, signal?: AbortSignal) => Promise<'done' | 'unreachable'>;
 
@@ -25,6 +26,19 @@ export function HintPanel({ problem, code, failingTest, onLevelShown, stream = s
   const [unreachable, setUnreachable] = useState<null | { level: 1 | 2 | 3 | null; question: string | null }>(null);
   const [question, setQuestion] = useState('');
   const abort = useRef<AbortController | null>(null);
+  const newestReply = useRef<HTMLDivElement | null>(null);
+  // How many replies we've already scrolled to, so streaming chunks don't keep yanking the page.
+  const scrolledTo = useRef(0);
+
+  // When the newest reply gets its first words, bring its top into view once.
+  useEffect(() => {
+    // A failed request removes its exchange, so a retry counts as new again.
+    scrolledTo.current = Math.min(scrolledTo.current, exchanges.length);
+    const newest = exchanges[exchanges.length - 1];
+    if (!newest?.reply || scrolledTo.current >= exchanges.length) return;
+    scrolledTo.current = exchanges.length;
+    newestReply.current?.scrollIntoView?.({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [exchanges]);
 
   const ask = async (level: 1 | 2 | 3 | null, q: string | null) => {
     setBusy(true);
@@ -72,10 +86,11 @@ export function HintPanel({ problem, code, failingTest, onLevelShown, stream = s
       <p class="muted hint-note">Each level unlocks the next. Using Outline means the attempt is suggested as Failed.</p>
 
       <ol class="exchanges" aria-live="polite">
-        {exchanges.map((x) => (
-          <li>
+        {exchanges.map((x, i) => (
+          <li class="exchange">
+            <p class="asked-label">You asked</p>
             <p class="asked">{x.asked}</p>
-            <div class="reply">{x.reply ? <Markdown text={x.reply} /> : <p class="muted">Thinking…</p>}</div>
+            <div class="reply" ref={i === exchanges.length - 1 ? newestReply : undefined}>{x.reply ? <Markdown text={x.reply} /> : <p class="muted">Thinking…</p>}</div>
           </li>
         ))}
       </ol>

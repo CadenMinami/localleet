@@ -884,11 +884,22 @@ select, input[type='date'], input[type='text'], textarea {
 /* A level you've already seen stays readable but quiet: blue outline, no fill. */
 .hint-levels .blue.is-used { background: var(--blue-wash); border-color: var(--blue); color: var(--blue-text); }
 .hint-note { font-size: var(--text-sm); margin: 0; }
-.exchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
-.asked { font-size: var(--text-sm); font-weight: 800; color: var(--muted); margin-bottom: var(--space-1); }
-.reply { border-left: 4px solid var(--blue); padding-left: var(--space-3); }
+/* min-width: 0 on the list and its cards lets a wide pseudocode block scroll inside them on a phone
+   instead of stretching the whole panel (grid items otherwise grow to fit their longest line). */
+.exchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); min-width: 0; }
+/* Each question and its reply sit in one flat card: no press edge, it isn't a button. */
+.exchange { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--space-3) var(--space-4); }
+.asked-label { margin: 0; font-size: var(--text-sm); font-weight: 800; color: var(--muted); }
+.asked { margin: 0 0 var(--space-3); font-weight: 700; }
+/* Reply text is a little heavier than body and kept to comfortable line lengths. */
+.reply { border-left: 4px solid var(--blue); padding-left: var(--space-3); font-weight: 500; max-width: 60ch; }
 .reply p:last-child { margin-bottom: 0; }
 .reply code { background: var(--code-chip); border: 1px solid var(--line); padding: 0.05em 0.35em; border-radius: var(--radius-small); }
+/* Pseudocode from Outline, styled like the editor. Long lines scroll sideways instead of wrapping. */
+.code-block { margin: 0 0 var(--space-3); padding: var(--space-3); background: var(--code-chip); border-radius: var(--radius-small); font-family: var(--font-code); font-size: var(--code-size); line-height: 1.5; overflow-x: auto; white-space: pre; }
+.code-block:last-child { margin-bottom: 0; }
+/* The block already has the chip look, so the code inside it drops the inline chip. */
+.reply .code-block code { background: none; border: 0; padding: 0; border-radius: 0; font: inherit; }
 .hint-offline { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--surface); border: 2px solid var(--line); box-shadow: 0 var(--press-depth) 0 var(--line); font-weight: 700; }
 .hint-offline p { margin: 0; }
 .ask { display: flex; gap: var(--space-2); }

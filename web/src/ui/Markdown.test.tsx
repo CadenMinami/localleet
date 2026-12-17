@@ -18,3 +18,29 @@ test('html in the text is shown as text, never as markup', () => {
   expect(container.querySelector('img')).toBeNull();
   expect(container.querySelector('code')?.textContent).toBe('code');
 });
+
+test('Markdown renders a fenced block as pre', () => {
+  const { container } = render(<Markdown text={'Steps:\n```\nfor each n:\n    check seen\n```'} />);
+  const pre = container.querySelector('pre.code-block');
+  expect(pre?.textContent).toBe('for each n:\n    check seen');
+  expect(container.textContent).not.toContain('`');
+  expect(container.querySelector('p')?.textContent).toBe('Steps:');
+});
+
+test('Markdown escapes html inside a fenced block', () => {
+  const { container } = render(<Markdown text={'```\nif <b>bold</b>:\n```'} />);
+  expect(container.querySelector('b')).toBeNull();
+  expect(container.querySelector('pre.code-block')?.textContent).toBe('if <b>bold</b>:');
+});
+
+test('a fenced block with a language tag drops the tag and keeps blank lines inside', () => {
+  const { container } = render(<Markdown text={'```text\n1. start\n\n2. end\n```\nAfter.'} />);
+  expect(container.querySelector('pre.code-block')?.textContent).toBe('1. start\n\n2. end');
+  expect(container.querySelector('ol')).toBeNull();
+  expect(container.querySelector('p')?.textContent).toBe('After.');
+});
+
+test('an unclosed fence (still streaming) shows what has arrived as a block', () => {
+  const { container } = render(<Markdown text={'```\nfor each n:'} />);
+  expect(container.querySelector('pre.code-block')?.textContent).toBe('for each n:');
+});

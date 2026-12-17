@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { vi } from 'vitest';
 import { HintPanel } from './HintPanel';
 import type { HintRequest } from '../hints/hintClient';
 import type { HintLevel, Problem } from '../domain/types';
@@ -55,4 +56,51 @@ test('unreachable shows a plain message with retry', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Nudge' }));
   expect(await screen.findByText('Hints need your Mac. Everything else still works.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+});
+
+test('HintPanel labels each question', async () => {
+  render(<HintPanel problem={problem} code="" failingTest={null} onLevelShown={() => {}} stream={fakeStream([['hi']])} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Nudge' }));
+  await screen.findByText('hi');
+  expect(screen.getByText('You asked')).toBeTruthy();
+  expect(screen.getByText('A nudge, please.')).toBeTruthy();
+});
+
+test('HintPanel scrolls the newest reply into view', async () => {
+  const scroll = vi.fn();
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = scroll;
+  try {
+    render(<HintPanel problem={problem} code="" failingTest={null} onLevelShown={() => {}}
+                      stream={fakeStream([['one ', 'two ', 'three'], ['next']])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Nudge' }));
+    await screen.findByText('one two three');
+    // Once per reply, not once per streamed chunk.
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approach' }));
+    await screen.findByText('next');
+    expect(scroll).toHaveBeenCalledTimes(2);
+  } finally {
+    Element.prototype.scrollIntoView = original;
+  }
+});
+
+test('the scroll is instant when reduced motion is asked for', async () => {
+  const scroll = vi.fn();
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = scroll;
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('prefers-reduced-motion: reduce'), media: query,
+    addEventListener: () => {}, removeEventListener: () => {},
+  }));
+  try {
+    render(<HintPanel problem={problem} code="" failingTest={null} onLevelShown={() => {}} stream={fakeStream([['quiet']])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Nudge' }));
+    await screen.findByText('quiet');
+    expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' });
+  } finally {
+    Element.prototype.scrollIntoView = original;
+    vi.unstubAllGlobals();
+  }
 });
