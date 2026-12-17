@@ -1,9 +1,14 @@
 import { render, screen } from '@testing-library/preact';
 import { Stage } from './Stage';
 import type { Scene, SceneItem } from '../../domain/scene';
-import type { Value } from '../../domain/trace';
+import { buildScene, type TraceSteps } from '../../domain/scene';
+import type { Frame, Step, Value } from '../../domain/trace';
 
 const num = (v: number): Value => ({ t: 'num', v });
+const list = (...xs: number[]): Value => ({ t: 'list', items: xs.map(num) });
+const frame = (locals: Record<string, Value>): Frame => ({ name: 'solve', depth: 0, locals });
+const step = (line: number, ...frames: Frame[]): Step => ({ line, event: 'line', frames });
+const trace = (steps: Step[]): TraceSteps => ({ steps, heap: steps.map(() => ({})) });
 
 function scene(items: SceneItem[], extra: Partial<Scene> = {}): Scene {
   return { line: 3, frames: [{ name: 'f', depth: 0 }], shownDepth: 0, items, caption: 'Line 3', ...extra };
@@ -51,12 +56,30 @@ describe('Stage', () => {
     expect(pointer.getAttribute('data-index')).toBe('0');
   });
 
-  test('only the cell that changed gets is-changed', () => {
-    const { container, rerender } = render(<Stage scene={scene([arrayItem([4, 1, 7])])} />);
-    expect(container.querySelector('.is-changed')).toBeNull();
-    rerender(<Stage scene={scene([arrayItem([4, 9, 7], true)])} />);
-    const cells = [...container.querySelectorAll('.vz-cell')];
-    expect(cells.map((c) => c.classList.contains('is-changed'))).toEqual([false, true, false]);
+  // Marks come from the trace, so the same step looks the same however you got to it.
+  test('changed cells follow the step, not what was drawn before (jump and scrub back)', () => {
+    const t = trace([
+      step(1, frame({ nums: list(1, 2, 3) })),
+      step(2, frame({ nums: list(5, 2, 3) })),
+      step(3, frame({ nums: list(5, 6, 3) })),
+      step(4, frame({ nums: list(5, 6, 7) })),
+    ]);
+    const marked = (c: Element) => [...c.querySelectorAll('.vz-cell')].map((el) => el.classList.contains('is-changed'));
+    const { container, rerender } = render(<Stage scene={buildScene(t, 0)} />);
+    expect(marked(container)).toEqual([false, false, false]);
+    rerender(<Stage scene={buildScene(t, 3)} />); // jump forward
+    expect(marked(container)).toEqual([false, false, true]);
+    rerender(<Stage scene={buildScene(t, 1)} />); // scrub back
+    expect(marked(container)).toEqual([true, false, false]);
+    expect(container.querySelector('.vz-array')!.classList.contains('is-changed')).toBe(false);
+  });
+
+  test('a freshly mounted stage marks only the changed cell', () => {
+    const t = trace([step(1, frame({ nums: list(1, 2) })), step(2, frame({ nums: list(1, 4) }))]);
+    const { container } = render(<Stage scene={buildScene(t, 1)} />);
+    const cells = [...container.querySelectorAll('.vz-cell')].map((el) => el.classList.contains('is-changed'));
+    expect(cells).toEqual([false, true]);
+    expect(container.querySelector('.vz-array')!.classList.contains('is-changed')).toBe(false);
   });
 
   test('a changed item seen for the first time is marked changed as a whole', () => {
@@ -105,7 +128,7 @@ describe('Stage', () => {
 
   test('with motion allowed, changes pulse and pointers slide', () => {
     stubReducedMotion(false);
-    const { container } = render(<Stage scene={scene([arrayItem([1, 2], true), treeItem])} />);
+    const { container } = render(<Stage scene={scene([{ ...arrayItem([1, 2], true), changedCells: [0] } as SceneItem, treeItem])} />);
     expect(container.innerHTML).toContain('anim-');
     expect(container.innerHTML).toContain('vz-slide');
   });
@@ -113,9 +136,45 @@ describe('Stage', () => {
   test('under reduced motion, nothing pulses or slides', () => {
     stubReducedMotion(true);
     const { container, rerender } = render(<Stage scene={scene([arrayItem([1, 2]), linkedItem, treeItem])} />);
-    rerender(<Stage scene={scene([arrayItem([1, 3], true), { ...linkedItem, changed: true } as SceneItem, treeItem])} />);
+    rerender(<Stage scene={scene([{ ...arrayItem([1, 3], true), changedCells: [1] } as SceneItem,
+      { ...linkedItem, changed: true, changedNodes: [2] } as SceneItem, { ...treeItem, changed: true, changedNodes: [3] } as SceneItem])} />);
+    expect(container.querySelectorAll('.is-changed').length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector('.is-changed')).not.toBeNull();
     expect(container.innerHTML).not.toContain('anim-');
     expect(container.innerHTML).not.toContain('vz-slide');
+  });
+
+  test('clipped values can be read in full: a title on boxes, <title> in the tree', () => {
+    const long: Value = { t: 'str', v: 'abcdefghij' };
+    const { container } = render(<Stage scene={scene([
+      { kind: 'array', name: 'words', cells: [long], pointers: [], changed: false },
+      { ...linkedItem, nodes: [{ id: 1, val: long }] } as SceneItem,
+      { ...treeItem, nodes: [{ id: 1, val: long, x: 0, depth: 0 }], edges: [] } as SceneItem,
+    ])} />);
+    expect(container.querySelector('.vz-cell-val')!.getAttribute('title')).toBe("'abcdefghij'");
+    expect(container.querySelector('.vz-node')!.getAttribute('title')).toBe("'abcdefghij'");
+    expect(container.querySelector('.vz-tree-node title')!.textContent).toBe("'abcdefghij'");
+  });
+
+  test('screen readers get a full description of every item, the return value and errors', () => {
+    render(<Stage scene={scene(
+      [arrayItem([4, 1, 7]), linkedItem, treeItem, { kind: 'scalar', name: 'x', value: num(5), changed: false }],
+      { returned: { t: 'bool', v: true }, error: 'IndexError: list index out of range' },
+    )} />);
+    const stage = screen.getByRole('img');
+    const id = stage.getAttribute('aria-describedby')!;
+    const text = document.getElementById(id)!.textContent!;
+    expect(text).toContain('nums = [4, 1, 7]');
+    expect(text).toContain('l at index 0');
+    expect(text).toContain('head: 1 → 2 → 3');
+    expect(text).toContain('root: tree, in order 1, 2, 3');
+    expect(text).toContain('x = 5');
+    expect(text).toContain('Returned True');
+    expect(text).toContain('IndexError: list index out of range');
+  });
+
+  test('an empty caption still leaves the stage a label', () => {
+    render(<Stage scene={scene([], { caption: '' })} />);
+    expect(screen.getByRole('img').getAttribute('aria-label')).toBeTruthy();
   });
 });

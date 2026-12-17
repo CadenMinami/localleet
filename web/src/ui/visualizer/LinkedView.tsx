@@ -1,7 +1,7 @@
 // A linked list drawn as nodes joined by arrows, with pointer names (head,
 // slow, fast...) above the node they hold. A cycle ends in a loop-back marker.
 import type { SceneItem } from '../../domain/scene';
-import { changeClass, pulseKey, useChanges } from './changes';
+import { changeClass, pulseKey, wholeChanged } from './changes';
 import { clip, formatValue } from './format';
 import { placePointers, slideTo } from './pointers';
 
@@ -9,8 +9,7 @@ type LinkedItem = Extract<SceneItem, { kind: 'linked' }>;
 
 export function LinkedView({ item, motion }: { item: LinkedItem; motion: boolean }) {
   const texts = item.nodes.map((n) => formatValue(n.val));
-  // Keyed by node id; the position is part of it so a rewired node counts as changed.
-  const marks = useChanges(item.nodes.map((n, i) => [String(n.id), `${i}:${texts[i]}`]), item.changed);
+  const changedIds = new Set(item.changed ? item.changedNodes : []);
   const slotOf = new Map(item.nodes.map((n, i) => [n.id, i]));
   const placed = placePointers(item.pointers
     .filter((p) => slotOf.has(p.id))
@@ -19,7 +18,7 @@ export function LinkedView({ item, motion }: { item: LinkedItem; motion: boolean
   const loopIndex = item.loopsTo !== undefined ? slotOf.get(item.loopsTo) : undefined;
 
   return (
-    <div class={`vz-item vz-linked${changeClass(marks.all, motion)}`}>
+    <div class={`vz-item vz-linked${changeClass(wholeChanged(item.changed, item.changedNodes), motion)}`}>
       <div class="vz-label">{item.name}</div>
       <div class="vz-scroll">
         <div class="vz-track">
@@ -39,16 +38,16 @@ export function LinkedView({ item, motion }: { item: LinkedItem; motion: boolean
           )}
           <div class="vz-chain">
             {item.nodes.map((n, i) => {
-              const marked = marks.keys.has(String(n.id));
+              const marked = changedIds.has(n.id);
               return (
-                <div key={pulseKey(String(n.id), marked, marks)} class="vz-link">
-                  <span class={`vz-node${changeClass(marked, motion)}`}>{clip(texts[i], 5)}</span>
+                <div key={pulseKey(String(n.id), marked, texts[i])} class="vz-link">
+                  <span class={`vz-node${changeClass(marked, motion)}`} title={texts[i]}>{clip(texts[i], 5)}</span>
                   {i < item.nodes.length - 1 && <span class="vz-arrow" aria-hidden="true">→</span>}
                 </div>
               );
             })}
             {loopIndex !== undefined && (
-              <span class="vz-loop">↩ {clip(texts[loopIndex], 5)}</span>
+              <span class="vz-loop" title={`loops back to ${texts[loopIndex]}`}>↩ {clip(texts[loopIndex], 5)}</span>
             )}
           </div>
         </div>

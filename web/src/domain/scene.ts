@@ -9,15 +9,19 @@ export type ArrayPointer = { name: string; index: number };
 export type NodePointer = { name: string; id: number };
 
 export type SceneItem = { changed: boolean } & (
-  | { kind: 'array'; name: string; cells: Value[]; more?: number; pointers: ArrayPointer[] }
-  | { kind: 'map'; name: string; entries: [Value, Value][]; more?: number }
-  | { kind: 'set'; name: string; items: Value[]; more?: number }
+  | { kind: 'array'; name: string; cells: Value[]; more?: number; pointers: ArrayPointer[]; changedCells?: number[] }
+  | { kind: 'map'; name: string; entries: [Value, Value][]; more?: number; changedKeys?: string[] }
+  | { kind: 'set'; name: string; items: Value[]; more?: number; changedKeys?: string[] }
   | { kind: 'scalar'; name: string; value: Value }
   // `loopsTo` is set when the chain cycles back to an earlier node (fast/slow problems).
-  | { kind: 'linked'; name: string; nodes: { id: number; val: Value }[]; pointers: NodePointer[]; loopsTo?: number }
+  | { kind: 'linked'; name: string; nodes: { id: number; val: Value }[]; pointers: NodePointer[]; loopsTo?: number;
+      changedNodes?: number[] }
   | { kind: 'tree'; name: string; nodes: { id: number; val: Value; x: number; depth: number }[];
-      edges: [number, number][]; pointers: NodePointer[] }
+      edges: [number, number][]; pointers: NodePointer[]; changedNodes?: number[] }
 );
+// The changed* lists say which parts changed since one step back (cell indexes, map keys
+// as JSON of the key Value, set items as JSON, node ids). They are only set when the item
+// changed and existed one step back; an empty list means "changed, but no one part to point at".
 
 export interface Scene {
   line: number;
@@ -67,9 +71,29 @@ export function buildScene(result: TraceSteps, stepIndex: number, frameDepth?: n
     items: buildItems(locals, heap, changed),
     caption: caption(step.line, locals, changed),
   };
+  if (prevFrame) for (const item of scene.items) if (item.changed) markParts(item, prevFrame.locals[item.name], prevHeap, heap);
   if (step.returned !== undefined) scene.returned = step.returned;
   if (step.error !== undefined) scene.error = step.error;
   return scene;
+}
+
+/** Fills in which parts of a changed item differ from `before` (its value one step back). */
+function markParts(item: SceneItem, before: Value | undefined, prevHeap: Heap, heap: Heap): void {
+  if (!before) return;
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  if (item.kind === 'array' && before.t === 'list') {
+    item.changedCells = item.cells.flatMap((v, i) => (same(v, before.items[i]) ? [] : [i]));
+  } else if (item.kind === 'map' && before.t === 'dict') {
+    const old = new Map(before.entries.map(([k, v]) => [JSON.stringify(k), JSON.stringify(v)]));
+    item.changedKeys = item.entries.map(([k]) => JSON.stringify(k))
+      .filter((k, i) => old.get(k) !== JSON.stringify(item.entries[i][1]));
+  } else if (item.kind === 'set' && before.t === 'set') {
+    const old = new Set(before.items.map((v) => JSON.stringify(v)));
+    item.changedKeys = item.items.map((v) => JSON.stringify(v)).filter((k) => !old.has(k));
+  } else if ((item.kind === 'linked' || item.kind === 'tree') && before.t === 'node') {
+    // A node counts as changed when its value or its links differ from one step back.
+    item.changedNodes = item.nodes.map((n) => n.id).filter((id) => !same(heap[String(id)], prevHeap[String(id)]));
+  }
 }
 
 function sameFrame(frames: Frame[], frame: Frame | undefined): Frame | undefined {

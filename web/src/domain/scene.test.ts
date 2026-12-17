@@ -144,3 +144,73 @@ test('return and exception steps carry the returned value and error', () => {
   expect(buildScene(t, 1).error).toBe('ZeroDivisionError: division by zero');
   expect(buildScene(t, 1).caption).toBe('Line 4');
 });
+
+describe('which parts changed', () => {
+  const dict = (...kv: [string, number][]): Value =>
+    ({ t: 'dict', entries: kv.map(([k, v]) => [str(k), num(v)]) });
+  const set = (...xs: number[]): Value => ({ t: 'set', items: xs.map(num) });
+
+  test('arrays list the cells that differ from one step back, including new ones', () => {
+    const t = trace([
+      step(1, frame({ nums: list(1, 2, 3) })),
+      step(2, frame({ nums: list(1, 9, 3) })),
+      step(3, frame({ nums: list(1, 9, 3, 4) })),
+      step(4, frame({ nums: list(1, 9) })),
+    ]);
+    const cells = (i: number) => { const it = buildScene(t, i).items[0]; return it.kind === 'array' ? it.changedCells : null; };
+    expect(cells(0)).toBeUndefined();
+    expect(cells(1)).toEqual([1]);
+    expect(cells(2)).toEqual([3]);
+    // Shrinking changes no remaining cell; the whole list counts as changed.
+    expect(cells(3)).toEqual([]);
+  });
+
+  test('the answer depends only on the step, not on the order steps are asked for', () => {
+    const t = trace([
+      step(1, frame({ nums: list(1, 2, 3) })),
+      step(2, frame({ nums: list(5, 2, 3) })),
+      step(3, frame({ nums: list(5, 2, 3) })),
+      step(4, frame({ nums: list(5, 2, 7) })),
+    ]);
+    const cells = (i: number) => { const it = buildScene(t, i).items[0]; return it.kind === 'array' ? it.changedCells : null; };
+    const forward = [0, 1, 2, 3].map(cells);
+    const jumped = [3, 0, 2, 1].map(cells);
+    expect(forward).toEqual([undefined, [0], undefined, [2]]);
+    expect([jumped[1], jumped[3], jumped[2], jumped[0]]).toEqual(forward);
+  });
+
+  test('a variable new in this frame has no part list (the whole thing is new)', () => {
+    const t = trace([step(1, frame({})), step(2, frame({ nums: list(1) }))]);
+    const it = buildScene(t, 1).items[0];
+    expect(it.changed).toBe(true);
+    expect(it.kind === 'array' && it.changedCells).toBeUndefined();
+  });
+
+  test('maps list added or changed keys; sets list added items', () => {
+    const t = trace([
+      step(1, frame({ d: dict(['a', 1], ['b', 2]), s: set(1, 2) })),
+      step(2, frame({ d: dict(['a', 1], ['b', 5], ['c', 0]), s: set(1, 2, 3) })),
+    ]);
+    const s = buildScene(t, 1);
+    const d = byName(s.items, 'd');
+    const st = byName(s.items, 's');
+    expect(d?.kind === 'map' && d.changedKeys).toEqual([JSON.stringify(str('b')), JSON.stringify(str('c'))]);
+    expect(st?.kind === 'set' && st.changedKeys).toEqual([JSON.stringify(num(3))]);
+  });
+
+  test('linked lists and trees list nodes whose value or links changed', () => {
+    const t = trace([
+      step(1, frame({ head: lnode(1), root: tnode(10) })),
+      step(2, frame({ head: lnode(1), root: tnode(10) })),
+    ], [
+      { '1': ln(1, 2), '2': ln(2, 3), '3': ln(3, null), '10': tn(1, 11, null), '11': tn(0, null, null) },
+      // Node 2 changed value; tree node 10 gained a right child, 12.
+      { '1': ln(1, 2), '2': ln(7, 3), '3': ln(3, null), '10': tn(1, 11, 12), '11': tn(0, null, null), '12': tn(4, null, null) },
+    ]);
+    const s = buildScene(t, 1);
+    const head = byName(s.items, 'head');
+    const root = byName(s.items, 'root');
+    expect(head?.kind === 'linked' && head.changedNodes).toEqual([2]);
+    expect(root?.kind === 'tree' && [...root.changedNodes!].sort()).toEqual([10, 12]);
+  });
+});

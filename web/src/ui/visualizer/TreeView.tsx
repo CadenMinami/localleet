@@ -1,7 +1,7 @@
 // A binary tree drawn in SVG: each node sits at (in-order position, depth), with
 // lines to its children and pointer names (root, node, cur...) just above it.
 import type { SceneItem } from '../../domain/scene';
-import { changeClass, pulseKey, useChanges } from './changes';
+import { changeClass, pulseKey, wholeChanged } from './changes';
 import { clip, formatValue } from './format';
 import { placePointers } from './pointers';
 
@@ -19,10 +19,7 @@ const cy = (depth: number) => TOP + depth * ROW + R;
 
 export function TreeView({ item, motion }: { item: TreeItem; motion: boolean }) {
   const texts = item.nodes.map((n) => formatValue(n.val));
-  const marks = useChanges(
-    item.nodes.map((n, i) => [String(n.id), `${n.x},${n.depth}:${texts[i]}`]),
-    item.changed,
-  );
+  const changedIds = new Set(item.changed ? item.changedNodes : []);
   const byId = new Map(item.nodes.map((n) => [n.id, n]));
   const placed = placePointers(item.pointers
     .filter((p) => byId.has(p.id))
@@ -32,7 +29,7 @@ export function TreeView({ item, motion }: { item: TreeItem; motion: boolean }) 
   const height = TOP + Math.max(1, ...item.nodes.map((n) => n.depth + 1)) * ROW;
 
   return (
-    <div class={`vz-item vz-tree${changeClass(marks.all, motion)}`}>
+    <div class={`vz-item vz-tree${changeClass(wholeChanged(item.changed, item.changedNodes), motion)}`}>
       <div class="vz-label">{item.name}</div>
       <div class="vz-scroll">
         <svg class="vz-tree-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
@@ -43,9 +40,10 @@ export function TreeView({ item, motion }: { item: TreeItem; motion: boolean }) 
             return <line key={`${from}-${to}`} class="vz-edge" x1={cx(a.x)} y1={cy(a.depth)} x2={cx(b.x)} y2={cy(b.depth)} />;
           })}
           {item.nodes.map((n, i) => {
-            const marked = marks.keys.has(String(n.id));
+            const marked = changedIds.has(n.id);
             return (
-              <g key={pulseKey(String(n.id), marked, marks)} class={`vz-tree-node${changeClass(marked, motion)}`}>
+              <g key={pulseKey(String(n.id), marked, texts[i])} class={`vz-tree-node${changeClass(marked, motion)}`}>
+                <title>{texts[i]}</title>
                 <circle cx={cx(n.x)} cy={cy(n.depth)} r={R} />
                 <text x={cx(n.x)} y={cy(n.depth)} dy="0.35em" text-anchor="middle">{clip(texts[i], 4)}</text>
               </g>
