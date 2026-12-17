@@ -253,7 +253,8 @@ export function SolveScreen({ slug, renderHints }: Props) {
       <div class="solve-body">
         <section class={paneClass('problem')} aria-label="Problem">
           {last ? (
-            <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating} notes={lastNotes} />
+            <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating}
+                      notes={lastNotes} notesAttempt={newestSolve} />
           ) : newestSolve && lastNotes.length > 0 ? (
             <LastTime attempt={newestSolve} reflection={null} notes={lastNotes}
                       rating={ratingOverridesFrom(kv)[newestSolve.id] ?? newestSolve.rating} />

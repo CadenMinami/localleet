@@ -108,3 +108,21 @@ test('last time lists notes from the last session', () => {
   expect(screen.queryByText('second')).toBeNull();
   expect(screen.getByText('+2 more')).toBeTruthy();
 });
+
+test('failed runs from a newer session than the reflection get their own date', () => {
+  const older = solve({ problemSlug: 'p1', localDay: '2026-12-10' });
+  const newest = solve({ problemSlug: 'p1', localDay: '2026-12-14' });
+  const notes = [{
+    slug: 'p1', at: '2026-12-14T11:00:00.000Z', runKind: 'run' as const, note: 'newest session note',
+    tag: 'other' as const, source: 'ai' as const, code: '', failing: null,
+  }];
+  const mixed = render(<LastTime attempt={older} reflection={reflection} rating="easy" notes={notes} notesAttempt={newest} />);
+  expect(screen.getByText('📝 Last time (Dec 10 · Easy)')).toBeTruthy();
+  expect(screen.getByText('Failed runs on Dec 14:')).toBeTruthy();
+  mixed.unmount();
+
+  // Same attempt for both: the plain wording.
+  render(<LastTime attempt={newest} reflection={reflection} rating="easy" notes={notes} notesAttempt={newest} />);
+  expect(screen.getByText('Failed runs:')).toBeTruthy();
+  expect(screen.queryByText(/Failed runs on/)).toBeNull();
+});

@@ -109,14 +109,19 @@ interface Props {
   rating: Rating | null;
   /** Run notes from the last session, newest first. */
   notes?: RunNote[];
+  /** The attempt that ended that session. When it isn't `attempt` (the reflection came
+   *  from an older try), the notes get their own date so they aren't read as that try's. */
+  notesAttempt?: Attempt;
 }
 
-export function LastTime({ attempt, reflection, rating, notes = [] }: Props) {
+export function LastTime({ attempt, reflection, rating, notes = [], notesAttempt }: Props) {
   const reflected = reflection && hasContent(reflection) ? reflection : null;
   if (!reflected && notes.length === 0) return null;
   const when = rating ? `${shortDate(attempt.localDay)} · ${RATING_NAMES[rating]}` : shortDate(attempt.localDay);
   const tags = reflected ? tagLabels(reflected) : '';
   const hidden = notes.length - NOTES_SHOWN;
+  const notesLabel = notesAttempt && notesAttempt.id !== attempt.id
+    ? `Failed runs on ${shortDate(notesAttempt.localDay)}:` : 'Failed runs:';
   return (
     <aside class="last-time" aria-label="Last time">
       <h2>📝 Last time ({when})</h2>
@@ -124,7 +129,7 @@ export function LastTime({ attempt, reflection, rating, notes = [] }: Props) {
       {reflected?.missed.trim() && <p><b>Missed:</b> <span>{reflected.missed}</span></p>}
       {notes.length > 0 && (
         <>
-          <p><b>Failed runs:</b></p>
+          <p><b>{notesLabel}</b></p>
           <ul class="run-notes">
             {notes.slice(0, NOTES_SHOWN).map((n) => <li><RunNoteText note={n} /></li>)}
           </ul>
