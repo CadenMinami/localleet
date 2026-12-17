@@ -1,0 +1,126 @@
+"""Run notes: after a failed run the model names the thinking mistake and tags it."""
+from collections.abc import AsyncIterator, Iterator
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from leetlocal_server.app import create_app
+from leetlocal_server.config import Settings
+from leetlocal_server.hints.prompt import SYSTEM_RULES
+from leetlocal_server.hints.provider import ChatMessage, HintUnavailable
+from leetlocal_server.hints.run_note import (
+    CODE_CAP,
+    NOTE_CAP,
+    RunNoteRequest,
+    build_run_note_messages,
+    parse_reply,
+)
+
+BODY: dict[str, Any] = {"title": "Two Sum", "statement": "Find two indices.", "code": "def f(): pass",
+                        "failingTest": "input [3,3]", "error": "expected [0,1] got None"}
+
+
+class FakeProvider:
+    def __init__(self, chunks: list[str]) -> None:
+        self.chunks = chunks
+        self.seen: list[list[ChatMessage]] = []
+
+    async def stream(self, messages: list[ChatMessage]) -> AsyncIterator[str]:
+        self.seen.append(messages)
+        for c in self.chunks:
+            yield c
+
+
+class FailingProvider:
+    async def stream(self, messages: list[ChatMessage]) -> AsyncIterator[str]:
+        raise HintUnavailable("connection refused")
+        yield ""  # pragma: no cover - makes this an async generator
+
+
+class DropsMidwayProvider:
+    async def stream(self, messages: list[ChatMessage]) -> AsyncIterator[str]:
+        yield "You returned "
+        raise HintUnavailable("stream broke")
+
+
+def client_with(provider: object, tmp_path: Any) -> Iterator[TestClient]:
+    app = create_app(Settings(db_path=tmp_path / "t.db", web_dist=tmp_path / "dist"), hint_provider=provider)
+    with TestClient(app) as c:
+        yield c
+
+
+def post_note(provider: object, tmp_path: Any, **overrides: Any) -> Any:
+    for c in client_with(provider, tmp_path):
+        return c.post("/api/run-note", json={**BODY, **overrides})
+
+
+def test_run_note_returns_note_and_tag(tmp_path: Any) -> None:
+    reply = "You returned inside the loop, so only the first pair was checked.\nTAG: pattern"
+    r = post_note(FakeProvider([reply[:20], reply[20:]]), tmp_path)
+    assert r.status_code == 200
+    assert r.json() == {"note": "You returned inside the loop, so only the first pair was checked.", "tag": "pattern"}
+
+
+def test_unknown_tag_becomes_other() -> None:
+    assert parse_reply("Something went wrong.\nTAG: banana") == ("Something went wrong.", "other")
+
+
+def test_missing_tag_becomes_other() -> None:
+    assert parse_reply("You forgot the empty list.") == ("You forgot the empty list.", "other")
+
+
+def test_tag_line_is_read_loosely() -> None:
+    assert parse_reply("Off by one at the end.\n  `tag:  Off-By-One` \n") == ("Off by one at the end.", "off-by-one")
+    assert parse_reply("Too slow.\n**TAG: too-slow**") == ("Too slow.", "too-slow")
+
+
+def test_note_capped_at_300_chars() -> None:
+    note, tag = parse_reply("x" * 500 + "\nTAG: syntax")
+    assert len(note) <= NOTE_CAP == 300 and tag == "syntax"
+
+
+def test_unreachable_model_is_503(tmp_path: Any) -> None:
+    r = post_note(FailingProvider(), tmp_path)
+    assert r.status_code == 503 and r.json() == {"error": "hint_model_unreachable"}
+
+
+def test_model_dropping_midway_is_503(tmp_path: Any) -> None:
+    r = post_note(DropsMidwayProvider(), tmp_path)
+    assert r.status_code == 503 and r.json() == {"error": "hint_model_unreachable"}
+
+
+def test_prompt_never_includes_reference_solution() -> None:
+    assert "solution" not in RunNoteRequest.model_fields
+    msgs = build_run_note_messages(RunNoteRequest(**BODY))
+    assert msgs[0]["role"] == "system" and SYSTEM_RULES in msgs[0]["content"]
+    assert "never write Python that solves" in msgs[0]["content"]
+    assert [m["role"] for m in msgs] == ["system", "user"]
+    user = msgs[1]["content"]
+    for value in BODY.values():
+        assert value in user
+    assert "TAG: " in user and "pattern, edge-case, off-by-one, too-slow, syntax, other" in user
+
+
+def test_prompt_includes_previous_code_when_given() -> None:
+    without = build_run_note_messages(RunNoteRequest(**BODY))[1]["content"]
+    assert "previous" not in without.lower().split("in one or two sentences")[0]
+    given = build_run_note_messages(RunNoteRequest(**BODY, previousCode="def old(): return 1"))[1]["content"]
+    assert "def old(): return 1" in given
+
+
+def test_prompt_mentions_how_many_tests_failed() -> None:
+    one = build_run_note_messages(RunNoteRequest(**BODY))[1]["content"]
+    many = build_run_note_messages(RunNoteRequest(**BODY, failedCount=4))[1]["content"]
+    assert "4 tests failed" in many and "tests failed" not in one
+
+
+def test_long_code_is_truncated_to_8000(tmp_path: Any) -> None:
+    provider = FakeProvider(["Note.\nTAG: other"])
+    r = post_note(provider, tmp_path, code="a" * 20_000, previousCode="b" * 20_000,
+                  error="e" * 5_000, failingTest="t" * 5_000)
+    assert r.status_code == 200
+    req = RunNoteRequest(**{**BODY, "code": "a" * 20_000, "error": "e" * 5_000, "failingTest": "t" * 5_000})
+    assert len(req.code) == CODE_CAP == 8000 and len(req.error or "") == 1000 and len(req.failingTest or "") == 1000
+    user = provider.seen[0][1]["content"]
+    assert "a" * 8000 in user and "a" * 8001 not in user and "b" * 8001 not in user
+    assert "e" * 1000 in user and "e" * 1001 not in user

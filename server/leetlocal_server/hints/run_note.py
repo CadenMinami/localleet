@@ -1,0 +1,85 @@
+"""Run notes: after a failed run, the model names the thinking mistake and tags it.
+
+Uses the same model and the same tutoring rules as hints. The model sees only the
+problem, the user's own code (now and from their last failed run), and the failure,
+never a reference solution.
+"""
+import re
+from typing import Literal, get_args
+
+from pydantic import BaseModel, Field, field_validator
+
+from leetlocal_server.hints.prompt import SYSTEM_RULES
+from leetlocal_server.hints.provider import ChatMessage
+
+CODE_CAP = 8000
+FAILURE_CAP = 1000
+NOTE_CAP = 300
+
+Tag = Literal["pattern", "edge-case", "off-by-one", "too-slow", "syntax", "other"]
+TAGS: tuple[str, ...] = get_args(Tag)
+
+NOTE_INSTRUCTION = (
+    "In one or two sentences, name the mistake in their thinking that made this run fail "
+    "(not just the symptom). If previous code is given and the same mistake repeats, say so. "
+    "Then on its own last line write `TAG: ` and one of: pattern, edge-case, off-by-one, too-slow, syntax, other."
+)
+
+# A line like "TAG: pattern", allowing any case, spaces, and wrapping backticks or bold stars.
+_TAG_LINE = re.compile(r"^[\s`*_]*tag\s*:\s*(?P<value>.*?)[\s`*_.]*$", re.IGNORECASE)
+
+
+class RunNoteRequest(BaseModel):
+    title: str
+    statement: str
+    code: str
+    previousCode: str | None = None
+    failingTest: str | None = None
+    error: str | None = None
+    failedCount: int = Field(default=1, ge=1)
+
+    # Long input is cut rather than rejected, so a huge traceback still gets a note.
+    @field_validator("code", "previousCode")
+    @classmethod
+    def _cap_code(cls, value: str | None) -> str | None:
+        return value[:CODE_CAP] if value is not None else None
+
+    @field_validator("failingTest", "error")
+    @classmethod
+    def _cap_failure(cls, value: str | None) -> str | None:
+        return value[:FAILURE_CAP] if value is not None else None
+
+
+def build_run_note_messages(req: RunNoteRequest) -> list[ChatMessage]:
+    parts = [f"Problem: {req.title}\n\n{req.statement}",
+             f"Their code for this run:\n{req.code.strip() or '(nothing written yet)'}"]
+    if req.previousCode:
+        parts.append(f"Their code from the previous failed run:\n{req.previousCode.strip()}")
+    if req.failingTest:
+        parts.append(f"First failing test:\n{req.failingTest}")
+    if req.error:
+        parts.append(f"What went wrong:\n{req.error}")
+    if req.failedCount > 1:
+        parts.append(f"{req.failedCount} tests failed in this run.")
+    parts.append(NOTE_INSTRUCTION)
+    return [{"role": "system", "content": SYSTEM_RULES},
+            {"role": "user", "content": "\n\n".join(parts)}]
+
+
+def _as_tag(value: str) -> Tag:
+    cleaned = re.sub(r"[\s_]+", "-", value.strip("`*_. ").lower())
+    return cleaned if cleaned in TAGS else "other"  # type: ignore[return-value]
+
+
+def parse_reply(reply: str) -> tuple[str, Tag]:
+    """Split the model's reply into the note and its tag. A missing or unknown tag becomes "other"."""
+    tag: Tag = "other"
+    kept: list[str] = []
+    for line in reply.splitlines():
+        match = _TAG_LINE.match(line)
+        if match:
+            tag = _as_tag(match.group("value"))
+        else:
+            kept.append(line)
+    note = " ".join(line.strip() for line in kept if line.strip())
+    return note[:NOTE_CAP].rstrip(), tag
