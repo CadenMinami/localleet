@@ -29,6 +29,23 @@ NOTE_INSTRUCTION = (
 # A line like "TAG: pattern", allowing any case, spaces, and wrapping backticks or bold stars.
 _TAG_LINE = re.compile(r"^[\s`*_]*tag\s*:\s*(?P<value>.*?)[\s`*_.]*$", re.IGNORECASE)
 
+# Signs the model wrote code instead of a note: a fenced block (a line starting with ```),
+# a Python definition, or a line shaped like a Python statement ("for i in ...:", "return x").
+# Prose such as "a for loop that stops early" doesn't match, because these must start the line
+# and the block statements must end with a colon.
+_CODE_LINE = re.compile(
+    r"^\s*(```"
+    r"|def \w+\s*\(|class \w+\b.*:\s*$"
+    r"|(for|while|if|elif|else|with|try|except)\b.*:\s*$"
+    r"|return\b|\w+(\[.*\])?\s*[-+*/]?=[^=])",
+    re.MULTILINE,
+)
+
+
+def looks_like_code(text: str) -> bool:
+    """True when the text contains a code block or a line that reads like Python."""
+    return bool(_CODE_LINE.search(text))
+
 
 class RunNoteRequest(BaseModel):
     title: str
@@ -73,7 +90,11 @@ def _as_tag(value: str) -> Tag:
 
 
 def parse_reply(reply: str) -> tuple[str, Tag]:
-    """Split the model's reply into the note and its tag. A missing or unknown tag becomes "other"."""
+    """Split the model's reply into the note and its tag. A missing or unknown tag becomes "other".
+
+    If the reply contains code, the note comes back empty so the app keeps its own note:
+    run notes must never hand over code that solves the problem.
+    """
     tag: Tag = "other"
     kept: list[str] = []
     for line in reply.splitlines():
@@ -82,6 +103,8 @@ def parse_reply(reply: str) -> tuple[str, Tag]:
             tag = _as_tag(match.group("value"))
         else:
             kept.append(line)
+    if looks_like_code("\n".join(kept)):
+        return "", tag
     # Notes show as plain text, so drop backticks (keeping the words inside) and extra spaces.
     note = " ".join(" ".join(kept).replace("`", "").split())
     return _shorten(note), tag

@@ -1,4 +1,4 @@
-import { failedRun, fallbackNote, RunNoter, runNotesFrom } from './runNotes';
+import { failedRun, fallbackNote, RUN_NOTE_TIMEOUT_MS, RunNoter, runNotesFrom, timeoutSignal } from './runNotes';
 import type { RunOutcome } from '../runner/client';
 import type { KvRecord, RunNote, TestResult } from '../domain/types';
 
@@ -264,4 +264,58 @@ test('listeners hear when a note starts and finishes being written', async () =>
   stop();
   await noter.record(args());
   expect(seen).toEqual([true, false]);
+});
+
+// ---- timeouts and caps ----
+
+/** A fetch that never answers, but gives up (like real fetch) when its signal aborts. */
+function hangingFetch() {
+  const signals: (AbortSignal | undefined)[] = [];
+  const fetchFn = (_url: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    const signal = init?.signal ?? undefined;
+    signals.push(signal);
+    signal?.addEventListener('abort', () => reject(signal.reason));
+  });
+  return { signals, fetchFn };
+}
+
+test('a model request that never answers times out, keeps the fallback and frees the queue', async () => {
+  const store = fakeStore();
+  const { signals, fetchFn } = hangingFetch();
+  const noter = new RunNoter(store, fetchFn, 20);
+  const first = (await noter.record(args({ code: 'first' })))!;
+  await noter.record(args({ code: 'second' }));
+  await vi.waitFor(() => expect(signals).toHaveLength(2), { timeout: 1000 });
+  await vi.waitFor(() => expect(noter.pending()).toBe(false), { timeout: 1000 });
+  expect(store.latest(first)?.source).toBe('auto');
+});
+
+test('the model request waits 60 seconds by default', async () => {
+  vi.useFakeTimers();
+  try {
+    const original = AbortSignal.timeout;
+    // Pretend this browser lacks AbortSignal.timeout, so the timer fallback (which fake timers drive) is used.
+    Object.defineProperty(AbortSignal, 'timeout', { value: undefined, configurable: true });
+    try {
+      const signal = timeoutSignal(60_000);
+      vi.advanceTimersByTime(59_999);
+      expect(signal.aborted).toBe(false);
+      vi.advanceTimersByTime(1);
+      expect(signal.aborted).toBe(true);
+    } finally {
+      Object.defineProperty(AbortSignal, 'timeout', { value: original, configurable: true });
+    }
+    const { signals, fetchFn } = hangingFetch();
+    await new RunNoter(fakeStore(), fetchFn).record(args());
+    expect(signals[0]).toBeInstanceOf(AbortSignal);
+    expect(RUN_NOTE_TIMEOUT_MS).toBe(60_000);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('the code saved with a note is capped at 8,000 characters', async () => {
+  const store = fakeStore();
+  const key = (await new RunNoter(store, hangingFetch().fetchFn, 5).record(args({ code: 'c'.repeat(9000) })))!;
+  expect(store.latest(key)?.code).toHaveLength(8000);
 });

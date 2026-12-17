@@ -14,6 +14,9 @@ const FAILURE_CAP = 1000;
 /** How much of any one value (an error line, an output) goes into a plain note. */
 const VALUE_CAP = 80;
 
+/** How long to wait for the model's note before keeping the plain one. */
+export const RUN_NOTE_TIMEOUT_MS = 60_000;
+
 const RUN_NOTE_TAGS: readonly RunNoteTag[] = ['pattern', 'edge-case', 'off-by-one', 'too-slow', 'syntax', 'other'];
 
 const isSuperseded = (outcome: RunOutcome) => !outcome.timedOut && outcome.crashed === 'superseded';
@@ -68,6 +71,15 @@ export function fallbackNote(outcome: RunOutcome): { note: string; tag: RunNoteT
   };
 }
 
+/** A signal that aborts after `ms`. Uses AbortSignal.timeout where the browser has it,
+ *  and a plain timer otherwise (older Safari lacks it). */
+export function timeoutSignal(ms: number): AbortSignal {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(new DOMException('The request timed out.', 'TimeoutError')), ms);
+  return controller.signal;
+}
+
 /** One request for the model's note, matching the server's /api/run-note body. */
 interface Job {
   key: string;
@@ -113,6 +125,7 @@ export class RunNoter {
   constructor(
     private readonly store: Pick<LocalStore, 'putKv'>,
     private readonly fetchFn: FetchFn = (url, init) => fetch(url, init),
+    private readonly timeoutMs: number = RUN_NOTE_TIMEOUT_MS,
   ) {}
 
   /** Saves the plain note and queues the model's upgrade. Resolves with the note's key once
@@ -124,7 +137,7 @@ export class RunNoter {
     const { note, tag, failing } = fallbackNote(outcome);
     const saved: RunNote = {
       slug: args.slug, at: new Date().toISOString(), runKind: args.runKind,
-      note, tag, source: 'auto', code: args.code, failing,
+      note, tag, source: 'auto', code: args.code.slice(0, CODE_CAP), failing,
     };
     try {
       await this.store.putKv(key, saved);
@@ -188,11 +201,13 @@ export class RunNoter {
     }
   }
 
-  /** Asks the model for its note; on any failure the plain note simply stays. */
+  /** Asks the model for its note; on any failure (including no answer within the timeout)
+   *  the plain note simply stays. */
   private async upgrade(job: Job): Promise<void> {
     try {
       const response = await this.fetchFn('/api/run-note', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(job.body),
+        signal: timeoutSignal(this.timeoutMs),
       });
       if (response.status !== 200) return;
       const reply = (await response.json()) as { note?: unknown; tag?: unknown };

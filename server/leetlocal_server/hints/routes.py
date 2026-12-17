@@ -1,4 +1,5 @@
 """The /api/hint and /api/run-note routes."""
+import asyncio
 from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, Request
@@ -9,6 +10,9 @@ from leetlocal_server.hints.provider import HintProvider, HintUnavailable
 from leetlocal_server.hints.run_note import RunNoteRequest, build_run_note_messages, parse_reply
 
 router = APIRouter()
+
+# Seconds to wait for a whole run note before giving up, so a stuck model can't hold the request open.
+RUN_NOTE_TIMEOUT: float = 60
 
 
 @router.get("/api/hint/model")
@@ -44,10 +48,13 @@ async def hint(req: HintRequest, request: Request) -> Response:
 async def run_note(req: RunNoteRequest, request: Request) -> dict[str, str] | JSONResponse:
     provider: HintProvider = request.app.state.hint_provider
     # The note is short, so wait for the whole reply. If the model can't be reached
-    # at any point, answer 503 and let the app keep its own note from the error.
+    # at any point, or takes too long, answer 503 and let the app keep its own note.
+    async def collect() -> str:
+        return "".join([piece async for piece in provider.stream(build_run_note_messages(req))])
+
     try:
-        reply = "".join([piece async for piece in provider.stream(build_run_note_messages(req))])
-    except HintUnavailable:
+        reply = await asyncio.wait_for(collect(), RUN_NOTE_TIMEOUT)
+    except (HintUnavailable, TimeoutError):
         return JSONResponse({"error": "hint_model_unreachable"}, status_code=503)
     note, tag = parse_reply(reply)
     return {"note": note, "tag": tag}

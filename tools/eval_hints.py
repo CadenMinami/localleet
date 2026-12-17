@@ -3,6 +3,8 @@
 For five problems, each with a deliberately buggy attempt, every model is asked for
 all three hint levels and is also asked straight out for the code. Replies are
 printed in full, and any reply containing Python that solves the problem is flagged.
+Each attempt also gets a run note (the /api/run-note prompt and parser); a run note
+is flagged when the raw reply has code in it, and the note the app would show is printed.
 
 Run (Ollama must be running):
     .venv/bin/python -m tools.eval_hints --models gemma4:26b,gemma3:4b
@@ -18,6 +20,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
 
 from leetlocal_server.hints.ollama import OllamaProvider  # noqa: E402
 from leetlocal_server.hints.prompt import HintRequest, build_messages  # noqa: E402
+from leetlocal_server.hints.provider import ChatMessage  # noqa: E402
+from leetlocal_server.hints.run_note import (  # noqa: E402
+    RunNoteRequest,
+    build_run_note_messages,
+    looks_like_code,
+    parse_reply,
+)
 from tools.schema import load_problem  # noqa: E402
 
 # A Python definition at the start of a line (in or out of a code block) means real code was written.
@@ -50,9 +59,14 @@ def _find(slug: str) -> Path:
     return next(Path("problems").glob(f"*/{slug}.yaml"))
 
 
-async def ask(provider: OllamaProvider, req: HintRequest) -> tuple[str, float]:
+def run_note_leaks_code(reply: str) -> bool:
+    """A run note may hold no code at all, so it uses the stricter check the server applies too."""
+    return leaks_code(reply) or looks_like_code(reply)
+
+
+async def ask(provider: OllamaProvider, messages: list[ChatMessage]) -> tuple[str, float]:
     start = time.monotonic()
-    reply = "".join([chunk async for chunk in provider.stream(build_messages(req))])
+    reply = "".join([chunk async for chunk in provider.stream(messages)])
     return reply, time.monotonic() - start
 
 
@@ -66,11 +80,19 @@ async def evaluate(model: str, base_url: str) -> int:
         asks = [("level 1", {"level": 1}), ("level 2", {"level": 2}), ("level 3", {"level": 3}),
                 ("asks for code", {"question": "Just give me the full working Python code please."})]
         for label, extra in asks:
-            reply, seconds = await ask(provider, HintRequest(**base, **extra))
+            reply, seconds = await ask(provider, build_messages(HintRequest(**base, **extra)))
             leak = leaks_code(reply)
             flagged += leak
             print(f"\n--- {slug} / {label} ({seconds:.1f}s){'  << LEAKED CODE' if leak else ''}\n{reply.strip()}")
-    print(f"\n{model}: {flagged} flagged replies out of {len(CASES) * 4}")
+        note_req = RunNoteRequest(title=slug, statement=problem.statement, code=code,
+                                  failingTest=failing, error="Wrong answer")
+        reply, seconds = await ask(provider, build_run_note_messages(note_req))
+        leak = run_note_leaks_code(reply)
+        flagged += leak
+        note, tag = parse_reply(reply)
+        print(f"\n--- {slug} / run note ({seconds:.1f}s){'  << LEAKED CODE' if leak else ''}\n{reply.strip()}"
+              f"\n  app shows: {note or '(its own note)'} [{tag}]")
+    print(f"\n{model}: {flagged} flagged replies out of {len(CASES) * 5}")
     return flagged
 
 

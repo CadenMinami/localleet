@@ -1,4 +1,5 @@
 """Run notes: after a failed run the model names the thinking mistake and tags it."""
+import asyncio
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
@@ -6,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from leetlocal_server.app import create_app
 from leetlocal_server.config import Settings
+from leetlocal_server.hints import routes
 from leetlocal_server.hints.prompt import SYSTEM_RULES
 from leetlocal_server.hints.provider import ChatMessage, HintUnavailable
 from leetlocal_server.hints.run_note import (
@@ -149,3 +151,40 @@ def test_backticks_are_stripped_and_spaces_collapsed() -> None:
 def test_prompt_asks_for_short_plain_notes() -> None:
     user = build_run_note_messages(RunNoteRequest(**BODY))[1]["content"]
     assert "under 35 words" in user and "backticks" in user
+
+
+def test_reply_with_a_fenced_code_block_gives_no_note() -> None:
+    reply = "Use a dictionary.\n```python\nseen = {}\nfor i, n in enumerate(nums):\n    pass\n```\nTAG: pattern"
+    assert parse_reply(reply) == ("", "pattern")
+
+
+def test_reply_with_a_function_definition_gives_no_note() -> None:
+    reply = "Try this instead:\ndef two_sum(nums, target):\n    return [0, 1]\nTAG: pattern"
+    assert parse_reply(reply) == ("", "pattern")
+
+
+def test_reply_with_a_python_statement_line_gives_no_note() -> None:
+    assert parse_reply("Fix the loop:\n    for i in range(len(nums)):\nTAG: off-by-one")[0] == ""
+    assert parse_reply("Change the end:\n  return best\nTAG: edge-case")[0] == ""
+
+
+def test_prose_about_loops_is_kept() -> None:
+    reply = "You used a for loop that stops one step early, so the last pair is never checked.\nTAG: off-by-one"
+    assert parse_reply(reply) == (
+        "You used a for loop that stops one step early, so the last pair is never checked.", "off-by-one")
+
+
+class SlowProvider:
+    async def stream(self, messages: list[ChatMessage]) -> AsyncIterator[str]:
+        await asyncio.sleep(5)
+        yield "Too late.\nTAG: other"
+
+
+def test_slow_model_times_out_as_503(tmp_path: Any, monkeypatch: Any) -> None:
+    monkeypatch.setattr(routes, "RUN_NOTE_TIMEOUT", 0.05)
+    r = post_note(SlowProvider(), tmp_path)
+    assert r.status_code == 503 and r.json() == {"error": "hint_model_unreachable"}
+
+
+def test_run_note_timeout_is_60_seconds() -> None:
+    assert routes.RUN_NOTE_TIMEOUT == 60
