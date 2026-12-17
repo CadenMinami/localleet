@@ -14,8 +14,9 @@ test('nested grid subscripts give each pointer the grid', () => {
   expect(asObject(pointerTargets('grid[i][j] = 0\n'))).toEqual({ i: ['grid'], j: ['grid'] });
 });
 
-test('a subscript inside an index is its own target too', () => {
-  expect(asObject(pointerTargets('x = nums[order[i]]\n'))).toEqual({ i: ['nums', 'order'] });
+test('the sequence a pointer directly indexes comes before the ones around it', () => {
+  expect(asObject(pointerTargets('x = nums[order[i]]\n'))).toEqual({ i: ['order', 'nums'] });
+  expect(asObject(pointerTargets('cnt[nums[i]] += 1\n'))).toEqual({ i: ['nums', 'cnt'] });
 });
 
 test('names in comments and strings are ignored', () => {

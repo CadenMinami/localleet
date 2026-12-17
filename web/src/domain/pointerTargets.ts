@@ -12,7 +12,7 @@ const KEYWORDS = new Set(['and', 'as', 'assert', 'await', 'del', 'elif', 'else',
 
 type Token = { kind: 'name' | 'open' | 'close' | 'other'; text: string };
 
-/** Maps each pointer-named variable to the sequences it is used inside subscripts of, in source order. */
+/** Maps each pointer-named variable to the sequences it indexes, in source order (innermost subscript first). */
 export function pointerTargets(code: string): Map<string, string[]> {
   const targets = new Map<string, string[]>();
   const add = (pointer: string, seq: string) => {
@@ -37,7 +37,8 @@ export function pointerTargets(code: string): Map<string, string[]> {
     } else if (tok.kind === 'close') {
       lastClosed = open.pop() ?? null;
     } else if (tok.kind === 'name' && POINTER_NAMES.has(tok.text) && prev?.text !== '.') {
-      for (const owner of open) if (owner) add(tok.text, owner);
+      // Innermost first: in cnt[nums[i]], i indexes nums; cnt is only a fallback.
+      for (const owner of [...open].reverse()) if (owner) add(tok.text, owner);
     }
     prev = tok;
   }

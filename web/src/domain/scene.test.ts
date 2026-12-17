@@ -299,3 +299,12 @@ test('a hinted sequence the pointer does not fit falls back to the usual rule', 
   const a = byName(s.items, 'a');
   expect(a?.kind === 'array' && a.pointers).toEqual([{ name: 'i', index: 2 }]);
 });
+
+test('a pointer inside a nested subscript goes on the sequence it directly indexes', () => {
+  const s = buildScene(trace([step(1, frame({ nums: list(0, 1, 2), cnt: list(0, 0, 0, 0, 0), i: num(1) }))]), 0,
+    undefined, pointerTargets('cnt[nums[i]] += 1\n'));
+  const nums = byName(s.items, 'nums');
+  const cnt = byName(s.items, 'cnt');
+  expect(nums?.kind === 'array' && nums.pointers).toEqual([{ name: 'i', index: 1 }]);
+  expect(cnt?.kind === 'array' && cnt.pointers).toEqual([]);
+});

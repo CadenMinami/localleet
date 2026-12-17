@@ -302,3 +302,20 @@ test('the player points arrows at the sequence the recorded code indexes', async
   expect(rows.map((r) => r.querySelector('.vz-label')?.textContent)).toEqual(['t']);
   expect(rows[0].querySelectorAll('.vz-pointer')).toHaveLength(2);
 });
+
+test('editing the code after recording does not move the arrows', async () => {
+  const str = (v: string): Value => ({ t: 'str', v });
+  const recorded = 'class Solution:\n    def f(self, s):\n        t = s.lower()\n        l, r = 0, len(t)\n        return t[l] == t[r - 1]\n';
+  const edited = recorded.replace('t[l] == t[r - 1]', 's[l] == s[r - 1]');
+  const result: TraceResult = {
+    steps: [step(5, frame('f', 0, { s: str('Ab'), t: str('ab'), l: num(0), r: num(2) }))],
+    heap: [{}],
+  };
+  const runner = fakeRunner({ timedOut: false, result });
+  const { container, rerender } = render(<Visualizer problem={problem} code={recorded} runner={runner} />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  rerender(<Visualizer problem={problem} code={edited} runner={runner} />);
+  const rows = [...container.querySelectorAll('.vz-array')];
+  expect(rows.map((r) => r.querySelector('.vz-label')?.textContent)).toEqual(['t']);
+  expect(rows[0].querySelectorAll('.vz-pointer')).toHaveLength(2);
+});
