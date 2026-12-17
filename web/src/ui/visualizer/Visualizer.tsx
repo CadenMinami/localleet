@@ -18,6 +18,8 @@ interface Props {
   /** The code as it is in the editor right now. */
   code: string;
   runner: TraceRunner;
+  /** False while the tab is out of sight; playback pauses then. */
+  active?: boolean;
 }
 
 const DESIGN_MESSAGE = 'Visualizing class problems is coming later.';
@@ -29,7 +31,7 @@ type View =
   | { kind: 'message'; text: string; error?: boolean }
   | { kind: 'player'; result: TraceSteps; code: string; id: number };
 
-export function Visualizer({ problem, code, runner }: Props) {
+export function Visualizer({ problem, code, runner, active = true }: Props) {
   const examples = examplesFor(problem);
   const [example, setExample] = useState(0);
   const [view, setView] = useState<View>({ kind: 'idle' });
@@ -38,6 +40,13 @@ export function Visualizer({ problem, code, runner }: Props) {
   const name = useId();
 
   if (problem.kind === 'design') return <div class="visualizer"><p class="muted">{DESIGN_MESSAGE}</p></div>;
+
+  // A recording belongs to one example, so picking another drops it.
+  const pickExample = (i: number) => {
+    latest.current++;
+    setExample(i);
+    setView({ kind: 'idle' });
+  };
 
   const watch = async () => {
     const id = ++latest.current;
@@ -62,7 +71,8 @@ export function Visualizer({ problem, code, runner }: Props) {
           <div class="vz-choice" role="radiogroup" aria-label="Example">
             {examples.map((_, i) => (
               <label class={`vz-option${example === i ? ' is-selected' : ''}`}>
-                <input type="radio" name={name} checked={example === i} onChange={() => setExample(i)} />
+                <input type="radio" name={name} checked={example === i} disabled={view.kind === 'recording'}
+                  onChange={() => pickExample(i)} />
                 Example {i + 1}
               </label>
             ))}
@@ -81,7 +91,7 @@ export function Visualizer({ problem, code, runner }: Props) {
           <p class="muted vz-message">Stopped after 2000 steps (is there an infinite loop?)</p>
         )}
       </div>
-      {view.kind === 'player' && <Player key={view.id} result={view.result} code={view.code} />}
+      {view.kind === 'player' && <Player key={view.id} result={view.result} code={view.code} active={active} />}
     </div>
   );
 }

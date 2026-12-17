@@ -14,9 +14,11 @@ interface Props {
   result: TraceSteps;
   /** The code that was recorded (line numbers in the steps point into it). */
   code: string;
+  /** False while the player is out of sight; playback pauses then. */
+  active?: boolean;
 }
 
-export function Player({ result, code }: Props) {
+export function Player({ result, code, active = true }: Props) {
   const last = result.steps.length - 1;
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -24,6 +26,8 @@ export function Player({ result, code }: Props) {
   // A call picked in the call stack. It only applies on the step it was picked on.
   const [picked, setPicked] = useState<{ step: number; depth: number } | null>(null);
   const speedName = useId();
+
+  useEffect(() => { if (!active) setPlaying(false); }, [active]);
 
   // While playing, move one step per tick, and stop on the last step.
   useEffect(() => {
@@ -59,11 +63,12 @@ export function Player({ result, code }: Props) {
   return (
     <div class="vz-player" role="group" aria-label="Player" tabIndex={-1} onKeyDown={onKeyDown}>
       <div class="vz-transport">
-        <button type="button" class="secondary" aria-label="First step" disabled={at === 0} onClick={() => go(0)}>⏮</button>
-        <button type="button" class="secondary" aria-label="Previous step" disabled={at === 0} onClick={() => go(at - 1)}>◀</button>
+        {/* aria-disabled, not disabled: a disabled button drops keyboard focus, and the arrow keys with it. */}
+        <button type="button" class="secondary" aria-label="First step" aria-disabled={at === 0} onClick={() => go(0)}>⏮</button>
+        <button type="button" class="secondary" aria-label="Previous step" aria-disabled={at === 0} onClick={() => go(at - 1)}>◀</button>
         <button type="button" class="primary" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlay}>{playing ? '⏸' : '▶'}</button>
-        <button type="button" class="secondary" aria-label="Next step" disabled={at === last} onClick={() => go(at + 1)}>▶</button>
-        <button type="button" class="secondary" aria-label="Last step" disabled={at === last} onClick={() => go(last)}>⏭</button>
+        <button type="button" class="secondary" aria-label="Next step" aria-disabled={at === last} onClick={() => go(at + 1)}>▶</button>
+        <button type="button" class="secondary" aria-label="Last step" aria-disabled={at === last} onClick={() => go(last)}>⏭</button>
       </div>
 
       <input class="vz-slider" type="range" aria-label="Step" min={0} max={last} value={at}

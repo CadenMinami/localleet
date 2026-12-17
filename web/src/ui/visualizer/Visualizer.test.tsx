@@ -192,3 +192,60 @@ test('one frame shows no call stack', async () => {
   await record();
   expect(screen.queryByRole('list', { name: 'Call stack' })).toBeNull();
 });
+
+test('the example picker is locked while recording, so a reply lands under its own example', async () => {
+  let reply: (o: TraceOutcome) => void = () => {};
+  const runner = { trace: () => new Promise<TraceOutcome>((r) => { reply = r; }) };
+  render(<Visualizer problem={problem} code={code} runner={runner} />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  const second = screen.getByRole('radio', { name: 'Example 2' }) as HTMLInputElement;
+  expect(second.disabled).toBe(true);
+  await act(async () => { reply({ timedOut: false, result: threeSteps }); });
+  expect((screen.getByRole('radio', { name: 'Example 1' }) as HTMLInputElement).checked).toBe(true);
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
+test('picking another example clears the old recording', async () => {
+  await record();
+  fireEvent.click(screen.getByRole('radio', { name: 'Example 2' }));
+  expect(screen.queryByText(/^Step \d+ of \d+/)).toBeNull();
+});
+
+test('the trace index counts only example tests, in order', async () => {
+  const hiddenFirst: Problem = { ...problem, tests: [{ args: [9], expected: 3, example: false }, ...(problem.tests ?? []).slice(0, 2)] };
+  const runner = fakeRunner({ timedOut: false, result: threeSteps });
+  render(<Visualizer problem={hiddenFirst} code={code} runner={runner} />);
+  fireEvent.click(screen.getByRole('radio', { name: 'Example 2' }));
+  expect(screen.getByText('n = 2')).toBeTruthy();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  expect(runner.calls[0].index).toBe(1);
+});
+
+test('the step buttons stay focusable at the ends, so the arrow keys keep working', async () => {
+  await record();
+  const next = screen.getByRole('button', { name: 'Next step' }) as HTMLButtonElement;
+  next.focus();
+  fireEvent.keyDown(next, { key: 'ArrowRight' });
+  fireEvent.keyDown(next, { key: 'ArrowRight' });
+  expect(readout()).toBe('Step 3 of 3 · line 5');
+  expect(next.disabled).toBe(false);
+  expect(next.getAttribute('aria-disabled')).toBe('true');
+  expect(document.activeElement).toBe(next);
+  fireEvent.click(next); // does nothing at the end
+  expect(readout()).toBe('Step 3 of 3 · line 5');
+  fireEvent.keyDown(next, { key: 'ArrowLeft' });
+  expect(readout()).toBe('Step 2 of 3 · line 4');
+  expect((screen.getByRole('button', { name: 'First step' }) as HTMLButtonElement).disabled).toBe(false);
+});
+
+test('playback pauses when the tab is hidden', async () => {
+  vi.useFakeTimers();
+  const runner = fakeRunner({ timedOut: false, result: threeSteps });
+  const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} active />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+  rerender(<Visualizer problem={problem} code={code} runner={runner} active={false} />);
+  act(() => { vi.advanceTimersByTime(2000); });
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+});

@@ -185,6 +185,8 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const last = attempts ? lastReflection(attempts, slug, kv) : null;
   const firstFailure = results.find((r) => !r.passed) ?? null;
 
+  // The Visualize pane is in sight when its tab is picked, or on a wide screen when it fills the right column.
+  const visualizeShown = tab === 'visualize' || (rightTab === 'visualize' && isWide());
   const paneClass = (name: Tab) => `pane pane-${name}${tab === name ? ' is-active' : ''}${leftTab === name ? ' is-left-active' : ''}`;
 
   return (
@@ -231,7 +233,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
         </section>
 
         <section class={paneClass('visualize')} aria-label="Visualize">
-          {code === null ? <p class="muted">Loading…</p> : <Visualizer problem={problem} code={code} runner={runner} />}
+          {code === null ? <p class="muted">Loading…</p> : <Visualizer problem={problem} code={code} runner={runner} active={visualizeShown} />}
         </section>
 
         <section class={paneClass('results')} aria-label="Results" aria-live="polite">
@@ -263,6 +265,11 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
     </div>
   );
+}
+
+/** True when the two-column layout is on (matches the 900px breakpoint in app.css). */
+function isWide(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 900px)').matches;
 }
 
 function Results({ running, outcome, pythonError }: {
