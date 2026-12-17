@@ -4,6 +4,8 @@ import { Services } from '../app/services';
 import { LocalStore } from '../store/db';
 import type { RunOutcome, TraceOutcome } from '../runner/client';
 import type { Bundle, Problem, TestResult } from '../domain/types';
+import { RunNoter } from '../notes/runNotes';
+import type { FetchFn } from '../hints/hintClient';
 
 // The real editor needs a browser layout engine; a textarea stands in for it here.
 vi.mock('./Editor', () => ({
@@ -41,9 +43,16 @@ async function ready(name: string): Promise<HTMLButtonElement> {
   return button;
 }
 
+// By default the Mac never answers a run-note request, so the plain note stays.
+const silentFetch: FetchFn = () => new Promise<Response>(() => {});
+
 let n = 0;
-function setup(outcome: (which: string) => RunOutcome, slug = 'two-sum', traceOutcome: TraceOutcome = { timedOut: true }) {
+function setup(
+  outcome: (which: string) => RunOutcome, slug = 'two-sum', traceOutcome: TraceOutcome = { timedOut: true },
+  fetchFn: FetchFn = silentFetch,
+) {
   const store = new LocalStore(`solve-${++n}`);
+  const runNoter = new RunNoter(store, fetchFn);
   const calls: string[] = [];
   const traced: string[] = [];
   const runner = {
@@ -52,7 +61,7 @@ function setup(outcome: (which: string) => RunOutcome, slug = 'two-sum', traceOu
     trace: async (c: string) => { traced.push(c); return traceOutcome; },
   };
   const { unmount } = render(
-    <Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}>
+    <Services.Provider value={{ bundle, store, sync: null, runner, runNoter, today: () => '2026-12-14' }}>
       <SolveScreen slug={slug} />
     </Services.Provider>,
   );
@@ -408,4 +417,86 @@ test('the solve screen uses the calm style', async () => {
 test('Run is marked so the calm style keeps its raised edge', async () => {
   setup(() => ({ timedOut: false, results: [pass(0)] }));
   expect((await ready('Run')).classList.contains('run')).toBe(true);
+});
+
+// ---- run notes ----
+
+/** The run-note keys stored for a problem. */
+async function runNoteKeys(store: LocalStore, slug = 'two-sum') {
+  return (await store.allKv()).filter((r) => r.key.startsWith(`runnote:${slug}:`) && r.value !== null);
+}
+
+test('a failed run saves a run note', async () => {
+  const { store } = setup(() => ({ timedOut: false, results: [fail(0)] }));
+  fireEvent.click(await ready('Run'));
+  await screen.findByText(/0 of 1 passed/);
+  await waitFor(async () => expect(await runNoteKeys(store)).toHaveLength(1));
+  expect((await runNoteKeys(store))[0].value).toMatchObject({ slug: 'two-sum', runKind: 'run', source: 'auto' });
+});
+
+test('a passing run saves no note', async () => {
+  const { store } = setup(() => ({ timedOut: false, results: [pass(0)] }));
+  fireEvent.click(await ready('Run'));
+  await screen.findByText(/1 of 1 passed/);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(await runNoteKeys(store)).toHaveLength(0);
+});
+
+test('a thrown run saves no note', async () => {
+  const { store } = setup(() => { throw new Error('worker gone'); });
+  fireEvent.click(await ready('Run'));
+  await screen.findByText(/Python couldn.t start/);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(await runNoteKeys(store)).toHaveLength(0);
+});
+
+test('Run stays enabled while a note is being written', async () => {
+  setup(() => ({ timedOut: false, results: [fail(0)] }));
+  fireEvent.click(await ready('Run'));
+  await screen.findByText(/0 of 1 passed/);
+  expect(await screen.findByText('Writing a note…')).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Run' }) as HTMLButtonElement).disabled).toBe(false);
+});
+
+test('the writing line goes away once the note is written', async () => {
+  const fetchFn: FetchFn = async () => new Response(JSON.stringify({ note: 'Wrong order.', tag: 'pattern' }), { status: 200 });
+  setup(() => ({ timedOut: false, results: [fail(0)] }), 'two-sum', undefined, fetchFn);
+  fireEvent.click(await ready('Run'));
+  await screen.findByText(/0 of 1 passed/);
+  await waitFor(() => expect(screen.queryByText('Writing a note…')).toBeNull());
+});
+
+test('second failed run sends the first run\'s code as previousCode', async () => {
+  const bodies: Record<string, unknown>[] = [];
+  const fetchFn: FetchFn = async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return new Response(JSON.stringify({ note: 'n', tag: 'other' }), { status: 200 });
+  };
+  setup(() => ({ timedOut: false, results: [fail(0)] }), 'two-sum', undefined, fetchFn);
+  fireEvent.click(await ready('Run'));
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  expect(bodies[0]).toMatchObject({ previousCode: null, code: 'class Solution:\n    pass\n', title: 'Two Sum', statement: 'Find **two** indices.' });
+  fireEvent.input(screen.getByLabelText('Code'), { target: { value: 'second try' } });
+  fireEvent.click(await ready('Run'));
+  await waitFor(() => expect(bodies).toHaveLength(2));
+  expect(bodies[1]).toMatchObject({ previousCode: 'class Solution:\n    pass\n', code: 'second try' });
+});
+
+test('a passing run clears the previous code', async () => {
+  const bodies: Record<string, unknown>[] = [];
+  const fetchFn: FetchFn = async (_url, init) => {
+    bodies.push(JSON.parse(String(init?.body)));
+    return new Response(JSON.stringify({ note: 'n', tag: 'other' }), { status: 200 });
+  };
+  let results = [fail(0)];
+  setup(() => ({ timedOut: false, results }), 'two-sum', undefined, fetchFn);
+  fireEvent.click(await ready('Run'));
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  results = [pass(0)];
+  fireEvent.click(await ready('Run'));
+  await screen.findByText(/1 of 1 passed/);
+  results = [fail(0)];
+  fireEvent.click(await ready('Run'));
+  await waitFor(() => expect(bodies).toHaveLength(2));
+  expect(bodies[1]).toMatchObject({ previousCode: null });
 });

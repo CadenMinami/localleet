@@ -19,6 +19,7 @@ import type { Bundle } from './domain/types';
 import { createBrowserRunner } from './runner/client';
 import { LocalStore } from './store/db';
 import { SyncClient } from './store/syncClient';
+import { RunNoter } from './notes/runNotes';
 import { App } from './ui/App';
 import { HintPanel } from './ui/HintPanel';
 import { Home } from './ui/Home';
@@ -39,10 +40,11 @@ async function start(): Promise<void> {
   const store = new LocalStore();
   const sync = new SyncClient(store);
   const runner = createBrowserRunner(bundle.judge);
+  const runNoter = new RunNoter(store);
   void sync.startAutoSync();
   void runner.warmUp().catch(() => undefined);
   render(
-    <Services.Provider value={{ bundle, store, sync, runner, today: () => localToday() }}>
+    <Services.Provider value={{ bundle, store, sync, runner, runNoter, today: () => localToday() }}>
       <App screens={{
         path: () => <Home />,
         problems: () => <ProblemsScreen />,

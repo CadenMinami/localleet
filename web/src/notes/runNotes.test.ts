@@ -251,3 +251,17 @@ test('runNotesFrom keeps run notes only, newest first, optionally for one proble
     ['two-sum', '2026-12-02T00:00:00.000Z'], ['two-sum', '2026-12-01T00:00:00.000Z'],
   ]);
 });
+
+test('listeners hear when a note starts and finishes being written', async () => {
+  const { calls, fetchFn } = controlledFetch();
+  const noter = new RunNoter(fakeStore(), fetchFn);
+  const seen: boolean[] = [];
+  const stop = noter.subscribe(() => seen.push(noter.pending()));
+  await noter.record(args());
+  expect(seen).toEqual([true]);
+  calls[0].reply(ok('Wrong order.', 'pattern'));
+  await vi.waitFor(() => expect(seen).toEqual([true, false]));
+  stop();
+  await noter.record(args());
+  expect(seen).toEqual([true, false]);
+});

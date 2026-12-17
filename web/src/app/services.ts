@@ -7,6 +7,7 @@ import type { Bundle, Problem } from '../domain/types';
 import type { LocalStore } from '../store/db';
 import type { SyncClient } from '../store/syncClient';
 import type { RunOutcome, TraceOutcome } from '../runner/client';
+import type { RunNoter } from '../notes/runNotes';
 
 export interface RunnerLike {
   warmUp(): Promise<void>;
@@ -19,6 +20,9 @@ export interface AppServices {
   store: LocalStore;
   sync: SyncClient | null;
   runner: RunnerLike;
+  /** Writes a note on each failed run. One per app, so every problem shares its queue.
+   *  Left out (in tests that don't need it), failed runs make no note. */
+  runNoter?: RunNoter;
   today: () => string;
 }
 

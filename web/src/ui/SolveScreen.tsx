@@ -10,6 +10,7 @@ import { solvesPerDay, streakState } from '../domain/streak';
 import { attemptXp } from '../domain/xp';
 import type { Attempt, HintLevel, Problem, Rating, TestResult } from '../domain/types';
 import type { RunOutcome } from '../runner/client';
+import { failedRun } from '../notes/runNotes';
 import { Celebration } from './Celebration';
 import { Editor, type EditorHandle } from './Editor';
 import { Examples } from './Examples';
@@ -52,7 +53,7 @@ function describeFailure(r: TestResult): string {
 }
 
 export function SolveScreen({ slug, renderHints }: Props) {
-  const { bundle, store, runner, today } = useServices();
+  const { bundle, store, runner, runNoter, today } = useServices();
   const problem = bundle.problems.find((p) => p.slug === slug);
 
   const [code, setCode] = useState<string | null>(null);
@@ -82,12 +83,19 @@ export function SolveScreen({ slug, renderHints }: Props) {
   // Set while tests run. The `running` state only updates on the next render,
   // so a second quick click could slip past it; this ref can't.
   const runningNow = useRef(false);
+  // The code from the last failed run on this problem since the screen opened, so the
+  // run note can say what changed. Kept in memory only; a pass clears it.
+  const previousCode = useRef<string | null>(null);
+  // Whether a run note is still being written. The noter isn't reactive, so it tells us.
+  const [notePending, setNotePending] = useState(() => runNoter?.pending() ?? false);
+  useEffect(() => runNoter?.subscribe(() => setNotePending(runNoter.pending())), [runNoter]);
 
   // Load a saved draft if there is one; otherwise start from the blank starter code.
   useEffect(() => {
     if (!problem?.authored) return;
     void store.getKv<string | null>(`draft:${slug}`).then((draft) => setCode(typeof draft === 'string' ? draft : problem.starter ?? ''));
     void runner.warmUp().catch((err) => setPythonError(String(err)));
+    previousCode.current = null;
   }, [slug]);
 
   useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
@@ -127,6 +135,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
     try {
       const result = await runner.runTests(code, problem, kind === 'run' ? 'examples' : 'all');
       setOutcome({ kind, result });
+      noteRun(kind, code, result);
       passedAll = kind === 'submit' && !result.timedOut && result.results.length > 0 && result.results.every((r) => r.passed);
     } catch (err) {
       setPythonError(String(err));
@@ -136,6 +145,21 @@ export function SolveScreen({ slug, renderHints }: Props) {
     }
     // A pass is saved right away, rated from the hints used; the Reflection lets them change it.
     if (passedAll) await record(true, suggestedRating(maxHint));
+  };
+
+  /** Leaves a note on a failed run (without waiting for it), and tracks the code it
+   *  failed with. A run cancelled by a newer one counts as neither a pass nor a fail. */
+  const noteRun = (kind: RunKind, ran: string, result: RunOutcome) => {
+    if (!result.timedOut && result.crashed === 'superseded') return;
+    if (!failedRun(result)) {
+      previousCode.current = null;
+      return;
+    }
+    void runNoter?.record({
+      slug, title: problem.title, statement: problem.statement ?? '', code: ran,
+      previousCode: previousCode.current, runKind: kind, outcome: result,
+    });
+    previousCode.current = ran;
   };
 
   const record = async (passed: boolean, chosen: Rating) => {
@@ -255,6 +279,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
         <section class={paneClass('results')} aria-label="Results" aria-live="polite">
           <Results running={running} outcome={outcome} pythonError={pythonError} />
+          {!running && outcome && notePending && <p class="muted">Writing a note…</p>}
         </section>
       </div>
 

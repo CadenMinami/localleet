@@ -108,6 +108,7 @@ function failingTestText(result: TestResult | undefined): string | null {
 export class RunNoter {
   private inFlight = false;
   private queued: Job | null = null;
+  private readonly listeners = new Set<() => void>();
 
   constructor(
     private readonly store: Pick<LocalStore, 'putKv'>,
@@ -154,12 +155,24 @@ export class RunNoter {
     return this.inFlight || this.queued !== null;
   }
 
+  /** Calls `listener` whenever pending() may have changed, so a screen can redraw.
+   *  Returns a function that stops the calls. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  }
+
+  private changed(): void {
+    for (const listener of this.listeners) listener();
+  }
+
   private enqueue(job: Job): void {
     if (this.inFlight) {
       this.queued = job; // replaces any older waiting job, which keeps its plain note
       return;
     }
     void this.send(job);
+    this.changed();
   }
 
   private async send(job: Job): Promise<void> {
@@ -171,6 +184,7 @@ export class RunNoter {
       const next = this.queued;
       this.queued = null;
       if (next) void this.send(next);
+      else this.changed();
     }
   }
 
