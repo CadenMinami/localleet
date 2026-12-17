@@ -67,3 +67,11 @@ test('with no older solves there is nothing to compare', async () => {
   await screen.findByText(/Back on/);
   expect(screen.queryByRole('button', { name: 'Compare with past solutions' })).toBeNull();
 });
+
+test('the reflection uses the calm style', async () => {
+  const a = solve({ code: 'ONLY' });
+  const store = await seeded(a);
+  renderWith(<Reflection attempt={a} ratingFixed={false} onContinue={() => {}} />, { store });
+  const question = await screen.findByRole('heading', { name: 'How did it feel?' });
+  expect(question.closest('.reflection')?.classList.contains('calm')).toBe(true);
+});

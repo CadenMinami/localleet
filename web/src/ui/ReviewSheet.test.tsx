@@ -95,3 +95,9 @@ test('a newer attempt with no note keeps the earlier note in Tripped on and Miss
   expect(cells[headers.indexOf('Tripped on')].textContent).toBe("Didn't see the pattern");
   expect(cells[headers.indexOf('Missed')].textContent).toBe('old note');
 });
+
+test('the review sheet uses the calm style', async () => {
+  renderWith(<ReviewSheet />, { store: await seeded('review-calm') });
+  const title = await screen.findByRole('heading', { name: 'Review sheet' });
+  expect(title.closest('.screen')?.classList.contains('calm')).toBe(true);
+});

@@ -398,3 +398,9 @@ test('narrow: Visualize is a tab like before, with its own code strip and no edi
   expect(await screen.findByLabelText('Your code', {}, { timeout: 2000 })).toBeTruthy();
   expect(code.getAttribute('data-highlight')).toBe('');
 });
+
+test('the solve screen uses the calm style', async () => {
+  setup(() => ({ timedOut: false, results: [pass(0)] }));
+  const tabs = await screen.findByRole('tablist', { name: 'Sections' });
+  expect(tabs.closest('.screen')?.classList.contains('calm')).toBe(true);
+});

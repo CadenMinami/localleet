@@ -38,3 +38,11 @@ test('the active nav label reaches 4.5:1 on the blue wash in light mode', () => 
   expect(label).toBe('#075f8a');
   expect(contrast(label, token(lightTokens, 'blue-wash'))).toBeGreaterThanOrEqual(4.5);
 });
+
+test('white on the failed-confirm red reaches 4.5:1', () => {
+  // The "count it as failed" button fill lives in app.css, not tokens.css.
+  const app = readFileSync(join(__dirname, 'app.css'), 'utf8');
+  const fill = app.match(/\.danger \{[^}]*background:\s*(#[0-9a-fA-F]{6})/)?.[1];
+  expect(fill).toBe('#d42a2a');
+  expect(contrast('#ffffff', fill!)).toBeGreaterThanOrEqual(4.5);
+});

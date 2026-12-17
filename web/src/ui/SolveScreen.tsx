@@ -206,7 +206,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const paneClass = (name: Tab) => `pane pane-${name}${tab === name ? ' is-active' : ''}${leftTab === name ? ' is-left-active' : ''}`;
 
   return (
-    <div class="screen solve">
+    <div class="screen solve calm">
       <header class="solve-head">
         <a class="back" href="#/" aria-label="Back to the path">‹</a>
         <h1>{problem.title}</h1>

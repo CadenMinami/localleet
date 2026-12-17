@@ -93,7 +93,7 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
   return (
-    <div class="reflection">
+    <div class="reflection calm">
       {attempt.passed
         ? <p class="reflect-banner is-saved">✓ Saved to your review sheet</p>
         : <p class="reflect-banner is-failed">Counted as failed. Here's what to write down.</p>}

@@ -79,9 +79,9 @@ button:disabled { opacity: 0.5; cursor: default; }
   font-weight: 900;
 }
 .danger {
-  --chunk-shade: var(--red-shade);
-  background: var(--red);
-  /* White, not --on-bright: dark text only reaches 4.3:1 on this red. */
+  --chunk-shade: #a81f1f;
+  background: #d42a2a;
+  /* A deeper red than --red so white text reads (5.0:1; on --red it is only 3.3:1). */
   color: #ffffff;
   font-weight: 900;
 }
@@ -954,3 +954,45 @@ select, input[type='date'], input[type='text'], textarea {
 .stat-streak { --tone: var(--orange); --tone-text: var(--orange-text); }
 .stat-goal { --tone: var(--green); --tone-text: var(--green-text); }
 .celebration-hint { margin: var(--space-5) 0 0; font-size: var(--text-sm); font-weight: 700; color: var(--muted); }
+
+/* ---------- Calm screens ---------- */
+
+/* Solve (with its hints and results), Reflection and Review are where you think, so
+   they get a quieter look: lighter type, flat cards and fields, and colour only where
+   it means something (passed, failed, next). The chunky press edge stays on .primary
+   (Submit, Continue) so the main action still stands out. Everything here is scoped
+   under .calm, so Path, Home and the celebration keep the playful look. The Visualize
+   pane is left out on purpose: its stage and player have their own tile look. */
+
+/* Headings: 700 instead of 900, with h2 a clear step above body text. */
+.calm h1 { font-size: var(--text-xl); font-weight: 700; }
+.calm h2 { font-size: var(--text-lg); font-weight: 700; }
+
+/* Body and statement text at 500, a touch firmer than regular. Things below that
+   set their own weight (labels, buttons) still win over this. */
+.calm { font-weight: 500; }
+.calm .pane-visualize { font-weight: 400; }
+.calm :is(.last-time p, .last-time details p, .reflect-hint, .asked, .hint-offline, .sheet-table .pinned a) { font-weight: 500; }
+.calm :is(select, input[type='date'], input[type='text'], textarea) { font-weight: 500; }
+
+/* Labels and tabs at 600, in normal case. */
+.calm :is(.solve-tabs button, .reflect-q:not(h2), .filters label, .confirm-text, .asked-label, .chip-label,
+  .trip-tag, .test summary, .example-io strong, .last-time summary, .reflect-back, .save-error,
+  .sheet-table th, .sheet-table th button, .sheet-table th[aria-sort] button, .row) { font-weight: 600; }
+.calm .solve-tabs button { text-transform: none; }
+.calm button:not(.primary):not(.pane-visualize *) { font-weight: 600; }
+.calm .difficulty { font-weight: 600; }
+.calm .reflect-banner { font-weight: 600; }
+.calm .results h2 { font-weight: 700; }
+
+/* The current tab is underlined in ink, not green: green means "next" elsewhere. */
+.calm .solve-tabs button.is-active { border-bottom-color: var(--ink); }
+@media (min-width: 900px) {
+  .calm .solve-tabs button.is-left, .calm .solve-tabs button.is-right { border-bottom-color: var(--ink); }
+}
+
+/* Flat surfaces: no bottom press edge, and every border the same width. */
+.calm :is(.secondary, .chip):not(.pane-visualize *) { box-shadow: none; }
+.calm :is(.secondary, .chip):not(.pane-visualize *):active:not(:disabled) { transform: none; box-shadow: none; }
+.calm :is(select, input[type='date'], input[type='text'], textarea) { border-bottom-width: 2px; }
+.calm :is(.test details, .test.failed details, .test.passed details, .hint-offline) { box-shadow: none; }

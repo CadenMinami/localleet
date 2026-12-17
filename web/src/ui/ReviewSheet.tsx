@@ -49,7 +49,7 @@ export function ReviewSheet() {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'pathOrder', dir: 1 });
   const [unitFilter, setUnitFilter] = useState('');
   const [dueOnly, setDueOnly] = useState(false);
-  if (!attempts || !kv) return <div class="screen"><p class="muted">Loading…</p></div>;
+  if (!attempts || !kv) return <div class="screen calm"><p class="muted">Loading…</p></div>;
 
   const bySlug = groupBySlug(attempts);
   const units = new Map(bundle.units.map((u, i) => [u.slug, { title: u.title, order: i }]));
@@ -86,7 +86,7 @@ export function ReviewSheet() {
   const sortBy = (key: SortKey) => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : 1 }));
 
   return (
-    <div class="screen review-screen">
+    <div class="screen review-screen calm">
       <h1>Review sheet</h1>
       <div class="filters">
         <label>Unit
