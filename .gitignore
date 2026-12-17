@@ -8,3 +8,4 @@ web/public/pyodide/
 *.db
 __pycache__/
 .pytest_cache/
+*.egg-info/

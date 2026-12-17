@@ -6,7 +6,6 @@ from typing import Any
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-
 from leetlocal_server.app import create_app
 from leetlocal_server.config import Settings
 from leetlocal_server.hints.ollama import OllamaProvider

@@ -1,7 +1,6 @@
 """Sync keeps the union of every device's attempts; for drafts and notes the newest edit wins."""
-from fastapi.testclient import TestClient
-
 from conftest import attempt, body, kv
+from fastapi.testclient import TestClient
 
 
 def test_health(client: TestClient) -> None:

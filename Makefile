@@ -4,6 +4,7 @@
 #   make serve   run the Mac server on port 8000 (keeps the Mac awake while it runs)
 #   make dev     live-reloading app on :5173 plus the server on :8000
 #   make test    every test (Python and web)
+#   make check   quick Python checks: lint, types, tests (a few seconds)
 PY := .venv/bin/python
 
 setup:
@@ -29,7 +30,12 @@ test:
 	.venv/bin/pytest -q
 	cd web && npx tsc --noEmit && npm test --silent
 
+check:
+	.venv/bin/ruff check server tools tests
+	.venv/bin/pyright
+	$(PY) -m pytest -q
+
 web-test:
 	cd web && npm test --silent
 
-.PHONY: setup bundle build serve dev test web-test
+.PHONY: setup bundle build serve dev test check web-test

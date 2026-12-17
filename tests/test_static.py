@@ -2,7 +2,6 @@
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-
 from leetlocal_server.app import create_app
 from leetlocal_server.config import Settings
 

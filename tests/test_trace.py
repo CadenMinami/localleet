@@ -1,7 +1,15 @@
 """The tracer: records a solution running on one example, step by step."""
 from typing import Any
 
-from judge.trace import INNER_FRAMES, MAX_ITEMS, MAX_STEPS, MAX_STR, OUTER_FRAMES, snapshot, trace_example
+from judge.trace import (
+    INNER_FRAMES,
+    MAX_ITEMS,
+    MAX_STEPS,
+    MAX_STR,
+    OUTER_FRAMES,
+    snapshot,
+    trace_example,
+)
 
 PALINDROME_CODE = """
 class Solution:
