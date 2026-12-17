@@ -1,0 +1,80 @@
+slug: merge-two-sorted-lists
+kind: function
+method: mergeTwoLists
+params: [linked_list, linked_list]
+returns: linked_list
+statement: |
+  You get the heads of two linked lists, `list1` and `list2`, each already in
+  non-decreasing order. Combine them into one sorted list by relinking the
+  existing nodes (no need to create new ones), and return the head of the result.
+constraints: ["0 <= number of nodes in each list <= 50", "-100 <= Node.val <= 100", "Both lists are sorted in non-decreasing order"]
+starter: |
+  # Definition for singly-linked list.
+  # class ListNode:
+  #     def __init__(self, val=0, next=None):
+  #         self.val = val
+  #         self.next = next
+
+  class Solution:
+      def mergeTwoLists(self, list1: Optional[ListNode], list2: Optional[ListNode]) -> Optional[ListNode]:
+          pass
+solution: |
+  class Solution:
+      def mergeTwoLists(self, list1: Optional[ListNode], list2: Optional[ListNode]) -> Optional[ListNode]:
+          dummy = tail = ListNode()  # a placeholder in front of the merged list
+          while list1 and list2:
+              # Take the smaller front node and move past it.
+              if list1.val <= list2.val:
+                  tail.next, list1 = list1, list1.next
+              else:
+                  tail.next, list2 = list2, list2.next
+              tail = tail.next
+          # One list is used up; the rest of the other is already sorted.
+          tail.next = list1 or list2
+          return dummy.next
+tests:
+- args:
+  - [1, 2, 4]
+  - [1, 3, 4]
+  expected: [1, 1, 2, 3, 4, 4]
+  example: true
+- args:
+  - []
+  - [0]
+  expected: [0]
+  example: true
+- args:
+  - []
+  - []
+  expected: []
+  example: false
+- args:
+  - [5]
+  - []
+  expected: [5]
+  example: false
+- args:
+  - [1, 2, 3]
+  - [4, 5, 6]
+  expected: [1, 2, 3, 4, 5, 6]
+  example: false
+- args:
+  - [4, 5, 6]
+  - [1, 2, 3]
+  expected: [1, 2, 3, 4, 5, 6]
+  example: false
+- args:
+  - [2, 2, 2]
+  - [2, 2]
+  expected: [2, 2, 2, 2, 2]
+  example: false
+- args:
+  - [-10, -3, 0, 7]
+  - [-5, -3, 8, 9, 100]
+  expected: [-10, -5, -3, -3, 0, 7, 8, 9, 100]
+  example: false
+- args:
+  - [-97, -91, -89, -89, -89, -88, -78, -75, -72, -62, -58, -45, -45, -40, -38, -36, -36, -26, -24, -23, -20, -14, -12, -11, -11, -9, 4, 8, 8, 11, 15, 20, 22, 23, 24, 26, 35, 36, 45, 47, 52, 52, 53, 54, 71, 77, 77, 85, 95, 99]
+  - [-94, -94, -79, -73, -71, -68, -67, -66, -66, -58, -57, -54, -54, -41, -35, -33, -33, -27, -24, -18, -17, -14, -13, -1, 1, 14, 15, 26, 29, 40, 41, 45, 46, 47, 51, 60, 60, 65, 65, 69, 69, 69, 72, 77, 79, 86, 89, 90, 92, 100]
+  expected: [-97, -94, -94, -91, -89, -89, -89, -88, -79, -78, -75, -73, -72, -71, -68, -67, -66, -66, -62, -58, -58, -57, -54, -54, -45, -45, -41, -40, -38, -36, -36, -35, -33, -33, -27, -26, -24, -24, -23, -20, -18, -17, -14, -14, -13, -12, -11, -11, -9, -1, 1, 4, 8, 8, 11, 14, 15, 15, 20, 22, 23, 24, 26, 26, 29, 35, 36, 40, 41, 45, 45, 46, 47, 47, 51, 52, 52, 53, 54, 60, 60, 65, 65, 69, 69, 69, 71, 72, 77, 77, 77, 79, 85, 86, 89, 90, 92, 95, 99, 100]
+  example: false
