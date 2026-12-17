@@ -284,7 +284,7 @@ function Results({ running, outcome, pythonError }: {
     return (
       <div class="timeout">
         <h2>Time limit exceeded (10 s)</h2>
-        <p class="muted">Your code ran for too long. Look for a loop that never ends.</p>
+        <p class="muted">Your code ran for too long. Look for a loop or a recursion that never ends.</p>
       </div>
     );
   }

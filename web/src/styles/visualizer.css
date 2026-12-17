@@ -74,6 +74,10 @@
 
 /* ---- Arrays ---- */
 
+/* An array with long values widens its own boxes; the slot must be worked out again
+   here, or pointers would keep sliding by the normal width. */
+.vz-array { --vz-slot: calc(var(--vz-cell) + var(--vz-gap)); }
+
 .vz-cells {
   display: flex;
   gap: var(--vz-gap);
@@ -472,3 +476,18 @@
 .vz-frame-gap { padding: 0 var(--space-3); color: var(--muted); }
 
 .vz-icon { display: block; margin: auto; }
+
+/* On a wide screen the player sits in a short column, so the buttons and the
+   slider share one row and the code strip is shorter: the drawing stays in view. */
+@media (min-width: 900px) {
+  .vz-player {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .vz-player > * { grid-column: 1 / -1; }
+  .vz-player > .vz-transport { grid-column: 1; }
+  .vz-player > .vz-slider { grid-column: 2; }
+  .vz-transport button { flex: none; width: var(--tap); }
+  .vz-code { max-height: 6.5rem; }
+}

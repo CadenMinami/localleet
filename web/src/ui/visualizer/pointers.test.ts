@@ -29,3 +29,16 @@ describe('keeping a moved pointer in view', () => {
     expect(followScroll(48, 48, 900, 390)).toBe(0); // never past the start
   });
 });
+
+import { cellWidth } from './format';
+
+describe('cellWidth', () => {
+  it('keeps the normal box when every value is short', () => {
+    expect(cellWidth(['1', '-12', '1000'])).toBeNull();
+    expect(cellWidth([])).toBeNull();
+  });
+  it('widens every box to the longest value, up to the cut-off', () => {
+    expect(cellWidth(['1', "'pots'"])).toContain('calc(6 *');
+    expect(cellWidth(["'a very long word'"])).toContain('calc(8 *');
+  });
+});

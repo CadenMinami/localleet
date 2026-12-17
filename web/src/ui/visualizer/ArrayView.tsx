@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { SceneItem } from '../../domain/scene';
 import { changeClass, growClass, pulseKey, useNewKeys, wholeChanged } from './changes';
-import { clip, formatValue } from './format';
+import { CELL_CHARS, cellWidth, clip, formatValue } from './format';
 import { followScroll, movedPointer, placePointers, slideTo } from './pointers';
 
 type ArrayItem = Extract<SceneItem, { kind: 'array' }>;
@@ -16,6 +16,8 @@ export function ArrayView({ item, motion }: { item: ArrayItem; motion: boolean }
   const placed = placePointers(item.pointers.map((p) => ({
     name: p.name, slot: Math.min(Math.max(p.index, 0), item.cells.length),
   })));
+  // Long values (words, big numbers) get wider boxes instead of being cut off.
+  const width = cellWidth(texts);
   const lanes = Math.max(1, ...placed.map((p) => p.lane + 1));
   const fresh = useNewKeys(texts.map((_, i) => String(i)), motion);
 
@@ -39,7 +41,8 @@ export function ArrayView({ item, motion }: { item: ArrayItem; motion: boolean }
   });
 
   return (
-    <div class={`vz-item vz-array${changeClass(wholeChanged(item.changed, item.changedCells), motion)}`}>
+    <div class={`vz-item vz-array${changeClass(wholeChanged(item.changed, item.changedCells), motion)}`}
+      style={width ? { '--vz-cell': width } : undefined}>
       <div class="vz-label">{item.name}</div>
       <div class="vz-scroll" ref={strip}>
         <div class="vz-track">
@@ -48,7 +51,7 @@ export function ArrayView({ item, motion }: { item: ArrayItem; motion: boolean }
               const marked = cells.has(i);
               return (
                 <div key={pulseKey(String(i), marked, text)} class={`vz-cell${changeClass(marked, motion)}${growClass(fresh.has(String(i)))}`}>
-                  <span class="vz-cell-val" title={text}>{clip(text, 6)}</span>
+                  <span class="vz-cell-val" title={text}>{clip(text, CELL_CHARS)}</span>
                   <span class="vz-cell-index">{i}</span>
                 </div>
               );
