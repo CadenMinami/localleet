@@ -16,7 +16,7 @@ export const LIVE_DELAY_MS = 500;
 
 export const DESIGN_MESSAGE = 'Visualizing class problems is coming later.';
 const LAST_VERSION = 'Showing your last version that ran.';
-const TOO_SLOW = 'Your code took longer than 3 seconds here. Run it to see what happens.';
+export const TOO_SLOW = 'Your code took longer than 3 seconds here. Run it to see what happens.';
 
 export interface LiveRecording {
   result: TraceSteps;

@@ -16,6 +16,7 @@
 // Web Animation on that element, not a class. A re-render rewrites class names, but it
 // leaves running animations alone, so redrawing the stage can't cut an effect short.
 import { placeKey, type Move } from '../../domain/moves';
+import { CELL_CHARS, clip } from './format';
 
 /** Base timings at 1× speed, in milliseconds. Each one divides by the speed. */
 const FLIGHT_MS = 720;
@@ -409,7 +410,8 @@ class Show {
   private ghost(text: string, green: boolean): HTMLDivElement {
     const ghost = document.createElement('div');
     ghost.className = green ? 'vz-ghost is-green' : 'vz-ghost';
-    ghost.textContent = text;
+    // Cut long values the way an array box does, so a flying copy is never wider than a box.
+    ghost.textContent = clip(text, CELL_CHARS);
     this.overlay.appendChild(ghost);
     return ghost;
   }

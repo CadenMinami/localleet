@@ -210,6 +210,8 @@ test('keeps the last good recording when the new code fails', async () => {
   await act(async () => { runner.replies[1]({ timedOut: false, result: { error: 'SyntaxError: ... (line 3)' } }); });
   expect(screen.getByText(/^Step \d+ of 3/)).toBeTruthy();
   expect(screen.getByText('Showing your last version that ran. SyntaxError: ... (line 3)')).toBeTruthy();
+  // An older recording still plays, so this stays a quiet grey note.
+  expect(screen.getByText('Showing your last version that ran. SyntaxError: ... (line 3)').classList.contains('error-text')).toBe(false);
   // The next good version replaces it and the note goes away.
   rerender(<Visualizer problem={problem} code={`${code}# fixed\n`} runner={runner} />);
   await tick(500);
@@ -327,6 +329,8 @@ test("an error the last step already shows isn't repeated above the player", asy
 test('an error before any step shows the error text', async () => {
   await record({ error: 'SyntaxError: invalid syntax (line 2)' });
   expect(screen.getByText('SyntaxError: invalid syntax (line 2)')).toBeTruthy();
+  // Nothing older is playing, so it reads as an error (red), not a quiet note.
+  expect(screen.getByText('SyntaxError: invalid syntax (line 2)').classList.contains('error-text')).toBe(true);
   expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
 });
 

@@ -6,7 +6,7 @@ import { useId, useState } from 'preact/hooks';
 import { examplesFor } from '../../domain/examples';
 import type { Problem } from '../../domain/types';
 import { Player } from './Player';
-import { DESIGN_MESSAGE, useLiveTrace, type TraceRunner } from './useLiveTrace';
+import { DESIGN_MESSAGE, TOO_SLOW, useLiveTrace, type TraceRunner } from './useLiveTrace';
 
 export type { TraceRunner } from './useLiveTrace';
 
@@ -46,6 +46,9 @@ export function Visualizer({ problem, code, runner, active = true, busy = false,
     ? result.error
     : undefined;
 
+  // Timeouts and the design message aren't errors in the code, so they stay grey.
+  const noteIsError = !last && note !== null && note !== TOO_SLOW && note !== DESIGN_MESSAGE;
+
   return (
     <div class="visualizer">
       {examples.length > 1 && (
@@ -66,7 +69,8 @@ export function Visualizer({ problem, code, runner, active = true, busy = false,
 
       <div aria-live="polite">
         {recording && !last && !note && <p class="muted">Recording…</p>}
-        {note && <p class="muted vz-message">{note}</p>}
+        {/* With an older recording still playing the note stays quiet; with nothing to show, a failure is an error. */}
+        {note && <p class={`${noteIsError ? 'error-text' : 'muted'} vz-message`}>{note}</p>}
         {result?.stopped === 'cap' && <p class="muted vz-message">Stopped after 2000 steps (is there an infinite loop?)</p>}
         {result?.stopped === 'size' && (
           <p class="muted vz-message">Stopped early: the recording got too big to play back smoothly.</p>

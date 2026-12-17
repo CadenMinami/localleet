@@ -1,5 +1,9 @@
+import { render } from '@testing-library/preact';
+import { h } from 'preact';
 import { captureSources, pendingPlaces, playMoves } from './flights';
-import type { Move, Place } from '../../domain/moves';
+import { placeKey, type Move, type Place } from '../../domain/moves';
+import { buildScene } from '../../domain/scene';
+import { Stage } from './Stage';
 
 const v = (name: string): Place => ({ at: 'var', name });
 const cell = (name: string, index: number): Place => ({ at: 'cell', name, index });
@@ -119,6 +123,43 @@ describe('playMoves', () => {
       expect(landedWithGhost).toBe(false);
       expect(stage.querySelector('.vz-ghost')).toBeNull();
       expect(stage.querySelector('.vz-flights')).toBeNull();
+    });
+
+    it('clips a long ghost the same way a cell clips its value', async () => {
+      const stage = makeStage(['var:a', 'var:b']);
+      const long = "'abcdefghijklmnop'";
+      const moves: Move[] = [{ kind: 'fly', from: v('a'), to: v('b'), text: long }];
+      const done = playMoves(stage, moves, captureSources(stage, moves), { speed: 50, motion: true });
+      expect(stage.querySelector('.vz-ghost')!.textContent).toBe("'abcdef…");
+      await done;
+    });
+
+    it('lands a fly on a map key that holds a quote', async () => {
+      // A real stage drawn from a scene, so the data-vz text comes from the views themselves.
+      const key = { t: 'str', v: "it's" } as const;
+      const scene = buildScene({
+        steps: [{ line: 1, event: 'line', frames: [{ name: 'f', depth: 0, locals: {
+          w: key, m: { t: 'dict', entries: [[key, { t: 'num', v: 1 }]] },
+        } }] }],
+        heap: [{}],
+      }, 0);
+      const { container } = render(h(Stage, { scene }));
+      const stage = container.querySelector<HTMLElement>('.stage')!;
+      const to: Place = { at: 'key', name: 'm', key: JSON.stringify(key) };
+      const target = stage.querySelector(`[data-vz="${placeKey(to).replace(/"/g, '\\"')}"]`);
+      expect(target).not.toBeNull();
+      target!.classList.add('vz-pending');
+      pin(stage.querySelector('[data-vz="var:w"]')!, 0, 0);
+      pin(target!, 100, 0);
+      const moves: Move[] = [{ kind: 'fly', from: v('w'), to, text: "'it's'" }];
+      const landed: string[] = [];
+      await playMoves(stage, moves, captureSources(stage, moves), {
+        speed: 50, motion: true, onLanded: (p) => landed.push(p),
+      });
+      // The ghost really flew (it found both ends), and the key showed when it landed.
+      expect(animated().some((el) => el.classList.contains('vz-ghost'))).toBe(true);
+      expect(landed).toEqual([placeKey(to)]);
+      expect(target!.classList.contains('vz-pending')).toBe(false);
     });
 
     it('colours a ghost green when it flies into the returned value', async () => {
