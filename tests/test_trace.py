@@ -330,3 +330,30 @@ def test_one_step_holds_at_most_the_value_budget() -> None:
     a = local["a"]
     assert a.get("more", 0) > 0 or any(row.get("more", 0) > 0 for row in a["items"])
     assert local["b"] == {"t": "other", "repr": "…"}
+
+
+def test_generator_yields_are_not_returns() -> None:
+    # Each yield fires a "return" trace event; none of them is the function returning.
+    code = ("class Solution:\n    def isPalindrome(self, s):\n"
+            "        t = ''.join(c.lower() for c in s if c.isalnum())\n        return t == t[::-1]\n")
+    problem = dict(PALINDROME, tests=[{"args": ["ab a"], "expected": True, "example": True}])
+    steps = trace_example(code, problem, 0)["steps"]
+    returns = [s for s in steps if s["event"] == "return"]
+    assert [s["frames"][-1]["name"] for s in returns] == ["isPalindrome"]
+    assert returns[0]["returned"] == {"t": "bool", "v": True}
+    # The generator's own lines still show, with its loop variable.
+    assert any(s["frames"][-1]["name"] == "<genexpr>" and "c" in s["frames"][-1]["locals"] for s in steps)
+
+
+def test_user_generator_function_yields_are_not_returns() -> None:
+    code = ("class Solution:\n    def f(self, nums):\n        def gen():\n            for x in nums:\n"
+            "                yield x * 2\n        return sum(gen())\n")
+    steps = trace_example(code, _one_arg("f"), 0)["steps"]
+    returns = [s for s in steps if s["event"] == "return"]
+    assert len(returns) == 1 and returns[0]["returned"] == {"t": "num", "v": 12}
+
+
+def test_comprehension_values_are_not_returns() -> None:
+    code = "class Solution:\n    def f(self, nums):\n        return [x * 2 for x in nums]\n"
+    steps = trace_example(code, _one_arg("f"), 0)["steps"]
+    assert [s["frames"][-1]["name"] for s in steps if s["event"] == "return"] == ["f"]

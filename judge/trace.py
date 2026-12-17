@@ -9,6 +9,7 @@ The judge (run_tests) is untouched; tracing is a separate entry point.
 import contextlib
 import copy
 from collections import deque
+import inspect
 import math
 import sys
 import types
@@ -28,6 +29,9 @@ STEP_VALUES = 1500  # values kept in one step, shared by every frame; past it, l
 TOTAL_VALUES = 200_000  # values kept in the whole recording (~4 MB of JSON); past it, it stops early
 CHARS_PER_VALUE = 10  # text costs one extra value per this many characters
 CUT = "…"
+# Generators (including generator expressions) fire a "return" event on every yield,
+# so their returns aren't real returns. List comprehensions are inlined since 3.12.
+_GENERATOR_FLAGS = inspect.CO_GENERATOR | inspect.CO_COROUTINE | inspect.CO_ASYNC_GENERATOR
 
 Value = dict[str, Any]
 Heap = dict[int, dict[str, Any]]
@@ -249,6 +253,8 @@ class _Recorder:
         elif event == "return":
             if id(frame) in self._unwinding:
                 self._unwinding.discard(id(frame))
+            elif frame.f_code.co_flags & _GENERATOR_FLAGS:
+                pass  # a yield (or the generator finishing), not a value handed back to a caller
             else:
                 self._record(frame, "return", returned=arg)
         elif event == "exception":
