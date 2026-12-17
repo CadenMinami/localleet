@@ -3,6 +3,7 @@
 // one started, so the next run works. The limit only starts once Python has loaded.
 
 import type { Problem, TestResult } from '../domain/types';
+import type { TraceResult } from '../domain/trace';
 
 export const RUN_TIMEOUT_MS = 10_000;
 
@@ -15,11 +16,23 @@ export interface WorkerLike {
 /** `crashed` is set when Python itself died (not the user's code failing a test). */
 export type RunOutcome = { timedOut: false; results: TestResult[]; crashed?: string } | { timedOut: true };
 
+/** A crash while tracing comes back as `{error}` in the result. */
+export type TraceOutcome = { timedOut: false; result: TraceResult } | { timedOut: true };
+
+/** A worker reply to one request ('result' for runs, 'traced' for traces), matched up by id. */
+interface Reply {
+  id: number;
+  results?: TestResult[];
+  result?: TraceResult;
+  error?: string;
+  crashed?: string;
+}
+
 export class Runner {
   private worker: WorkerLike | null = null;
   private ready: Promise<void> = Promise.resolve();
   private nextId = 1;
-  private readonly waiting = new Map<number, (results: TestResult[], error?: string) => void>();
+  private readonly waiting = new Map<number, (reply: Reply) => void>();
 
   constructor(
     private readonly createWorker: () => WorkerLike,
@@ -34,8 +47,8 @@ export class Runner {
         const data = e.data;
         if (data.type === 'ready') resolve();
         else if (data.type === 'failed') reject(new Error(data.error));
-        else if (data.type === 'result') {
-          this.waiting.get(data.id)?.(data.results, data.error);
+        else if (data.type === 'result' || data.type === 'traced') {
+          this.waiting.get(data.id)?.(data);
           this.waiting.delete(data.id);
         }
       };
@@ -51,28 +64,45 @@ export class Runner {
   }
 
   async runTests(code: string, problem: Problem, which: 'examples' | 'all'): Promise<RunOutcome> {
+    const reply = await this.request({ type: 'run', code, problem, which });
+    if (!reply) return { timedOut: true };
+    // Python can't be trusted after this (e.g. its stack overflowed): it has been replaced.
+    if (reply.error) return { timedOut: false, results: [], crashed: reply.error };
+    return { timedOut: false, results: reply.results ?? [] };
+  }
+
+  /** Record the code running on example `index`, with the same time limit as a run. */
+  async trace(code: string, problem: Problem, index: number): Promise<TraceOutcome> {
+    const reply = await this.request({ type: 'trace', code, problem, index });
+    if (!reply) return { timedOut: true };
+    if (reply.crashed) return { timedOut: false, result: { error: reply.crashed } };
+    return { timedOut: false, result: reply.result! };
+  }
+
+  /**
+   * Send one message and wait for its reply. Resolves null on timeout. On a timeout or
+   * a Python crash the worker is thrown away and a fresh one starts loading.
+   */
+  private async request(msg: Record<string, unknown>): Promise<Reply | null> {
     await this.warmUp();
     const worker = this.worker!;
     const id = this.nextId++;
-    return new Promise<RunOutcome>((resolve) => {
+    const replace = () => {
+      worker.terminate();
+      this.start();
+    };
+    return new Promise<Reply | null>((resolve) => {
       const timer = setTimeout(() => {
         this.waiting.delete(id);
-        worker.terminate();
-        this.start(); // get a fresh Python loading straight away
-        resolve({ timedOut: true });
+        replace();
+        resolve(null);
       }, RUN_TIMEOUT_MS);
-      this.waiting.set(id, (results, error) => {
+      this.waiting.set(id, (reply) => {
         clearTimeout(timer);
-        if (error) {
-          // Python can't be trusted after this (e.g. its stack overflowed): replace it.
-          worker.terminate();
-          this.start();
-          resolve({ timedOut: false, results: [], crashed: error });
-          return;
-        }
-        resolve({ timedOut: false, results });
+        if (reply.error || reply.crashed) replace();
+        resolve(reply);
       });
-      worker.postMessage({ type: 'run', id, code, problem, which });
+      worker.postMessage({ ...msg, id });
     });
   }
 }

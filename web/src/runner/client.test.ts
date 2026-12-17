@@ -1,7 +1,12 @@
 import { Runner, RUN_TIMEOUT_MS, type WorkerLike } from './client';
 import type { Problem } from '../domain/types';
+import type { TraceResult } from '../domain/trace';
 
 const problem = { slug: 'two-sum', tests: [] } as unknown as Problem;
+const TRACE: TraceResult = {
+  steps: [{ line: 3, event: 'return', frames: [{ name: 'twoSum', depth: 0, locals: {} }], returned: { t: 'none', v: null } }],
+  heap: [{}],
+};
 
 /** Stands in for the real worker: answers "ready" at once, then answers runs if told to. */
 class FakeWorker implements WorkerLike {
@@ -13,6 +18,9 @@ class FakeWorker implements WorkerLike {
   postMessage(msg: { type: string; id?: number }): void {
     if (msg.type === 'run' && this.answer) {
       queueMicrotask(() => this.onmessage?.({ data: { type: 'result', id: msg.id, results: [{ index: 0, passed: true }] } } as MessageEvent));
+    }
+    if (msg.type === 'trace' && this.answer) {
+      queueMicrotask(() => this.onmessage?.({ data: { type: 'traced', id: msg.id, result: TRACE } } as MessageEvent));
     }
   }
   terminate(): void { this.terminated = true; }
@@ -75,4 +83,45 @@ test('if Python itself crashes, the run says so and the next run gets a fresh wo
   expect(first).toMatchObject({ timedOut: false, results: [], crashed: expect.stringMatching(/call stack/) });
   expect((workers[0] as FakeWorker).terminated).toBe(true);
   await expect(runner.runTests('code', problem, 'all')).resolves.toEqual({ timedOut: false, results: [{ index: 0, passed: true }] });
+});
+
+test('a trace resolves with the recording from the worker', async () => {
+  const sent: unknown[] = [];
+  const runner = new Runner(() => {
+    const w = new FakeWorker(true);
+    const post = w.postMessage.bind(w);
+    w.postMessage = (msg: { type: string; id?: number }) => { sent.push(msg); post(msg); };
+    return w;
+  }, {});
+  await expect(runner.trace('code', problem, 1)).resolves.toEqual({ timedOut: false, result: TRACE });
+  expect(sent).toContainEqual({ type: 'trace', id: expect.any(Number), code: 'code', problem, index: 1 });
+});
+
+test('a trace that never answers times out after 10 s and a new worker is created', async () => {
+  vi.useFakeTimers();
+  const workers: FakeWorker[] = [];
+  const runner = new Runner(() => { const w = new FakeWorker(workers.length > 0); workers.push(w); return w; }, {});
+  const p = runner.trace('while True: pass', problem, 0);
+  await vi.advanceTimersByTimeAsync(RUN_TIMEOUT_MS);
+  await expect(p).resolves.toEqual({ timedOut: true });
+  expect(workers[0].terminated).toBe(true);
+  expect(workers).toHaveLength(2);
+  await expect(runner.trace('ok', problem, 0)).resolves.toEqual({ timedOut: false, result: TRACE });
+});
+
+test('if Python crashes during a trace, the error comes back and the worker is replaced', async () => {
+  const workers: FakeWorker[] = [];
+  const runner = new Runner(() => {
+    const w = new FakeWorker(true);
+    if (workers.length === 0) {
+      w.postMessage = (msg: { type: string; id?: number }) => {
+        if (msg.type === 'trace') queueMicrotask(() => w.onmessage?.({ data: { type: 'traced', id: msg.id, crashed: 'RangeError: Maximum call stack size exceeded' } } as MessageEvent));
+      };
+    }
+    workers.push(w);
+    return w;
+  }, {});
+  await expect(runner.trace('def f(): f()', problem, 0)).resolves.toEqual({ timedOut: false, result: { error: 'RangeError: Maximum call stack size exceeded' } });
+  expect(workers[0].terminated).toBe(true);
+  expect(workers).toHaveLength(2);
 });

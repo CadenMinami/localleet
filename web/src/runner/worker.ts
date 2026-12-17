@@ -2,7 +2,7 @@
 // only freezes this worker, which the page can throw away, never the page itself.
 
 import { loadPyodide, type PyodideAPI } from 'pyodide';
-import { installJudge, runInPyodide } from './pyodideCore';
+import { installJudge, runInPyodide, traceInPyodide } from './pyodideCore';
 
 let python: Promise<PyodideAPI> | null = null;
 
@@ -25,6 +25,14 @@ self.onmessage = async (event: MessageEvent) => {
       self.postMessage({ type: 'result', id: msg.id, results: runInPyodide(py, msg.code, msg.problem, msg.which) });
     } catch (err) {
       self.postMessage({ type: 'result', id: msg.id, results: [], error: String(err) });
+    }
+  } else if (msg.type === 'trace' && python) {
+    const py = await python;
+    try {
+      self.postMessage({ type: 'traced', id: msg.id, result: traceInPyodide(py, msg.code, msg.problem, msg.index) });
+    } catch (err) {
+      // Python itself died (not the user's code failing): the page replaces this worker.
+      self.postMessage({ type: 'traced', id: msg.id, crashed: String(err) });
     }
   }
 };

@@ -11,7 +11,7 @@ from typing import Any
 
 from tools.schema import load_catalog, load_problem
 
-JUDGE_FILES = ("harness.py", "compare.py", "structures.py")
+JUDGE_FILES = ("harness.py", "compare.py", "structures.py", "trace.py")
 
 
 def build(root: Path) -> dict[str, Any]:

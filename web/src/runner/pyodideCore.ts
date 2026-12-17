@@ -3,6 +3,7 @@
 
 import type { PyodideAPI } from 'pyodide';
 import type { Problem, TestResult } from '../domain/types';
+import type { TraceResult } from '../domain/trace';
 
 const JUDGE_DIR = '/home/pyodide/judge';
 
@@ -16,9 +17,13 @@ import json, sys
 if '/home/pyodide' not in sys.path:
     sys.path.insert(0, '/home/pyodide')
 from judge.harness import run_tests
+from judge.trace import trace_example
 
 def _leetlocal_run(code, problem_json, which):
     return json.dumps(run_tests(code, json.loads(problem_json), which))
+
+def _leetlocal_trace(code, problem_json, index):
+    return json.dumps(trace_example(code, json.loads(problem_json), index))
 `);
 }
 
@@ -29,5 +34,15 @@ export function runInPyodide(py: PyodideAPI, code: string, problem: Problem, whi
     return JSON.parse(run(code, JSON.stringify(problem), which)) as TestResult[];
   } finally {
     run.destroy();
+  }
+}
+
+/** Record user code running on one example, step by step, for the Visualize tab. */
+export function traceInPyodide(py: PyodideAPI, code: string, problem: Problem, index: number): TraceResult {
+  const trace = py.globals.get('_leetlocal_trace');
+  try {
+    return JSON.parse(trace(code, JSON.stringify(problem), index)) as TraceResult;
+  } finally {
+    trace.destroy();
   }
 }

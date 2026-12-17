@@ -19,7 +19,7 @@ def test_bundle_never_contains_solutions() -> None:
 def test_bundle_carries_units_in_order_and_the_judge_files() -> None:
     bundle = build(Path("."))
     assert bundle["units"][0]["slug"] == "arrays-hashing" and len(bundle["units"]) == 18
-    assert set(bundle["judge"]) == {"harness.py", "compare.py", "structures.py"}
+    assert set(bundle["judge"]) == {"harness.py", "compare.py", "structures.py", "trace.py"}
     two_sum = next(p for p in bundle["problems"] if p["slug"] == "two-sum")
     assert two_sum["unit"] == "arrays-hashing" and two_sum["method"] == "twoSum" and two_sum["tests"]
     unwritten = next(p for p in bundle["problems"] if p["slug"] == "n-queens")

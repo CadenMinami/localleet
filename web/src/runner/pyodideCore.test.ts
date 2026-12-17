@@ -3,11 +3,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadPyodide } from 'pyodide';
-import { installJudge, runInPyodide } from './pyodideCore';
+import { installJudge, runInPyodide, traceInPyodide } from './pyodideCore';
 
 const bundle = JSON.parse(readFileSync(join(__dirname, '../../public/bundle.json'), 'utf8'));
 const twoSum = bundle.problems.find((p: { slug: string }) => p.slug === 'two-sum');
 const minStack = bundle.problems.find((p: { slug: string }) => p.slug === 'min-stack');
+const palindrome = bundle.problems.find((p: { slug: string }) => p.slug === 'valid-palindrome');
 
 const py = (async () => {
   const pyodide = await loadPyodide({ indexURL: join(__dirname, '../../node_modules/pyodide') });
@@ -45,4 +46,23 @@ test('names defined by one run are gone in the next', async () => {
   runInPyodide(await py, 'LEFTOVER = 1\nclass Solution: pass', twoSum, 'examples');
   const [r] = runInPyodide(await py, 'class Solution:\n    def twoSum(self, n, t): return [LEFTOVER]', twoSum, 'examples');
   expect(r.error).toContain('NameError');
+});
+
+const PALINDROME = 'class Solution:\n    def isPalindrome(self, s: str) -> bool:\n' +
+  '        t = [c.lower() for c in s if c.isalnum()]\n        return t == t[::-1]\n';
+
+test('a trace of example 0 records steps and ends with the return', async () => {
+  const result = traceInPyodide(await py, PALINDROME, palindrome, 0);
+  if (!('steps' in result)) throw new Error(`expected steps, got ${JSON.stringify(result)}`);
+  expect(result.steps.length).toBeGreaterThan(1);
+  expect(result.heap).toHaveLength(result.steps.length);
+  const last = result.steps[result.steps.length - 1];
+  expect(last.event).toBe('return');
+  expect(last.returned).toEqual({ t: 'bool', v: true });
+  expect(last.frames[0].locals.s).toMatchObject({ t: 'str' });
+});
+
+test('a trace of broken code or a design problem comes back as data', async () => {
+  expect(traceInPyodide(await py, 'class Solution:\n  def f(self', palindrome, 0)).toEqual({ error: expect.stringContaining('SyntaxError') });
+  expect(traceInPyodide(await py, 'class MinStack: pass', minStack, 0)).toEqual({ unsupported: 'design' });
 });
