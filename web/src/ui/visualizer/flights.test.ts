@@ -84,9 +84,17 @@ describe('playMoves', () => {
   });
 
   describe('with a stubbed animate', () => {
+    let animate: ReturnType<typeof vi.fn>;
     beforeEach(() => {
-      Element.prototype.animate = vi.fn(() => ({ finished: Promise.resolve() })) as unknown as Element['animate'];
+      animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} }));
+      Element.prototype.animate = animate as unknown as Element['animate'];
     });
+    /** Every element animate() was called on. */
+    const animated = () => animate.mock.contexts as Element[];
+    /** Pins an element's on-screen box, since jsdom has no layout. */
+    const pin = (el: Element, x: number, y: number, w = 40, h = 40) => {
+      el.getBoundingClientRect = () => new DOMRect(x, y, w, h);
+    };
     afterEach(() => {
       delete (Element.prototype as { animate?: unknown }).animate;
     });
@@ -105,12 +113,12 @@ describe('playMoves', () => {
       // The ghost is in the overlay right away, while it flies.
       stage.querySelectorAll('.vz-flights .vz-ghost').forEach((g) => ghostsSeen.push(g.textContent ?? ''));
       expect(ghostsSeen).toEqual(['7']);
-      expect(stage.querySelector('[data-vz="cell:nums:1"]')!.classList.contains('vz-lift')).toBe(true);
+      // The source lifts as a Web Animation on itself, not a class a redraw could wipe.
+      expect(animated()).toContain(stage.querySelector('[data-vz="cell:nums:1"]'));
       await done;
       expect(landedWithGhost).toBe(false);
       expect(stage.querySelector('.vz-ghost')).toBeNull();
       expect(stage.querySelector('.vz-flights')).toBeNull();
-      expect(stage.querySelector('[data-vz="cell:nums:1"]')!.classList.contains('vz-lift')).toBe(false);
     });
 
     it('colours a ghost green when it flies into the returned value', async () => {
@@ -154,6 +162,58 @@ describe('playMoves', () => {
       });
       expect(landed).toEqual(['cell:nums:40']);
       expect(stage.querySelector('.vz-ghost')).toBeNull();
+    });
+
+    it('plays land, look and shake as animations on the pieces, never as classes', async () => {
+      const stage = makeStage(['var:n', 'var:x', 'whole:seen']);
+      const moves: Move[] = [
+        { kind: 'land', at: v('n'), tone: 'gold' },
+        { kind: 'look', at: [v('x')] },
+        { kind: 'find', at: [v('x'), { at: 'whole', name: 'seen' }], found: null },
+      ];
+      await playMoves(stage, moves, captureSources(stage, moves), { speed: 50, motion: true });
+      const els = ['var:n', 'var:x', 'whole:seen'].map((k) => stage.querySelector(`[data-vz="${k}"]`));
+      for (const el of els) expect(animated()).toContain(el);
+      // The shake is a sideways wiggle on the whole box.
+      const shake = animate.mock.calls.find((_, i) => animated()[i] === els[2] && JSON.stringify(animate.mock.calls[i][0]).includes('translateX'));
+      expect(shake).toBeDefined();
+      for (const el of els) expect(el!.className).toBe('');
+    });
+
+    it('a swap only un-hides the tiles it hid itself', async () => {
+      const stage = makeStage(['cell:nums:0', 'cell:nums:3']);
+      const a = stage.querySelector<HTMLElement>('[data-vz="cell:nums:0"]')!;
+      const b = stage.querySelector<HTMLElement>('[data-vz="cell:nums:3"]')!;
+      const moves: Move[] = [{ kind: 'swap', a: cell('nums', 0), b: cell('nums', 3) }];
+      const sources = captureSources(stage, moves);
+      b.classList.add('vz-pending'); // still waiting for some other value to land
+      const done = playMoves(stage, moves, sources, { speed: 50, motion: true });
+      expect(a.classList.contains('vz-pending')).toBe(true);
+      expect(stage.querySelectorAll('.vz-ghost')).toHaveLength(2);
+      await done;
+      expect(a.classList.contains('vz-pending')).toBe(false);
+      expect(b.classList.contains('vz-pending')).toBe(true);
+    });
+
+    it('starts a flight from where the source sat on the stage, even if the stage moved', async () => {
+      const stage = makeStage(['var:a', 'var:b']);
+      const a = stage.querySelector('[data-vz="var:a"]')!;
+      const b = stage.querySelector('[data-vz="var:b"]')!;
+      pin(stage, 0, 100, 300, 300);
+      pin(a, 10, 150); // 10 across and 50 down inside the stage
+      const moves: Move[] = [{ kind: 'fly', from: v('a'), to: v('b'), text: '3' }];
+      const sources = captureSources(stage, moves);
+
+      // New narration above pushes the whole stage (and everything on it) 200px down.
+      pin(stage, 0, 300, 300, 300);
+      pin(a, 10, 350);
+      pin(b, 110, 350);
+      const done = playMoves(stage, moves, sources, { speed: 50, motion: true });
+      const ghost = stage.querySelector<HTMLElement>('.vz-ghost')!;
+      // Centred on the source's box (jsdom ghosts measure 0 wide): 10 + 20, 50 + 20.
+      expect(ghost.style.left).toBe('30px');
+      expect(ghost.style.top).toBe('70px');
+      await done;
     });
   });
 });

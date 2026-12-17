@@ -508,57 +508,8 @@
   white-space: nowrap;
 }
 
-/* The place a value is leaving lifts a little while its copy flies. */
-.vz-lift {
-  transform: translateY(-7px);
-}
-
-/* Places being compared get a blue ring. */
-.vz-look {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
-  border-radius: var(--vz-tile-radius);
-}
-
-/* The match of a membership test turns green. */
-.vz-found {
-  background: var(--green);
-  box-shadow: 0 var(--vz-edge) 0 var(--green-shade);
-  color: var(--vz-green-ink);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  /* No match: the whole box gives a little shake. */
-  .vz-shake {
-    animation: vz-shake 450ms;
-  }
-
-  /* Something just arrived: a squash and stretch, so it feels like it has weight. */
-  .vz-land {
-    animation: vz-squash 450ms cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-}
-
-/* The arrival glow: gold, or green on the returned answer. */
-.vz-land {
-  filter: drop-shadow(0 0 6px var(--gold));
-}
-
-.vz-land.is-green {
-  filter: drop-shadow(0 0 6px var(--green));
-}
-
-@keyframes vz-squash {
-  0% { transform: scale(1.18, 0.78); }
-  45% { transform: scale(0.92, 1.1); }
-  100% { transform: scale(1); }
-}
-
-@keyframes vz-shake {
-  20% { transform: translateX(-7px); }
-  50% { transform: translateX(6px); }
-  80% { transform: translateX(-3px); }
-}
+/* The lift, squash, blue ring, green glow and shake on real pieces are Web Animations
+   in flights.ts, not classes here: a redraw rewrites class names and would cut them off. */
 
 /* ---- Motion (only when the system says motion is fine) ---- */
 

@@ -2,6 +2,15 @@
 // Values fly as gold tiles from where they were to where they land, boxes drop in or
 // lift off, swapped boxes cross over, and compared places light up. Everything is
 // found by its data-vz address, so a piece that isn't drawn is simply skipped.
+//
+// For callers: measure with captureSources before drawing the next step, draw it with
+// pendingPlaces(moves) as Stage's hidden set, then call playMoves. Keep the hidden set
+// you passed to Stage unchanged until playMoves resolves, then clear it. playMoves shows
+// each pending piece itself as something lands on it; onLanded is for progress only.
+//
+// Every short effect on a real piece (lift, squash, ring, glow, shake, scale-in) is a
+// Web Animation on that element, not a class. A re-render rewrites class names, but it
+// leaves running animations alone, so redrawing the stage can't cut an effect short.
 import { placeKey, type Move } from '../../domain/moves';
 
 /** Base timings at 1× speed, in milliseconds. Each one divides by the speed. */
@@ -12,6 +21,8 @@ const LOOK_MS = 550;
 
 /** How high a flying value rises at the middle of its arc, in pixels. */
 const ARC_RISE = 34;
+/** How far a piece rises while its value flies off, in pixels. */
+const LIFT_PX = 7;
 /** How far a leaving box lifts while it fades, in pixels. */
 const LEAVE_RISE = 20;
 
@@ -37,13 +48,24 @@ function sourceKeys(move: Move): string[] {
   }
 }
 
-/** Where each source piece is now, read before the next step is drawn (sources may vanish). */
+/** A piece's box measured from the stage's top-left corner, so it survives the stage moving. */
+function onStage(stage: HTMLElement, el: Element): DOMRect {
+  const s = stage.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  return new DOMRect(r.left - s.left, r.top - s.top, r.width, r.height);
+}
+
+/**
+ * Where each source piece is now, read before the next step is drawn (sources may vanish).
+ * Rects are relative to the stage, not the screen: the text above the stage can change
+ * between here and playMoves, which shifts the whole stage down or up.
+ */
 export function captureSources(stage: HTMLElement, moves: Move[]): Map<string, DOMRect> {
   const rects = new Map<string, DOMRect>();
   for (const move of moves) {
     for (const key of sourceKeys(move)) {
       const el = findPlace(stage, key);
-      if (el && !rects.has(key)) rects.set(key, el.getBoundingClientRect());
+      if (el && !rects.has(key)) rects.set(key, onStage(stage, el));
     }
   }
   return rects;
@@ -167,12 +189,17 @@ class Show {
 
     const ghost = this.ghost(move.text, toKey.startsWith('return'));
     const a = this.centre(start, ghost);
-    const b = this.centre(target.getBoundingClientRect(), ghost);
+    const b = this.centre(onStage(this.stage, target), ghost);
     this.placeAt(ghost, a);
     const dx = b.x - a.x;
     const dy = b.y - a.y;
-    const source = findPlace(this.stage, fromKey);
-    source?.classList.add('vz-lift');
+    // The piece the value leaves rises a little for the length of the flight.
+    const lift = findPlace(this.stage, fromKey)?.animate([
+      { transform: 'translateY(0)' },
+      { transform: `translateY(${-LIFT_PX}px)`, offset: 0.15 },
+      { transform: `translateY(${-LIFT_PX}px)`, offset: 0.85 },
+      { transform: 'translateY(0)' },
+    ], { duration: FLIGHT_MS / this.speed, composite: 'add' });
     try {
       await finish(ghost.animate([
         { transform: 'translate(0,0) scale(.7)', opacity: 0.4 },
@@ -181,7 +208,7 @@ class Show {
         { transform: `translate(${dx}px,${dy}px) scale(.9)`, opacity: 1 },
       ], { duration: FLIGHT_MS / this.speed, easing: FLIGHT_EASE, fill: 'forwards' }));
     } finally {
-      source?.classList.remove('vz-lift');
+      lift?.cancel();
       ghost.remove();
     }
   }
@@ -226,16 +253,17 @@ class Show {
     // The stage already shows the swapped values, so a's old value now sits in b.
     const aGhost = this.ghost(bEl.textContent ?? '', false);
     const bGhost = this.ghost(aEl.textContent ?? '', false);
-    aEl.classList.add('vz-pending');
-    bEl.classList.add('vz-pending');
+    // Hide the real tiles while the copies cross. Only touch tiles that weren't already
+    // hidden: one that is waiting for another value to land must stay hidden afterwards.
+    const hidden = [aEl, bEl].filter((el) => !el.classList.contains('vz-pending'));
+    for (const el of hidden) el.classList.add('vz-pending');
     try {
       await Promise.all([
-        this.arc(aGhost, aWas, bEl.getBoundingClientRect(), -ARC_RISE),
-        this.arc(bGhost, bWas, aEl.getBoundingClientRect(), ARC_RISE),
+        this.arc(aGhost, aWas, onStage(this.stage, bEl), -ARC_RISE),
+        this.arc(bGhost, bWas, onStage(this.stage, aEl), ARC_RISE),
       ]);
     } finally {
-      aEl.classList.remove('vz-pending');
-      bEl.classList.remove('vz-pending');
+      for (const el of hidden) el.classList.remove('vz-pending');
       aGhost.remove();
       bGhost.remove();
     }
@@ -262,7 +290,7 @@ class Show {
     const pill = document.createElement('div');
     pill.className = 'vz-badge';
     pill.textContent = text;
-    const rect = this.relative(el.getBoundingClientRect());
+    const rect = this.inOverlay(onStage(this.stage, el));
     pill.style.left = `${rect.x + rect.width / 2}px`;
     pill.style.top = `${rect.y}px`;
     this.overlay.appendChild(pill);
@@ -273,39 +301,60 @@ class Show {
     }
   }
 
-  /** Places being compared light up blue together. */
+  /** Places being compared get a blue ring for a moment. */
   private async look(keys: string[]): Promise<void> {
-    await this.flash(keys, 'vz-look', LOOK_MS);
+    const ring = { outline: `3px solid ${this.colour('blue', '#1cb0f6')}`, outlineOffset: '2px' };
+    await this.effect(keys, [ring, ring], LOOK_MS);
   }
 
-  /** A membership test: look at both, then the match turns green or the whole box shakes. */
+  /** A membership test: look at both, then the match glows green or the whole box shakes. */
   private async find(keys: string[], found: string | null): Promise<void> {
     await this.look(keys);
     if (found) {
-      await this.flash([found], 'vz-found', LAND_MS);
+      const glow = {
+        backgroundColor: this.colour('green', '#58cc02'),
+        boxShadow: `0 5px 0 ${this.colour('green-shade', '#46a302')}`,
+        color: '#0d2b00',
+      };
+      await this.effect([found], [glow, glow], LAND_MS);
     } else {
       const whole = keys.find((k) => k.startsWith('whole:'));
-      if (whole) await this.flash([whole], 'vz-shake', LAND_MS);
+      if (whole) {
+        await this.effect([whole], [
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-7px)', offset: 0.2 },
+          { transform: 'translateX(6px)', offset: 0.5 },
+          { transform: 'translateX(-3px)', offset: 0.8 },
+          { transform: 'translateX(0)' },
+        ], LAND_MS, { composite: 'add' });
+      }
     }
   }
 
-  /** The squash where something arrived. */
+  /** The squash and glow where something arrived, so it feels like it has weight. */
   private async land(key: string, tone: 'gold' | 'green'): Promise<void> {
-    await this.flash([key], tone === 'green' ? 'vz-land is-green' : 'vz-land', LAND_MS);
+    const shine = tone === 'green' ? this.colour('green', '#58cc02') : this.colour('gold', '#ffc800');
+    await this.effect([key], [
+      { transform: 'scale(1.18,.78)', filter: `drop-shadow(0 0 6px ${shine})` },
+      { transform: 'scale(.92,1.1)', offset: 0.45 },
+      { transform: 'scale(1)', filter: 'drop-shadow(0 0 0 transparent)' },
+    ], LAND_MS, { easing: SQUASH_EASE, composite: 'add' });
   }
 
-  /** Adds classes to some places for a while, restarting any animation they carry. */
-  private async flash(keys: string[], classes: string, ms: number): Promise<void> {
-    const names = classes.split(' ');
+  /** Runs one animation on each of some places and waits for them all. */
+  private async effect(
+    keys: string[],
+    keyframes: Keyframe[],
+    ms: number,
+    extra: KeyframeAnimationOptions = {},
+  ): Promise<void> {
     const els = keys.map((k) => findPlace(this.stage, k)).filter((el): el is HTMLElement => el !== null);
-    if (!els.length) return;
-    for (const el of els) {
-      el.classList.remove(...names);
-      void el.offsetWidth; // forces a reflow so a repeated class plays its animation again
-      el.classList.add(...names);
-    }
-    await wait(ms / this.speed);
-    for (const el of els) el.classList.remove(...names);
+    await Promise.all(els.map((el) => finish(el.animate(keyframes, { duration: ms / this.speed, ...extra }))));
+  }
+
+  /** A colour from the app's design tokens, with the token's value as a fallback. */
+  private colour(token: string, fallback: string): string {
+    return getComputedStyle(this.stage).getPropertyValue(`--${token}`).trim() || fallback;
   }
 
   /** A flying tile in the overlay: gold, or green when it's heading for the answer. */
@@ -319,7 +368,7 @@ class Show {
 
   /** Where a ghost's top-left goes so it sits centred on a rect, in stage coordinates. */
   private centre(rect: DOMRect, ghost: HTMLElement): { x: number; y: number } {
-    const r = this.relative(rect);
+    const r = this.inOverlay(rect);
     const x = r.x + r.width / 2 - ghost.offsetWidth / 2;
     const y = r.y + r.height / 2 - ghost.offsetHeight / 2;
     return { x, y };
@@ -331,12 +380,11 @@ class Show {
     ghost.style.top = `${at.y}px`;
   }
 
-  /** A screen rect turned into the stage's own coordinates (inside its border). */
-  private relative(rect: DOMRect): { x: number; y: number; width: number; height: number } {
-    const s = this.stage.getBoundingClientRect();
+  /** A stage-relative rect moved into the overlay's coordinates (inside the stage's border). */
+  private inOverlay(rect: DOMRect): { x: number; y: number; width: number; height: number } {
     return {
-      x: rect.left - s.left - this.stage.clientLeft,
-      y: rect.top - s.top - this.stage.clientTop,
+      x: rect.left - this.stage.clientLeft,
+      y: rect.top - this.stage.clientTop,
       width: rect.width,
       height: rect.height,
     };
