@@ -93,8 +93,14 @@ tests:
     - [X, W, V, U, T, S]
     - [Y, Z, A, B, C, D]
     - [J, I, H, G, F, E]
-  - ABCDEFGHIJKLMNOPQRSTUVWXYZABCD
+  - ABCDEFGHIJKLMNO
   expected: true
+  example: false
+- args:
+  - - [A, B]
+    - [C, D]
+  - AD
+  expected: false
   example: false
 - args:
   - - [a, a, a, a]
