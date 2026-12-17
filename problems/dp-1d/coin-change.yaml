@@ -67,6 +67,6 @@ tests:
   example: false
 - args:
   - [3, 7, 405, 436]
-  - 8839
-  expected: 25
+  - 2093
+  expected: 7
   example: false
