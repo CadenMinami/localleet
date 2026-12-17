@@ -1,0 +1,88 @@
+slug: copy-list-with-random-pointer
+kind: function
+method: copyRandomList
+params: [random_list]
+returns: random_list
+statement: |
+  Each node of this linked list has the usual `next` pointer plus a second
+  pointer, `random`, which can point at any node of the list or be `None`.
+
+  Return the head of a brand-new list that is an exact copy: the same values,
+  and every copied node's `next` and `random` point at the copies of the nodes
+  the originals pointed at. No pointer in your copy may lead back into the
+  original list, and the original must be left as it was.
+
+  In the examples, each node is written as `[val, random_index]`, where
+  `random_index` is the position of the node `random` points at, or `null`.
+  Your method receives just `head`.
+constraints: ['0 <= number of nodes <= 1000', '-10^4 <= Node.val <= 10^4', 'Node.random is None or a node in the list']
+starter: |
+  """
+  # Definition for a Node.
+  class Node:
+      def __init__(self, x: int, next: 'Node' = None, random: 'Node' = None):
+          self.val = int(x)
+          self.next = next
+          self.random = random
+  """
+
+  class Solution:
+      def copyRandomList(self, head: 'Optional[Node]') -> 'Optional[Node]':
+          pass
+solution: |
+  class Solution:
+      def copyRandomList(self, head: 'Optional[Node]') -> 'Optional[Node]':
+          # First pass: a copy of every node, keyed by its original.
+          copy_of = {None: None}
+          node = head
+          while node:
+              copy_of[node] = Node(node.val)
+              node = node.next
+          # Second pass: wire the copies to each other the way the originals are wired.
+          node = head
+          while node:
+              copy_of[node].next = copy_of[node.next]
+              copy_of[node].random = copy_of[node.random]
+              node = node.next
+          return copy_of[head]
+tests:
+- args:
+  - [[7, null], [13, 0], [11, 4], [10, 2], [1, 0]]
+  expected: [[7, null], [13, 0], [11, 4], [10, 2], [1, 0]]
+  example: true
+- args:
+  - [[1, 1], [2, 1]]
+  expected: [[1, 1], [2, 1]]
+  example: true
+- args:
+  - [[3, null], [3, 0], [3, null]]
+  expected: [[3, null], [3, 0], [3, null]]
+  example: true
+- args:
+  - []
+  expected: []
+  example: false
+- args:
+  - [[5, null]]
+  expected: [[5, null]]
+  example: false
+- args:
+  - [[5, 0]]
+  expected: [[5, 0]]
+  example: false
+- args:
+  - [[1, 2], [2, 0], [3, 1]]
+  expected: [[1, 2], [2, 0], [3, 1]]
+  example: false
+- args:
+  - [[-1, null], [0, null], [1, null]]
+  expected: [[-1, null], [0, null], [1, null]]
+  example: false
+- args:
+  - [[0, 7], [1, 6], [2, 5], [3, 4], [4, 3], [5, 2], [6, 1], [7, 0]]
+  expected: [[0, 7], [1, 6], [2, 5], [3, 4], [4, 3], [5, 2], [6, 1], [7, 0]]
+  example: false
+- args:
+  - [[4, 3], [4, 3], [4, 3], [4, 3]]
+  expected: [[4, 3], [4, 3], [4, 3], [4, 3]]
+  example: false

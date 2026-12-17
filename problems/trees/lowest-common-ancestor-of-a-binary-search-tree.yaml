@@ -1,0 +1,108 @@
+slug: lowest-common-ancestor-of-a-binary-search-tree
+kind: function
+method: lowestCommonAncestor
+params: [tree, node, node]
+returns: node
+statement: |
+  You get the `root` of a binary search tree and two of its nodes, `p` and `q`.
+  Return their lowest common ancestor: the deepest node that has both `p` and
+  `q` somewhere in its subtree. A node counts as being in its own subtree, so if
+  `p` sits above `q`, the answer is `p`.
+
+  In a binary search tree every value in a node's left subtree is smaller than
+  the node's value, and every value in its right subtree is larger. Use that.
+
+  The examples write `p` and `q` by their values; your method receives the
+  nodes themselves. The output shows the value of the node you return.
+constraints: ['2 <= number of nodes <= 10^5', '-10^9 <= Node.val <= 10^9', 'All values are different', 'p and q are in the tree']
+starter: |
+  # Definition for a binary tree node.
+  # class TreeNode:
+  #     def __init__(self, x):
+  #         self.val = x
+  #         self.left = None
+  #         self.right = None
+
+  class Solution:
+      def lowestCommonAncestor(self, root: 'TreeNode', p: 'TreeNode', q: 'TreeNode') -> 'TreeNode':
+          pass
+solution: |
+  class Solution:
+      def lowestCommonAncestor(self, root: 'TreeNode', p: 'TreeNode', q: 'TreeNode') -> 'TreeNode':
+          node = root
+          while node:
+              # Both on the same side: the answer is further down that side.
+              if p.val < node.val and q.val < node.val:
+                  node = node.left
+              elif p.val > node.val and q.val > node.val:
+                  node = node.right
+              else:
+                  # They split here (or one of them is this node).
+                  return node
+tests:
+- args:
+  - [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5]
+  - 2
+  - 8
+  expected: 6
+  example: true
+- args:
+  - [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5]
+  - 2
+  - 4
+  expected: 2
+  example: true
+- args:
+  - [2, 1]
+  - 2
+  - 1
+  expected: 2
+  example: true
+- args:
+  - [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5]
+  - 3
+  - 5
+  expected: 4
+  example: false
+- args:
+  - [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5]
+  - 0
+  - 5
+  expected: 2
+  example: false
+- args:
+  - [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5]
+  - 7
+  - 9
+  expected: 8
+  example: false
+- args:
+  - [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5]
+  - 3
+  - 9
+  expected: 6
+  example: false
+- args:
+  - [6, 2, 8, 0, 4, 7, 9, null, null, 3, 5]
+  - 5
+  - 5
+  expected: 5
+  example: false
+- args:
+  - [2, 1, 3]
+  - 3
+  - 1
+  expected: 2
+  example: false
+- args:
+  - [5, 3, 6, 2, 4, null, null, 1]
+  - 1
+  - 4
+  expected: 3
+  example: false
+- args:
+  - [5, 3, 6, 2, 4, null, null, 1]
+  - 1
+  - 2
+  expected: 2
+  example: false

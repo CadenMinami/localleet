@@ -1,0 +1,84 @@
+slug: reorder-list
+kind: function
+method: reorderList
+params: [linked_list]
+in_place: 0
+statement: |
+  You get the `head` of a singly linked list whose nodes, in order, are
+  `L0 → L1 → … → Ln-1 → Ln`. Rearrange it so the nodes alternate between the
+  front and the back:
+
+  `L0 → Ln → L1 → Ln-1 → L2 → Ln-2 → …`
+
+  Change the `next` links themselves; don't just swap the values stored in the
+  nodes. The method returns nothing: the judge reads the list starting from the
+  original `head` after your method finishes.
+constraints: ['1 <= number of nodes <= 5 * 10^4', '1 <= Node.val <= 1000']
+starter: |
+  # Definition for singly-linked list.
+  # class ListNode:
+  #     def __init__(self, val=0, next=None):
+  #         self.val = val
+  #         self.next = next
+
+  class Solution:
+      def reorderList(self, head: Optional[ListNode]) -> None:
+          """
+          Do not return anything, modify head in-place instead.
+          """
+          pass
+solution: |
+  class Solution:
+      def reorderList(self, head: Optional[ListNode]) -> None:
+          # Find the middle with slow/fast pointers.
+          slow, fast = head, head.next
+          while fast and fast.next:
+              slow, fast = slow.next, fast.next.next
+          # Cut the list in two and reverse the second half.
+          second, slow.next = slow.next, None
+          prev = None
+          while second:
+              second.next, prev, second = prev, second, second.next
+          # Weave the two halves together.
+          first, second = head, prev
+          while second:
+              first_next, second_next = first.next, second.next
+              first.next, second.next = second, first_next
+              first, second = first_next, second_next
+tests:
+- args:
+  - [1, 2, 3, 4]
+  expected: [1, 4, 2, 3]
+  example: true
+- args:
+  - [1, 2, 3, 4, 5]
+  expected: [1, 5, 2, 4, 3]
+  example: true
+- args:
+  - [1]
+  expected: [1]
+  example: false
+- args:
+  - [1, 2]
+  expected: [1, 2]
+  example: false
+- args:
+  - [1, 2, 3]
+  expected: [1, 3, 2]
+  example: false
+- args:
+  - [7, 7, 7, 7, 7, 7]
+  expected: [7, 7, 7, 7, 7, 7]
+  example: false
+- args:
+  - [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  expected: [1, 10, 2, 9, 3, 8, 4, 7, 5, 6]
+  example: false
+- args:
+  - [9, 1, 8, 2, 7]
+  expected: [9, 7, 1, 2, 8]
+  example: false
+- args:
+  - [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+  expected: [1, 21, 2, 20, 3, 19, 4, 18, 5, 17, 6, 16, 7, 15, 8, 14, 9, 13, 10, 12, 11]
+  example: false

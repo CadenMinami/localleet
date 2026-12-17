@@ -1,0 +1,125 @@
+slug: serialize-and-deserialize-binary-tree
+kind: function
+class_name: Codec
+method: serialize
+roundtrip: deserialize
+params: [tree]
+returns: tree
+statement: |
+  Write a class `Codec` with two methods. `serialize(root)` turns a binary tree
+  into a single string. `deserialize(data)` takes that string and rebuilds a tree
+  with exactly the same shape and values.
+
+  Any string format is fine, as long as the round trip gives back the same
+  tree. The judge calls `deserialize` on a fresh `Codec`, so it must work from
+  the string alone, and it must build new nodes.
+
+  Trees are shown in level order, with `null` for a missing child.
+constraints: ['0 <= number of nodes <= 10^4', '-1000 <= Node.val <= 1000']
+starter: |
+  # Definition for a binary tree node.
+  # class TreeNode(object):
+  #     def __init__(self, x):
+  #         self.val = x
+  #         self.left = None
+  #         self.right = None
+
+  class Codec:
+
+      def serialize(self, root):
+          """Encodes a tree to a single string.
+
+          :type root: TreeNode
+          :rtype: str
+          """
+          pass
+
+      def deserialize(self, data):
+          """Decodes your encoded data to tree.
+
+          :type data: str
+          :rtype: TreeNode
+          """
+          pass
+
+  # Your Codec object will be instantiated and called as such:
+  # ser = Codec()
+  # deser = Codec()
+  # ans = deser.deserialize(ser.serialize(root))
+solution: |
+  class Codec:
+
+      def serialize(self, root):
+          # Preorder, with "#" standing in for a missing child.
+          out = []
+          stack = [root]
+          while stack:
+              node = stack.pop()
+              if node is None:
+                  out.append("#")
+              else:
+                  out.append(str(node.val))
+                  stack.append(node.right)
+                  stack.append(node.left)
+          return ",".join(out)
+
+      def deserialize(self, data):
+          tokens = iter(data.split(","))
+          first = next(tokens)
+          if first == "#":
+              return None
+          root = TreeNode(int(first))
+          # Each stack entry is a node still waiting for a child; the flag says which side is next.
+          stack = [[root, "left"]]
+          for token in tokens:
+              node = None if token == "#" else TreeNode(int(token))
+              parent = stack[-1]
+              setattr(parent[0], parent[1], node)
+              if parent[1] == "left":
+                  parent[1] = "right"
+              else:
+                  stack.pop()
+              if node is not None:
+                  stack.append([node, "left"])
+          return root
+tests:
+- args:
+  - [1, 2, 3, null, null, 4, 5]
+  expected: [1, 2, 3, null, null, 4, 5]
+  example: true
+- args:
+  - []
+  expected: []
+  example: true
+- args:
+  - [1]
+  expected: [1]
+  example: false
+- args:
+  - [1, null, 2, null, 3, null, 4]
+  expected: [1, null, 2, null, 3, null, 4]
+  example: false
+- args:
+  - [-1, -2, -3]
+  expected: [-1, -2, -3]
+  example: false
+- args:
+  - [0, 0, 0, null, 0, 0]
+  expected: [0, 0, 0, null, 0, 0]
+  example: false
+- args:
+  - [1000, -1000, null, 7]
+  expected: [1000, -1000, null, 7]
+  example: false
+- args:
+  - [5, 4, 7, 3, null, 2, null, -1, null, 9]
+  expected: [5, 4, 7, 3, null, 2, null, -1, null, 9]
+  example: false
+- args:
+  - [12, 345, 6789, null, 10, 11]
+  expected: [12, 345, 6789, null, 10, 11]
+  example: false
+- args:
+  - [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+  expected: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+  example: false

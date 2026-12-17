@@ -1,0 +1,93 @@
+slug: course-schedule-ii
+kind: function
+method: findOrder
+compare: topo_order
+statement: |
+  There are `numCourses` courses, numbered `0` to `numCourses - 1`. Each pair
+  `[a, b]` in `prerequisites` means course `b` has to be taken before course `a`.
+
+  Return an order in which you can take every course exactly once while
+  respecting every prerequisite. If several orders work, any of them is
+  accepted. If no order works (the prerequisites go round in a circle), return
+  an empty list.
+constraints: ['1 <= numCourses <= 2000', '0 <= prerequisites.length <= numCourses * (numCourses - 1)', 'prerequisites[i].length == 2', '0 <= a, b < numCourses', 'All pairs are different']
+starter: |
+  class Solution:
+      def findOrder(self, numCourses: int, prerequisites: List[List[int]]) -> List[int]:
+          pass
+solution: |
+  class Solution:
+      def findOrder(self, numCourses: int, prerequisites: List[List[int]]) -> List[int]:
+          # Kahn's algorithm: repeatedly take a course with nothing left blocking it.
+          unlocks = defaultdict(list)
+          blockers = [0] * numCourses
+          for course, before in prerequisites:
+              unlocks[before].append(course)
+              blockers[course] += 1
+          ready = deque(c for c in range(numCourses) if blockers[c] == 0)
+          order = []
+          while ready:
+              course = ready.popleft()
+              order.append(course)
+              for nxt in unlocks[course]:
+                  blockers[nxt] -= 1
+                  if blockers[nxt] == 0:
+                      ready.append(nxt)
+          # Courses stuck in a cycle never become ready.
+          return order if len(order) == numCourses else []
+tests:
+- args:
+  - 2
+  - [[1, 0]]
+  expected: [0, 1]
+  example: true
+- args:
+  - 4
+  - [[1, 0], [2, 0], [3, 1], [3, 2]]
+  expected: [0, 1, 2, 3]
+  example: true
+- args:
+  - 1
+  - []
+  expected: [0]
+  example: true
+- args:
+  - 2
+  - [[1, 0], [0, 1]]
+  expected: []
+  example: false
+- args:
+  - 3
+  - []
+  expected: [0, 1, 2]
+  example: false
+- args:
+  - 3
+  - [[0, 1], [0, 2], [1, 2]]
+  expected: [2, 1, 0]
+  example: false
+- args:
+  - 3
+  - [[1, 0], [2, 1], [0, 2]]
+  expected: []
+  example: false
+- args:
+  - 6
+  - [[5, 4], [4, 3], [3, 2], [2, 1], [1, 0]]
+  expected: [0, 1, 2, 3, 4, 5]
+  example: false
+- args:
+  - 5
+  - [[1, 0], [2, 1], [1, 2], [4, 3]]
+  expected: []
+  example: false
+- args:
+  - 1
+  - [[0, 0]]
+  expected: []
+  example: false
+- args:
+  - 8
+  - [[1, 0], [2, 0], [3, 1], [3, 2], [4, 3], [5, 3], [6, 4], [6, 5], [7, 6]]
+  expected: [0, 1, 2, 3, 4, 5, 6, 7]
+  example: false

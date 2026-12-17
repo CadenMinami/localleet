@@ -1,0 +1,95 @@
+slug: alien-dictionary
+kind: function
+method: alienOrder
+compare: alien_order
+statement: |
+  An alien language uses lowercase English letters, but in an alphabet order
+  you don't know. You get a list `words` that is claimed to be sorted in that
+  alien order, the way a dictionary is.
+
+  Work out an alphabet order that makes the list sorted, and return it as one
+  string holding every letter that appears in `words` exactly once. When more
+  than one order works, any of them is accepted. If no order can make the list
+  sorted, return `""`.
+
+  Words are compared like in a dictionary: at the first position where two
+  words differ, the word with the earlier letter comes first. If one word is
+  the start of the other, the shorter one must come first.
+constraints: ['1 <= words.length <= 100', '1 <= words[i].length <= 100', 'words[i] has only lowercase English letters']
+starter: |
+  class Solution:
+      def alienOrder(self, words: List[str]) -> str:
+          pass
+solution: |
+  class Solution:
+      def alienOrder(self, words: List[str]) -> str:
+          after = {ch: set() for word in words for ch in word}
+          # Each neighbouring pair of words tells us at most one letter order.
+          for first, second in zip(words, words[1:]):
+              for a, b in zip(first, second):
+                  if a != b:
+                      after[a].add(b)
+                      break
+              else:
+                  if len(first) > len(second):
+                      return ""  # a longer word can't come before its own start
+          # Topological sort (Kahn's algorithm) over the letters.
+          blockers = {ch: 0 for ch in after}
+          for ch in after:
+              for nxt in after[ch]:
+                  blockers[nxt] += 1
+          ready = deque(ch for ch in after if blockers[ch] == 0)
+          order = []
+          while ready:
+              ch = ready.popleft()
+              order.append(ch)
+              for nxt in after[ch]:
+                  blockers[nxt] -= 1
+                  if blockers[nxt] == 0:
+                      ready.append(nxt)
+          return "".join(order) if len(order) == len(after) else ""
+tests:
+- args:
+  - [wrt, wrf, er, ett, rftt]
+  expected: wertf
+  example: true
+- args:
+  - [z, x]
+  expected: zx
+  example: true
+- args:
+  - [z, x, z]
+  expected: ''
+  example: true
+- args:
+  - [abc, ab]
+  expected: ''
+  example: false
+- args:
+  - [z, z]
+  expected: z
+  example: false
+- args:
+  - [a]
+  expected: a
+  example: false
+- args:
+  - [ab, adc]
+  expected: abcd
+  example: false
+- args:
+  - [baa, abcd, abca, cab, cad]
+  expected: bdac
+  example: false
+- args:
+  - [caa, aaa, aab]
+  expected: cab
+  example: false
+- args:
+  - [ac, ab, zc, zb]
+  expected: acbz
+  example: false
+- args:
+  - [x, xy, xyz]
+  expected: xyz
+  example: false
