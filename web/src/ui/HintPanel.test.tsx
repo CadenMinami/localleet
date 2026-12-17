@@ -66,41 +66,53 @@ test('HintPanel labels each question', async () => {
   expect(screen.getByText('A nudge, please.')).toBeTruthy();
 });
 
-test('HintPanel scrolls the newest reply into view', async () => {
-  const scroll = vi.fn();
+// The panel sits inside the hints pane, which is the thing that scrolls. Give the
+// pane a fake scrollTo so the tests can see where it was asked to go.
+function renderInPane(stream: ReturnType<typeof fakeStream>) {
+  const pane = document.createElement('section');
+  pane.className = 'pane pane-hints is-active';
+  document.body.appendChild(pane);
+  const paneScroll = vi.fn();
+  pane.scrollTo = paneScroll as unknown as typeof pane.scrollTo;
+  render(<HintPanel problem={problem} code="" failingTest={null} onLevelShown={() => {}} stream={stream} />, { container: pane });
+  return paneScroll;
+}
+
+test('HintPanel scrolls only its pane to the newest reply, never the page', async () => {
+  const intoView = vi.fn();
   const original = Element.prototype.scrollIntoView;
-  Element.prototype.scrollIntoView = scroll;
+  Element.prototype.scrollIntoView = intoView;
+  const pageScroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   try {
-    render(<HintPanel problem={problem} code="" failingTest={null} onLevelShown={() => {}}
-                      stream={fakeStream([['one ', 'two ', 'three'], ['next']])} />);
+    const paneScroll = renderInPane(fakeStream([['one ', 'two ', 'three'], ['next']]));
     fireEvent.click(screen.getByRole('button', { name: 'Nudge' }));
     await screen.findByText('one two three');
     // Once per reply, not once per streamed chunk.
-    expect(scroll).toHaveBeenCalledTimes(1);
-    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }));
+    expect(paneScroll).toHaveBeenCalledTimes(1);
+    expect(paneScroll).toHaveBeenCalledWith(expect.objectContaining({ top: expect.any(Number) }));
     fireEvent.click(screen.getByRole('button', { name: 'Approach' }));
     await screen.findByText('next');
-    expect(scroll).toHaveBeenCalledTimes(2);
+    expect(paneScroll).toHaveBeenCalledTimes(2);
+    // scrollIntoView would also move the document, pushing the header off screen.
+    expect(intoView).not.toHaveBeenCalled();
+    expect(pageScroll).not.toHaveBeenCalled();
   } finally {
     Element.prototype.scrollIntoView = original;
+    pageScroll.mockRestore();
   }
 });
 
 test('the scroll is instant when reduced motion is asked for', async () => {
-  const scroll = vi.fn();
-  const original = Element.prototype.scrollIntoView;
-  Element.prototype.scrollIntoView = scroll;
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('prefers-reduced-motion: reduce'), media: query,
     addEventListener: () => {}, removeEventListener: () => {},
   }));
   try {
-    render(<HintPanel problem={problem} code="" failingTest={null} onLevelShown={() => {}} stream={fakeStream([['quiet']])} />);
+    const paneScroll = renderInPane(fakeStream([['quiet']]));
     fireEvent.click(screen.getByRole('button', { name: 'Nudge' }));
     await screen.findByText('quiet');
-    expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' });
+    expect(paneScroll).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'auto' }));
   } finally {
-    Element.prototype.scrollIntoView = original;
     vi.unstubAllGlobals();
   }
 });

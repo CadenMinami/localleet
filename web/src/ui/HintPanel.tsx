@@ -19,6 +19,17 @@ const LEVELS: { level: 1 | 2 | 3; label: string; asks: string }[] = [
 
 interface Exchange { asked: string; reply: string; level: HintLevel }
 
+// The box the hints scroll inside: the solve screen's pane, or failing that the
+// nearest parent that scrolls on its own. Never the page itself.
+function scrollingPane(from: HTMLElement): HTMLElement | null {
+  const pane = from.closest<HTMLElement>('.pane');
+  if (pane) return pane;
+  for (let el = from.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(el).overflowY)) return el;
+  }
+  return null;
+}
+
 export function HintPanel({ problem, code, failingTest, onLevelShown, stream = streamHint }: HintSlotProps & { stream?: StreamFn }) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [shown, setShown] = useState<HintLevel>(0);
@@ -37,7 +48,13 @@ export function HintPanel({ problem, code, failingTest, onLevelShown, stream = s
     const newest = exchanges[exchanges.length - 1];
     if (!newest?.reply || scrolledTo.current >= exchanges.length) return;
     scrolledTo.current = exchanges.length;
-    newestReply.current?.scrollIntoView?.({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    const reply = newestReply.current;
+    const pane = reply && scrollingPane(reply);
+    if (!reply || !pane) return;
+    // Scroll the pane itself rather than using scrollIntoView, which also scrolls the
+    // whole page and pushes the app header off the top of a phone screen.
+    const top = pane.scrollTop + reply.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    pane.scrollTo?.({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [exchanges]);
 
   const ask = async (level: 1 | 2 | 3 | null, q: string | null) => {
