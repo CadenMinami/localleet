@@ -966,6 +966,8 @@ select, input[type='date'], input[type='text'], textarea {
 
 /* Headings: 700 instead of 900, with h2 a clear step above body text. */
 .calm h1 { font-size: var(--text-xl); font-weight: 700; }
+/* The solve title shares a row with the back button and difficulty, so it stays smaller. */
+.calm .solve-head h1 { font-size: var(--text-lg); }
 .calm h2 { font-size: var(--text-lg); font-weight: 700; }
 
 /* Body and statement text at 500, a touch firmer than regular. Things below that
@@ -973,7 +975,6 @@ select, input[type='date'], input[type='text'], textarea {
 .calm { font-weight: 500; }
 .calm .pane-visualize { font-weight: 400; }
 .calm :is(.last-time p, .last-time details p, .reflect-hint, .asked, .hint-offline, .sheet-table .pinned a) { font-weight: 500; }
-.calm :is(select, input[type='date'], input[type='text'], textarea) { font-weight: 500; }
 
 /* Labels and tabs at 600, in normal case. */
 .calm :is(.solve-tabs button, .reflect-q:not(h2), .filters label, .confirm-text, .asked-label, .chip-label,
@@ -983,7 +984,6 @@ select, input[type='date'], input[type='text'], textarea {
 .calm button:not(.primary):not(.pane-visualize *) { font-weight: 600; }
 .calm .difficulty { font-weight: 600; }
 .calm .reflect-banner { font-weight: 600; }
-.calm .results h2 { font-weight: 700; }
 
 /* The current tab is underlined in ink, not green: green means "next" elsewhere. */
 .calm .solve-tabs button.is-active { border-bottom-color: var(--ink); }
@@ -991,8 +991,9 @@ select, input[type='date'], input[type='text'], textarea {
   .calm .solve-tabs button.is-left, .calm .solve-tabs button.is-right { border-bottom-color: var(--ink); }
 }
 
-/* Flat surfaces: no bottom press edge, and every border the same width. */
-.calm :is(.secondary, .chip):not(.pane-visualize *) { box-shadow: none; }
-.calm :is(.secondary, .chip):not(.pane-visualize *):active:not(:disabled) { transform: none; box-shadow: none; }
-.calm :is(select, input[type='date'], input[type='text'], textarea) { border-bottom-width: 2px; }
+/* Flat surfaces: no bottom press edge, and every border the same width. Only Run
+   (.run) and the .primary actions keep their raised edge here. */
+.calm :is(.secondary, .chip, .blue, .danger):not(.run):not(.pane-visualize *) { box-shadow: none; }
+.calm :is(.secondary, .chip, .blue, .danger):not(.run):not(.pane-visualize *):active:not(:disabled) { transform: none; box-shadow: none; }
+.calm :is(select, input[type='date'], input[type='text'], textarea) { font-weight: 500; border-bottom-width: 2px; }
 .calm :is(.test details, .test.failed details, .test.passed details, .hint-offline) { box-shadow: none; }

@@ -270,7 +270,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
           <>
             <button type="button" class="quiet" onClick={() => setConfirmGiveUp(true)}>Give up</button>
             <span class="spacer" />
-            <button type="button" class="secondary" disabled={!!running || code === null} onClick={() => void run('run')}>
+            <button type="button" class="secondary run" disabled={!!running || code === null} onClick={() => void run('run')}>
               {running === 'run' ? 'Running…' : 'Run'}
             </button>
             <button type="button" class="primary" disabled={!!running || code === null} onClick={() => void run('submit')}>

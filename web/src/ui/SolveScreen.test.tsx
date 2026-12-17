@@ -404,3 +404,8 @@ test('the solve screen uses the calm style', async () => {
   const tabs = await screen.findByRole('tablist', { name: 'Sections' });
   expect(tabs.closest('.screen')?.classList.contains('calm')).toBe(true);
 });
+
+test('Run is marked so the calm style keeps its raised edge', async () => {
+  setup(() => ({ timedOut: false, results: [pass(0)] }));
+  expect((await ready('Run')).classList.contains('run')).toBe(true);
+});
