@@ -1,0 +1,74 @@
+slug: letter-combinations-of-a-phone-number
+kind: function
+method: letterCombinations
+compare: unordered
+statement: |
+  On an old phone keypad each digit from `2` to `9` stands for a few letters:
+
+  - `2`: abc, `3`: def, `4`: ghi, `5`: jkl
+  - `6`: mno, `7`: pqrs, `8`: tuv, `9`: wxyz
+
+  Given a string `digits`, return every string you could spell by picking one
+  letter for each digit, in order. The strings can be in any order. If `digits` is
+  empty, return an empty list.
+constraints: [0 <= digits.length <= 4, 'digits[i] is a digit from 2 to 9']
+starter: |
+  class Solution:
+      def letterCombinations(self, digits: str) -> List[str]:
+          pass
+solution: |
+  class Solution:
+      def letterCombinations(self, digits: str) -> List[str]:
+          if not digits:
+              return []
+          keys = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+                  "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz"}
+          result = []
+
+          def build(i: int, word: str) -> None:
+              if i == len(digits):
+                  result.append(word)
+                  return
+              for letter in keys[digits[i]]:
+                  build(i + 1, word + letter)
+
+          build(0, "")
+          return result
+tests:
+- args: ['23']
+  expected: [ad, ae, af, bd, be, bf, cd, ce, cf]
+  example: true
+- args: ['']
+  expected: []
+  example: true
+- args: ['2']
+  expected: [a, b, c]
+  example: false
+- args: ['9']
+  expected: [w, x, y, z]
+  example: false
+- args: ['79']
+  expected: [pw, px, py, pz, qw, qx, qy, qz, rw, rx, ry, rz, sw, sx, sy, sz]
+  example: false
+- args: ['22']
+  expected: [aa, ab, ac, ba, bb, bc, ca, cb, cc]
+  example: false
+- args: ['234']
+  expected: [adg, adh, adi, aeg, aeh, aei, afg, afh, afi, bdg, bdh, bdi, beg, beh, bei, bfg, bfh, bfi, cdg, cdh, cdi, ceg,
+    ceh, cei, cfg, cfh, cfi]
+  example: false
+- args: ['7979']
+  expected: [pwpw, pwpx, pwpy, pwpz, pwqw, pwqx, pwqy, pwqz, pwrw, pwrx, pwry, pwrz, pwsw, pwsx, pwsy, pwsz, pxpw, pxpx, pxpy,
+    pxpz, pxqw, pxqx, pxqy, pxqz, pxrw, pxrx, pxry, pxrz, pxsw, pxsx, pxsy, pxsz, pypw, pypx, pypy, pypz, pyqw, pyqx, pyqy,
+    pyqz, pyrw, pyrx, pyry, pyrz, pysw, pysx, pysy, pysz, pzpw, pzpx, pzpy, pzpz, pzqw, pzqx, pzqy, pzqz, pzrw, pzrx, pzry,
+    pzrz, pzsw, pzsx, pzsy, pzsz, qwpw, qwpx, qwpy, qwpz, qwqw, qwqx, qwqy, qwqz, qwrw, qwrx, qwry, qwrz, qwsw, qwsx, qwsy,
+    qwsz, qxpw, qxpx, qxpy, qxpz, qxqw, qxqx, qxqy, qxqz, qxrw, qxrx, qxry, qxrz, qxsw, qxsx, qxsy, qxsz, qypw, qypx, qypy,
+    qypz, qyqw, qyqx, qyqy, qyqz, qyrw, qyrx, qyry, qyrz, qysw, qysx, qysy, qysz, qzpw, qzpx, qzpy, qzpz, qzqw, qzqx, qzqy,
+    qzqz, qzrw, qzrx, qzry, qzrz, qzsw, qzsx, qzsy, qzsz, rwpw, rwpx, rwpy, rwpz, rwqw, rwqx, rwqy, rwqz, rwrw, rwrx, rwry,
+    rwrz, rwsw, rwsx, rwsy, rwsz, rxpw, rxpx, rxpy, rxpz, rxqw, rxqx, rxqy, rxqz, rxrw, rxrx, rxry, rxrz, rxsw, rxsx, rxsy,
+    rxsz, rypw, rypx, rypy, rypz, ryqw, ryqx, ryqy, ryqz, ryrw, ryrx, ryry, ryrz, rysw, rysx, rysy, rysz, rzpw, rzpx, rzpy,
+    rzpz, rzqw, rzqx, rzqy, rzqz, rzrw, rzrx, rzry, rzrz, rzsw, rzsx, rzsy, rzsz, swpw, swpx, swpy, swpz, swqw, swqx, swqy,
+    swqz, swrw, swrx, swry, swrz, swsw, swsx, swsy, swsz, sxpw, sxpx, sxpy, sxpz, sxqw, sxqx, sxqy, sxqz, sxrw, sxrx, sxry,
+    sxrz, sxsw, sxsx, sxsy, sxsz, sypw, sypx, sypy, sypz, syqw, syqx, syqy, syqz, syrw, syrx, syry, syrz, sysw, sysx, sysy,
+    sysz, szpw, szpx, szpy, szpz, szqw, szqx, szqy, szqz, szrw, szrx, szry, szrz, szsw, szsx, szsy, szsz]
+  example: false

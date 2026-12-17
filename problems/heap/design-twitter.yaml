@@ -1,0 +1,989 @@
+slug: design-twitter
+kind: design
+class_name: Twitter
+statement: |
+  Build a tiny version of Twitter, class `Twitter`, where users post tweets,
+  follow each other, and read a news feed:
+
+  - `Twitter()` starts with no users, tweets, or follows.
+  - `postTweet(userId, tweetId)` has `userId` post a new tweet with the id
+    `tweetId`. Every tweet id is unique.
+  - `getNewsFeed(userId)` returns the ids of the 10 newest tweets posted by
+    `userId` or by anyone `userId` follows, newest first (fewer if there aren't 10).
+  - `follow(followerId, followeeId)` makes `followerId` follow `followeeId`.
+  - `unfollow(followerId, followeeId)` stops that; doing it when they don't follow
+    does nothing.
+
+  "Newest" means most recently posted, not the biggest id. A user always sees
+  their own tweets, whether or not they follow themselves.
+constraints: ['1 <= userId, followerId, followeeId <= 500', 0 <= tweetId <= 10^4, All tweet ids are different, At most 3 *
+    10^4 calls in total]
+starter: |
+  class Twitter:
+
+      def __init__(self):
+          pass
+
+      def postTweet(self, userId: int, tweetId: int) -> None:
+          pass
+
+      def getNewsFeed(self, userId: int) -> List[int]:
+          pass
+
+      def follow(self, followerId: int, followeeId: int) -> None:
+          pass
+
+      def unfollow(self, followerId: int, followeeId: int) -> None:
+          pass
+solution: |
+  class Twitter:
+
+      def __init__(self):
+          self.time = 0
+          self.tweets = defaultdict(list)    # user -> [(time, tweetId), ...] oldest first
+          self.following = defaultdict(set)  # user -> users they follow
+
+      def postTweet(self, userId: int, tweetId: int) -> None:
+          self.tweets[userId].append((self.time, tweetId))
+          self.time += 1
+
+      def getNewsFeed(self, userId: int) -> List[int]:
+          # Merge each relevant user's newest tweets with a max-heap on time.
+          heap = []
+          for user in self.following[userId] | {userId}:
+              posts = self.tweets[user]
+              if posts:
+                  i = len(posts) - 1
+                  heap.append((-posts[i][0], posts[i][1], user, i))
+          heapify(heap)
+          feed = []
+          while heap and len(feed) < 10:
+              _, tweet, user, i = heappop(heap)
+              feed.append(tweet)
+              if i > 0:
+                  t, nxt = self.tweets[user][i - 1]
+                  heappush(heap, (-t, nxt, user, i - 1))
+          return feed
+
+      def follow(self, followerId: int, followeeId: int) -> None:
+          self.following[followerId].add(followeeId)
+
+      def unfollow(self, followerId: int, followeeId: int) -> None:
+          self.following[followerId].discard(followeeId)
+tests:
+- ops: [Twitter, postTweet, getNewsFeed, follow, postTweet, getNewsFeed, unfollow, getNewsFeed]
+  args:
+  - []
+  - [1, 5]
+  - [1]
+  - [1, 2]
+  - [2, 6]
+  - [1]
+  - [1, 2]
+  - [1]
+  expected:
+  - null
+  - null
+  - [5]
+  - null
+  - null
+  - [6, 5]
+  - null
+  - [5]
+  example: true
+- ops: [Twitter, postTweet, postTweet, follow, getNewsFeed, getNewsFeed]
+  args:
+  - []
+  - [1, 10]
+  - [2, 20]
+  - [2, 1]
+  - [2]
+  - [1]
+  expected:
+  - null
+  - null
+  - null
+  - null
+  - [20, 10]
+  - [10]
+  example: true
+- ops: [Twitter, getNewsFeed]
+  args:
+  - []
+  - [1]
+  expected:
+  - null
+  - []
+  example: false
+- ops: [Twitter, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet,
+    postTweet, postTweet, getNewsFeed]
+  args:
+  - []
+  - [1, 1]
+  - [1, 2]
+  - [1, 3]
+  - [1, 4]
+  - [1, 5]
+  - [1, 6]
+  - [1, 7]
+  - [1, 8]
+  - [1, 9]
+  - [1, 10]
+  - [1, 11]
+  - [1, 12]
+  - [1]
+  expected:
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]
+  example: false
+- ops: [Twitter, postTweet, postTweet, postTweet, follow, getNewsFeed]
+  args:
+  - []
+  - [1, 50]
+  - [2, 3]
+  - [1, 9]
+  - [1, 2]
+  - [1]
+  expected:
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [9, 3, 50]
+  example: false
+- ops: [Twitter, follow, follow, postTweet, unfollow, follow, postTweet, getNewsFeed, unfollow, getNewsFeed, unfollow, getNewsFeed]
+  args:
+  - []
+  - [1, 2]
+  - [1, 2]
+  - [2, 7]
+  - [1, 3]
+  - [1, 1]
+  - [1, 8]
+  - [1]
+  - [1, 2]
+  - [1]
+  - [1, 1]
+  - [1]
+  expected:
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [8, 7]
+  - null
+  - [8]
+  - null
+  - [8]
+  example: false
+- ops: [Twitter, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet, postTweet,
+    postTweet, postTweet, follow, follow, getNewsFeed, postTweet, getNewsFeed]
+  args:
+  - []
+  - [3, 100]
+  - [3, 101]
+  - [3, 102]
+  - [3, 103]
+  - [3, 104]
+  - [3, 105]
+  - [4, 200]
+  - [4, 201]
+  - [4, 202]
+  - [4, 203]
+  - [4, 204]
+  - [4, 205]
+  - [5, 3]
+  - [5, 4]
+  - [5]
+  - [5, 1]
+  - [5]
+  expected:
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [205, 204, 203, 202, 201, 200, 105, 104, 103, 102]
+  - null
+  - [1, 205, 204, 203, 202, 201, 200, 105, 104, 103]
+  example: false
+- ops: [Twitter, follow, getNewsFeed, getNewsFeed]
+  args:
+  - []
+  - [1, 2]
+  - [1]
+  - [2]
+  expected:
+  - null
+  - null
+  - []
+  - []
+  example: false
+- ops: [Twitter, unfollow, postTweet, follow, getNewsFeed, unfollow, follow, follow, postTweet, follow, postTweet, postTweet,
+    follow, unfollow, postTweet, unfollow, follow, postTweet, follow, follow, postTweet, postTweet, postTweet, postTweet,
+    postTweet, unfollow, getNewsFeed, postTweet, getNewsFeed, getNewsFeed, follow, getNewsFeed, follow, postTweet, postTweet,
+    follow, getNewsFeed, getNewsFeed, unfollow, getNewsFeed, getNewsFeed, unfollow, postTweet, getNewsFeed, postTweet, unfollow,
+    postTweet, unfollow, getNewsFeed, unfollow, postTweet, follow, follow, postTweet, getNewsFeed, postTweet, follow, postTweet,
+    postTweet, postTweet, postTweet, unfollow, follow, follow, postTweet, postTweet, getNewsFeed, getNewsFeed, postTweet,
+    getNewsFeed, getNewsFeed, postTweet, unfollow, getNewsFeed, unfollow, unfollow, postTweet, follow, postTweet, follow,
+    unfollow, postTweet, getNewsFeed, follow, follow, follow, follow, unfollow, follow, postTweet, follow, postTweet, follow,
+    follow, postTweet, postTweet, getNewsFeed, postTweet, postTweet, follow, postTweet, getNewsFeed, follow, getNewsFeed,
+    postTweet, follow, postTweet, follow, postTweet, postTweet, follow, follow, postTweet, unfollow, follow, getNewsFeed,
+    postTweet, postTweet, postTweet, postTweet, postTweet, postTweet, getNewsFeed, postTweet, follow, unfollow, follow, follow,
+    postTweet, follow, getNewsFeed, postTweet, postTweet, getNewsFeed, getNewsFeed, getNewsFeed, postTweet, postTweet, getNewsFeed,
+    postTweet, postTweet, follow, postTweet, postTweet, getNewsFeed, postTweet, postTweet, postTweet, postTweet, postTweet,
+    unfollow, follow, postTweet, follow, follow, postTweet, postTweet, getNewsFeed, getNewsFeed, getNewsFeed, postTweet, follow,
+    unfollow, postTweet, postTweet, follow, postTweet, postTweet, postTweet, follow, getNewsFeed, follow, getNewsFeed, getNewsFeed,
+    postTweet, getNewsFeed, postTweet, getNewsFeed, getNewsFeed, follow, getNewsFeed, postTweet, getNewsFeed, postTweet, postTweet,
+    getNewsFeed, postTweet, getNewsFeed, postTweet, getNewsFeed, postTweet, postTweet, follow, postTweet, postTweet, getNewsFeed,
+    follow, postTweet, postTweet, postTweet, follow]
+  args:
+  - []
+  - [5, 3]
+  - [2, 1]
+  - [7, 2]
+  - [3]
+  - [4, 2]
+  - [2, 5]
+  - [2, 4]
+  - [3, 2]
+  - [8, 4]
+  - [5, 3]
+  - [1, 5]
+  - [6, 1]
+  - [5, 8]
+  - [1, 8]
+  - [1, 5]
+  - [6, 1]
+  - [1, 11]
+  - [6, 3]
+  - [6, 3]
+  - [4, 14]
+  - [5, 17]
+  - [3, 18]
+  - [1, 19]
+  - [6, 22]
+  - [1, 2]
+  - [3]
+  - [7, 23]
+  - [3]
+  - [2]
+  - [4, 1]
+  - [4]
+  - [6, 8]
+  - [2, 25]
+  - [2, 26]
+  - [2, 4]
+  - [2]
+  - [1]
+  - [8, 4]
+  - [3]
+  - [5]
+  - [1, 7]
+  - [6, 28]
+  - [7]
+  - [6, 29]
+  - [8, 2]
+  - [1, 32]
+  - [2, 5]
+  - [3]
+  - [8, 4]
+  - [5, 35]
+  - [1, 2]
+  - [8, 5]
+  - [8, 36]
+  - [2]
+  - [6, 38]
+  - [5, 7]
+  - [7, 40]
+  - [1, 42]
+  - [7, 45]
+  - [7, 47]
+  - [5, 6]
+  - [4, 1]
+  - [6, 4]
+  - [5, 50]
+  - [3, 52]
+  - [8]
+  - [1]
+  - [1, 53]
+  - [7]
+  - [7]
+  - [4, 55]
+  - [3, 2]
+  - [8]
+  - [5, 2]
+  - [4, 8]
+  - [6, 58]
+  - [7, 3]
+  - [3, 59]
+  - [2, 6]
+  - [7, 6]
+  - [1, 62]
+  - [3]
+  - [7, 8]
+  - [3, 1]
+  - [5, 6]
+  - [6, 5]
+  - [8, 4]
+  - [1, 8]
+  - [4, 65]
+  - [5, 4]
+  - [7, 66]
+  - [7, 6]
+  - [7, 4]
+  - [7, 68]
+  - [2, 69]
+  - [3]
+  - [3, 71]
+  - [2, 73]
+  - [5, 4]
+  - [1, 76]
+  - [1]
+  - [4, 8]
+  - [2]
+  - [5, 79]
+  - [6, 2]
+  - [3, 80]
+  - [3, 6]
+  - [2, 83]
+  - [5, 84]
+  - [4, 1]
+  - [6, 1]
+  - [5, 87]
+  - [8, 6]
+  - [1, 7]
+  - [1]
+  - [4, 89]
+  - [3, 90]
+  - [2, 93]
+  - [7, 96]
+  - [8, 97]
+  - [5, 100]
+  - [2]
+  - [3, 103]
+  - [4, 1]
+  - [3, 5]
+  - [7, 8]
+  - [2, 4]
+  - [4, 104]
+  - [7, 1]
+  - [3]
+  - [5, 105]
+  - [5, 108]
+  - [4]
+  - [8]
+  - [8]
+  - [5, 109]
+  - [4, 112]
+  - [5]
+  - [1, 113]
+  - [1, 116]
+  - [5, 7]
+  - [2, 117]
+  - [8, 118]
+  - [8]
+  - [6, 120]
+  - [8, 122]
+  - [6, 125]
+  - [2, 128]
+  - [8, 131]
+  - [3, 7]
+  - [5, 1]
+  - [7, 132]
+  - [2, 8]
+  - [7, 6]
+  - [2, 134]
+  - [6, 135]
+  - [1]
+  - [6]
+  - [6]
+  - [5, 137]
+  - [1, 2]
+  - [3, 2]
+  - [1, 138]
+  - [2, 140]
+  - [7, 5]
+  - [5, 141]
+  - [3, 142]
+  - [2, 143]
+  - [8, 1]
+  - [4]
+  - [5, 4]
+  - [5]
+  - [7]
+  - [5, 144]
+  - [7]
+  - [2, 147]
+  - [5]
+  - [2]
+  - [6, 4]
+  - [5]
+  - [3, 150]
+  - [4]
+  - [6, 151]
+  - [7, 152]
+  - [8]
+  - [1, 153]
+  - [3]
+  - [2, 155]
+  - [7]
+  - [6, 158]
+  - [3, 161]
+  - [8, 2]
+  - [7, 164]
+  - [2, 166]
+  - [8]
+  - [6, 1]
+  - [2, 169]
+  - [5, 171]
+  - [6, 174]
+  - [5, 8]
+  expected:
+  - null
+  - null
+  - null
+  - null
+  - []
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [18, 2]
+  - null
+  - [18, 2]
+  - [17, 14, 3, 1]
+  - null
+  - [19, 14, 11, 8, 5]
+  - null
+  - null
+  - null
+  - null
+  - [26, 25, 17, 14, 3, 1]
+  - [19, 11, 8, 5]
+  - null
+  - [18, 2]
+  - [17, 3]
+  - null
+  - null
+  - [26, 25, 23, 1]
+  - null
+  - null
+  - null
+  - null
+  - [18, 2]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [26, 25, 14, 1]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [50, 36, 35, 17, 3]
+  - [42, 32, 26, 25, 19, 11, 8, 5, 1]
+  - null
+  - [47, 45, 40, 26, 25, 23, 1]
+  - [47, 45, 40, 26, 25, 23, 1]
+  - null
+  - null
+  - [50, 36, 35, 17, 3]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [59, 52, 18, 2]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [62, 59, 53, 52, 42, 32, 19, 18, 11, 8]
+  - null
+  - null
+  - null
+  - null
+  - [76, 73, 69, 62, 53, 42, 36, 32, 26, 25]
+  - null
+  - [73, 69, 65, 58, 55, 38, 29, 28, 26, 25]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [83, 76, 73, 69, 68, 66, 62, 53, 47, 45]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [93, 89, 83, 73, 69, 65, 58, 55, 38, 29]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [103, 90, 80, 76, 71, 62, 59, 58, 53, 52]
+  - null
+  - null
+  - [104, 97, 89, 76, 65, 62, 55, 53, 42, 36]
+  - [108, 105, 100, 97, 87, 84, 79, 50, 36, 35]
+  - [108, 105, 100, 97, 87, 84, 79, 50, 36, 35]
+  - null
+  - null
+  - [112, 109, 108, 105, 104, 100, 96, 89, 87, 84]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [118, 109, 108, 105, 100, 97, 87, 84, 79, 50]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [134, 132, 131, 128, 122, 118, 117, 116, 113, 97]
+  - [135, 134, 131, 128, 125, 122, 120, 118, 117, 116]
+  - [135, 134, 131, 128, 125, 122, 120, 118, 117, 116]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [138, 131, 122, 118, 116, 113, 112, 104, 97, 89]
+  - null
+  - [141, 138, 137, 135, 132, 125, 120, 116, 113, 112]
+  - [143, 142, 141, 140, 138, 137, 135, 134, 132, 131]
+  - null
+  - [144, 143, 142, 141, 140, 138, 137, 135, 134, 132]
+  - null
+  - [144, 141, 138, 137, 135, 132, 125, 120, 116, 113]
+  - [147, 143, 140, 135, 134, 131, 128, 125, 122, 120]
+  - null
+  - [144, 141, 138, 137, 135, 132, 125, 120, 116, 113]
+  - null
+  - [138, 131, 122, 118, 116, 113, 112, 104, 97, 89]
+  - null
+  - null
+  - [144, 141, 138, 137, 131, 122, 118, 116, 113, 109]
+  - null
+  - [153, 151, 150, 142, 138, 135, 125, 120, 116, 113]
+  - null
+  - [155, 153, 152, 151, 150, 147, 144, 143, 142, 141]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [166, 155, 153, 147, 144, 143, 141, 140, 138, 137]
+  - null
+  - null
+  - null
+  - null
+  - null
+  example: false
+- ops: [Twitter, follow, postTweet, postTweet, postTweet, postTweet, postTweet, getNewsFeed, postTweet, follow, follow, postTweet,
+    getNewsFeed, getNewsFeed, postTweet, getNewsFeed, follow, postTweet, unfollow, postTweet, postTweet, getNewsFeed, follow,
+    postTweet, follow, postTweet, postTweet, postTweet, getNewsFeed, postTweet, unfollow, getNewsFeed, postTweet, getNewsFeed,
+    postTweet, postTweet, getNewsFeed, postTweet, getNewsFeed, postTweet, postTweet, postTweet, postTweet, postTweet, getNewsFeed,
+    getNewsFeed, unfollow, follow, getNewsFeed, postTweet, getNewsFeed, unfollow, postTweet, follow, postTweet, postTweet,
+    getNewsFeed, postTweet, postTweet, postTweet, postTweet, getNewsFeed, follow, postTweet, follow, postTweet, postTweet,
+    unfollow, follow, getNewsFeed, postTweet, postTweet, getNewsFeed, postTweet, postTweet, follow, postTweet, getNewsFeed,
+    postTweet, unfollow, follow, getNewsFeed, postTweet, postTweet, getNewsFeed, unfollow, postTweet, unfollow, postTweet,
+    follow, getNewsFeed, postTweet, getNewsFeed, getNewsFeed, postTweet, follow, getNewsFeed, getNewsFeed, postTweet, follow,
+    postTweet, follow, follow, follow, postTweet, getNewsFeed, getNewsFeed, getNewsFeed, postTweet, postTweet, getNewsFeed,
+    follow, postTweet, unfollow, getNewsFeed, getNewsFeed, postTweet, postTweet, getNewsFeed, postTweet, postTweet, follow,
+    postTweet, postTweet, unfollow, follow, getNewsFeed, postTweet, postTweet, postTweet, follow, postTweet, postTweet, follow,
+    postTweet, postTweet, postTweet, unfollow, getNewsFeed, postTweet, postTweet, postTweet, postTweet, unfollow, postTweet,
+    getNewsFeed, getNewsFeed, getNewsFeed, follow, getNewsFeed, postTweet]
+  args:
+  - []
+  - [2, 1]
+  - [3, 1]
+  - [3, 4]
+  - [1, 7]
+  - [2, 10]
+  - [2, 12]
+  - [2]
+  - [1, 15]
+  - [3, 2]
+  - [2, 3]
+  - [1, 17]
+  - [2]
+  - [2]
+  - [2, 20]
+  - [3]
+  - [1, 3]
+  - [2, 21]
+  - [3, 1]
+  - [1, 22]
+  - [1, 25]
+  - [2]
+  - [2, 1]
+  - [3, 27]
+  - [3, 1]
+  - [2, 29]
+  - [3, 31]
+  - [2, 33]
+  - [3]
+  - [2, 36]
+  - [1, 3]
+  - [1]
+  - [3, 39]
+  - [2]
+  - [2, 40]
+  - [2, 42]
+  - [1]
+  - [3, 45]
+  - [2]
+  - [2, 46]
+  - [2, 47]
+  - [1, 48]
+  - [1, 50]
+  - [1, 52]
+  - [1]
+  - [3]
+  - [3, 1]
+  - [2, 1]
+  - [3]
+  - [3, 54]
+  - [3]
+  - [3, 1]
+  - [1, 57]
+  - [1, 2]
+  - [1, 59]
+  - [3, 61]
+  - [1]
+  - [2, 63]
+  - [3, 66]
+  - [2, 67]
+  - [3, 68]
+  - [1]
+  - [3, 1]
+  - [3, 69]
+  - [3, 2]
+  - [3, 70]
+  - [1, 73]
+  - [1, 3]
+  - [1, 2]
+  - [3]
+  - [3, 75]
+  - [1, 76]
+  - [3]
+  - [3, 77]
+  - [2, 78]
+  - [1, 2]
+  - [1, 81]
+  - [2]
+  - [3, 83]
+  - [1, 2]
+  - [2, 3]
+  - [2]
+  - [3, 86]
+  - [3, 88]
+  - [1]
+  - [2, 3]
+  - [3, 90]
+  - [1, 3]
+  - [3, 93]
+  - [2, 3]
+  - [2]
+  - [2, 96]
+  - [2]
+  - [1]
+  - [3, 97]
+  - [1, 2]
+  - [1]
+  - [1]
+  - [1, 98]
+  - [2, 1]
+  - [3, 99]
+  - [2, 3]
+  - [2, 3]
+  - [1, 3]
+  - [3, 100]
+  - [2]
+  - [1]
+  - [2]
+  - [2, 101]
+  - [2, 102]
+  - [1]
+  - [3, 2]
+  - [3, 104]
+  - [2, 3]
+  - [3]
+  - [3]
+  - [1, 106]
+  - [3, 107]
+  - [3]
+  - [3, 109]
+  - [2, 111]
+  - [1, 3]
+  - [3, 112]
+  - [1, 114]
+  - [3, 2]
+  - [2, 1]
+  - [3]
+  - [2, 117]
+  - [3, 118]
+  - [1, 119]
+  - [1, 2]
+  - [3, 121]
+  - [1, 123]
+  - [3, 1]
+  - [3, 126]
+  - [1, 129]
+  - [1, 132]
+  - [1, 2]
+  - [3]
+  - [3, 134]
+  - [2, 136]
+  - [2, 138]
+  - [2, 141]
+  - [3, 1]
+  - [1, 143]
+  - [3]
+  - [1]
+  - [2]
+  - [2, 3]
+  - [1]
+  - [1, 146]
+  expected:
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [12, 10, 7]
+  - null
+  - null
+  - null
+  - null
+  - [17, 15, 12, 10, 7, 4, 1]
+  - [17, 15, 12, 10, 7, 4, 1]
+  - null
+  - [20, 12, 10, 4, 1]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [25, 22, 21, 20, 17, 15, 12, 10, 7, 4]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [33, 31, 29, 27, 25, 22, 21, 20, 17, 15]
+  - null
+  - null
+  - [25, 22, 17, 15, 7]
+  - null
+  - [39, 36, 33, 31, 29, 27, 25, 22, 21, 20]
+  - null
+  - null
+  - [25, 22, 17, 15, 7]
+  - null
+  - [45, 42, 40, 39, 36, 33, 31, 29, 27, 25]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [52, 50, 48, 25, 22, 17, 15, 7]
+  - [52, 50, 48, 47, 46, 45, 42, 40, 39, 36]
+  - null
+  - null
+  - [47, 46, 45, 42, 40, 39, 36, 33, 31, 29]
+  - null
+  - [54, 47, 46, 45, 42, 40, 39, 36, 33, 31]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [59, 57, 52, 50, 48, 47, 46, 42, 40, 36]
+  - null
+  - null
+  - null
+  - null
+  - [67, 63, 59, 57, 52, 50, 48, 47, 46, 42]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [73, 70, 69, 68, 67, 66, 63, 61, 59, 57]
+  - null
+  - null
+  - [76, 75, 73, 70, 69, 68, 67, 66, 63, 61]
+  - null
+  - null
+  - null
+  - null
+  - [81, 78, 77, 76, 75, 73, 70, 69, 68, 67]
+  - null
+  - null
+  - null
+  - [83, 81, 78, 77, 76, 75, 73, 70, 69, 68]
+  - null
+  - null
+  - [81, 76, 73, 59, 57, 52, 50, 48, 25, 22]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [93, 90, 88, 86, 83, 81, 78, 77, 76, 75]
+  - null
+  - [96, 93, 90, 88, 86, 83, 81, 78, 77, 76]
+  - [81, 76, 73, 59, 57, 52, 50, 48, 25, 22]
+  - null
+  - null
+  - [96, 81, 78, 76, 73, 67, 63, 59, 57, 52]
+  - [96, 81, 78, 76, 73, 67, 63, 59, 57, 52]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [100, 99, 98, 97, 96, 93, 90, 88, 86, 83]
+  - [100, 99, 98, 97, 96, 93, 90, 88, 86, 83]
+  - [100, 99, 98, 97, 96, 93, 90, 88, 86, 83]
+  - null
+  - null
+  - [102, 101, 100, 99, 98, 97, 96, 93, 90, 88]
+  - null
+  - null
+  - null
+  - [104, 102, 101, 100, 99, 98, 97, 96, 93, 90]
+  - [104, 102, 101, 100, 99, 98, 97, 96, 93, 90]
+  - null
+  - null
+  - [107, 106, 104, 102, 101, 100, 99, 98, 97, 96]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [114, 112, 109, 107, 106, 104, 100, 99, 98, 97]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [132, 129, 126, 123, 121, 119, 118, 114, 112, 109]
+  - null
+  - null
+  - null
+  - null
+  - null
+  - null
+  - [134, 126, 121, 118, 112, 109, 107, 104, 100, 99]
+  - [143, 134, 132, 129, 126, 123, 121, 119, 118, 114]
+  - [143, 141, 138, 136, 132, 129, 123, 119, 117, 114]
+  - null
+  - [143, 134, 132, 129, 126, 123, 121, 119, 118, 114]
+  - null
+  example: false

@@ -1,0 +1,136 @@
+slug: combination-sum-ii
+kind: function
+method: combinationSum2
+compare: unordered_nested
+statement: |
+  You are given a list of positive integers `candidates`, which may contain
+  repeats, and a `target`. Return every distinct combination of candidates that
+  adds up to `target`, where each position in `candidates` can be used at most
+  once.
+
+  Combinations holding the same numbers are the same combination, even if they
+  came from different positions, so each must appear only once. Combinations, and
+  the numbers inside each, can be in any order.
+constraints: [1 <= candidates.length <= 100, '1 <= candidates[i] <= 50', 1 <= target <= 30]
+starter: |
+  class Solution:
+      def combinationSum2(self, candidates: List[int], target: int) -> List[List[int]]:
+          pass
+solution: |
+  class Solution:
+      def combinationSum2(self, candidates: List[int], target: int) -> List[List[int]]:
+          candidates = sorted(candidates)
+          result = []
+          current = []
+
+          def build(start: int, remaining: int) -> None:
+              if remaining == 0:
+                  result.append(current[:])
+                  return
+              for i in range(start, len(candidates)):
+                  # At one depth, use each distinct value only once to avoid repeats.
+                  if i > start and candidates[i] == candidates[i - 1]:
+                      continue
+                  if candidates[i] > remaining:
+                      break
+                  current.append(candidates[i])
+                  build(i + 1, remaining - candidates[i])
+                  current.pop()
+
+          build(0, target)
+          return result
+tests:
+- args:
+  - [10, 1, 2, 7, 6, 1, 5]
+  - 8
+  expected:
+  - [1, 1, 6]
+  - [1, 2, 5]
+  - [1, 7]
+  - [2, 6]
+  example: true
+- args:
+  - [2, 5, 2, 1, 2]
+  - 5
+  expected:
+  - [1, 2, 2]
+  - [5]
+  example: true
+- args:
+  - [1]
+  - 1
+  expected:
+  - [1]
+  example: false
+- args:
+  - [2]
+  - 1
+  expected: []
+  example: false
+- args:
+  - [1, 1, 1, 1]
+  - 2
+  expected:
+  - [1, 1]
+  example: false
+- args:
+  - [3, 1, 3, 5, 1, 1]
+  - 8
+  expected:
+  - [1, 1, 1, 5]
+  - [1, 1, 3, 3]
+  - [3, 5]
+  example: false
+- args:
+  - [4, 4, 2, 1, 4, 2, 2, 1, 3]
+  - 6
+  expected:
+  - [1, 1, 2, 2]
+  - [1, 1, 4]
+  - [1, 2, 3]
+  - [2, 2, 2]
+  - [2, 4]
+  example: false
+- args:
+  - [50]
+  - 30
+  expected: []
+  example: false
+- args:
+  - [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+  - 15
+  expected:
+  - [1, 2, 3, 4, 5]
+  - [1, 2, 3, 9]
+  - [1, 2, 4, 8]
+  - [1, 2, 5, 7]
+  - [1, 2, 12]
+  - [1, 3, 4, 7]
+  - [1, 3, 5, 6]
+  - [1, 3, 11]
+  - [1, 4, 10]
+  - [1, 5, 9]
+  - [1, 6, 8]
+  - [1, 14]
+  - [2, 3, 4, 6]
+  - [2, 3, 10]
+  - [2, 4, 9]
+  - [2, 5, 8]
+  - [2, 6, 7]
+  - [2, 13]
+  - [3, 4, 8]
+  - [3, 5, 7]
+  - [3, 12]
+  - [4, 5, 6]
+  - [4, 11]
+  - [5, 10]
+  - [6, 9]
+  - [7, 8]
+  - [15]
+  example: false
+- args:
+  - [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  - 9
+  expected:
+  - [1, 1, 1, 1, 1, 1, 1, 1, 1]
+  example: false

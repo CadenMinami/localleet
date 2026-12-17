@@ -1,0 +1,257 @@
+slug: word-ladder
+kind: function
+method: ladderLength
+statement: |
+  You are given a start word `beginWord`, a target word `endWord`, and a list of
+  allowed words `wordList`, all the same length. A ladder goes from `beginWord` to
+  `endWord` changing exactly one letter at each step, and every word after the
+  first must be in `wordList` (`beginWord` itself doesn't need to be).
+
+  Return how many words are in the shortest ladder, counting both ends, or `0` if
+  no ladder exists.
+constraints: [1 <= beginWord.length <= 10, endWord.length == beginWord.length, 1 <= wordList.length <= 5000, 'wordList[i].length
+    == beginWord.length', All words hold only lowercase English letters, beginWord != endWord, All words in wordList are different]
+starter: |
+  class Solution:
+      def ladderLength(self, beginWord: str, endWord: str, wordList: List[str]) -> int:
+          pass
+solution: |
+  class Solution:
+      def ladderLength(self, beginWord: str, endWord: str, wordList: List[str]) -> int:
+          if endWord not in wordList:
+              return 0
+          # Group words by pattern: "h*t" links "hot" and "hit". Then breadth-first search.
+          patterns = defaultdict(list)
+          for word in wordList:
+              for i in range(len(word)):
+                  patterns[word[:i] + "*" + word[i + 1:]].append(word)
+          seen = {beginWord}
+          queue = deque([(beginWord, 1)])
+          while queue:
+              word, steps = queue.popleft()
+              if word == endWord:
+                  return steps
+              for i in range(len(word)):
+                  key = word[:i] + "*" + word[i + 1:]
+                  for nxt in patterns[key]:
+                      if nxt not in seen:
+                          seen.add(nxt)
+                          queue.append((nxt, steps + 1))
+                  patterns[key] = []  # every word under this pattern is queued already
+          return 0
+tests:
+- args:
+  - hit
+  - cog
+  - [hot, dot, dog, lot, log, cog]
+  expected: 5
+  example: true
+- args:
+  - hit
+  - cog
+  - [hot, dot, dog, lot, log]
+  expected: 0
+  example: true
+- args:
+  - a
+  - c
+  - [a, b, c]
+  expected: 2
+  example: false
+- args:
+  - hot
+  - dog
+  - [hot, dog]
+  expected: 0
+  example: false
+- args:
+  - abc
+  - abd
+  - [abd]
+  expected: 2
+  example: false
+- args:
+  - hit
+  - hot
+  - [hit, hot]
+  expected: 2
+  example: false
+- args:
+  - lost
+  - cost
+  - [most, fist, lost, cost, fish]
+  expected: 2
+  example: false
+- args:
+  - red
+  - tax
+  - [ted, tex, red, tax, tad, den, rex, pee]
+  expected: 4
+  example: false
+- args:
+  - aaaaaaaaaa
+  - bbbbbbbbbb
+  - [bbbbbbbbbb, abbbbbbbbb, aabbbbbbbb, aaabbbbbbb, aaaabbbbbb, aaaaabbbbb, aaaaaabbbb, aaaaaaabbb, aaaaaaaabb, aaaaaaaaab]
+  expected: 11
+  example: false
+- args:
+  - aaah
+  - hhhg
+  - [aaba, aabb, aabe, aabg, aacd, aace, aach, aadb, aadc, aadf, aadh, aaeb, aaed, aaee, aaef, aaeh, aafa, aafb, aafd, aaga,
+    aagd, aahe, aahh, abaa, abba, abbd, abca, abcd, abcg, abch, abda, abdc, abdf, abdh, abeb, abec, abed, abef, abfa, abfc,
+    abfd, abff, abgb, abgc, abge, abgg, abhb, abhc, abhd, abhf, acaa, acac, acae, acaf, acag, acbb, acbd, acbh, accf, acdc,
+    acdd, acdh, acea, aced, aceg, aceh, acff, acfg, acgb, acgh, acha, ache, achg, adaa, adac, adae, adba, adbc, adbf, adbg,
+    adbh, adcb, adcf, adda, addb, addd, adde, addg, adeh, adfb, adff, adgd, adha, adhc, adhd, adhf, aeac, aeae, aeba, aebc,
+    aebh, aecb, aecd, aecf, aech, aedc, aede, aedf, aeee, aeff, aefh, aegb, aegg, aehc, aehd, aehf, afag, afah, afba, afbb,
+    afbe, afbh, afca, afcc, afcd, afce, afcg, afch, afda, afdb, afdg, afeb, afed, afeh, affb, affd, afgb, afgd, afge, afgg,
+    afhb, afhe, agab, agae, agbb, agbe, agcc, agce, agch, agda, agdb, agdd, agdh, agea, ageb, aged, ageh, agff, agga, aggd,
+    aghd, aghe, aghf, aghh, ahab, ahae, ahaf, ahag, ahbb, ahbd, ahbe, ahbg, ahbh, ahcb, ahcd, ahdb, ahdc, ahdd, ahdf, ahdg,
+    ahdh, aheb, ahec, aheh, ahfa, ahfd, ahfe, ahhc, ahhd, ahhg, baab, baac, baah, baba, babe, babf, babg, bace, bacf, badb,
+    baee, baef, bafc, bafd, baff, baga, bagb, bage, bagf, bagh, baha, bahb, bahh, bbab, bbad, bbae, bbag, bbah, bbbc, bbbe,
+    bbca, bbcc, bbcf, bbda, bbea, bbeb, bbed, bbfb, bbgd, bbgf, bbgh, bbhc, bcaa, bcac, bcbe, bccc, bcce, bccg, bcda, bcdb,
+    bcdc, bcdf, bcdg, bcdh, bceb, bcee, bceg, bceh, bcfa, bcfc, bcgb, bcgc, bcgd, bcge, bcgg, bchb, bchd, bchf, bchh, bdac,
+    bdae, bdaf, bdbc, bdcg, bddc, bddd, bdeb, bded, bdeh, bdfa, bdfb, bdfe, bdfg, bdfh, bdge, bdhd, bdhe, bdhf, beaa, beab,
+    bead, beaf, beah, beba, bebc, bebd, bebg, beca, becb, bece, becf, bech, bedb, bedd, bede, bedg, beea, beeb, beec, beed,
+    beee, beeh, befc, befg, bega, begb, begh, behb, behe, behh, bfac, bfah, bfba, bfbd, bfbg, bfbh, bfca, bfce, bfcf, bfch,
+    bfdd, bfde, bfdf, bfeb, bfec, bfed, bffb, bffe, bfff, bfgb, bfgd, bfgf, bfgg, bfhb, bfhd, bfhe, bgad, bgag, bgah, bgba,
+    bgbb, bgbc, bgbd, bgcf, bgda, bgdb, bgdd, bgdg, bgdh, bgea, bgeb, bged, bgeg, bgfb, bgfc, bgfd, bgfe, bgff, bgfh, bggd,
+    bgge, bggf, bggg, bggh, bghb, bghg, bghh, bhac, bhad, bhaf, bhah, bhbb, bhbf, bhca, bhcc, bhcd, bhcf, bhda, bhdd, bhde,
+    bhdh, bhef, bheh, bhfb, bhff, bhgf, bhgg, bhhd, bhhf, caab, caae, caaf, caah, caba, cabd, cabh, cacb, cacd, cace, cach,
+    cada, caed, caee, cafd, caff, cafh, caga, cagb, cagd, cage, caha, cahd, cahg, cbac, cbae, cbag, cbbg, cbcb, cbcd, cbch,
+    cbdb, cbdh, cbeb, cbeg, cbfa, cbfd, cbfe, cbff, cbfg, cbfh, cbgb, cbgc, cbgd, cbge, cbgg, cbha, cbhb, cbhg, ccaa, ccae,
+    ccaf, ccag, ccah, ccbf, ccbg, ccbh, cccc, cccg, ccdc, ccdd, ccdh, cceb, ccec, cceh, ccfa, ccfd, ccfg, ccfh, ccge, ccgf,
+    ccha, cche, cchf, cdab, cdad, cdba, cdbf, cdbg, cdbh, cdcc, cdce, cdch, cdda, cddc, cddf, cddg, cdea, cdec, cdee, cdef,
+    cdfc, cdfd, cdga, cdgg, cdgh, cdhb, cdhc, cdhe, cdhf, cdhh, ceaa, cebb, cebc, cebg, cebh, ceca, cecc, cece, cedc, cedh,
+    ceeb, ceee, ceeh, cefd, cefe, cefg, cegb, cegd, cehb, cehg, cehh, cfab, cfac, cfad, cfae, cfaf, cfag, cfbb, cfcd, cfdb,
+    cfdc, cfdf, cfdh, cfeb, cfec, cfef, cfeg, cfeh, cffd, cfgf, cfgg, cfhc, cfhd, cfhh, cgab, cgad, cgae, cgaf, cgag, cgbd,
+    cgbf, cgbg, cgca, cgcb, cgch, cgda, cgdc, cgdh, cgec, cgee, cgef, cgfa, cgfc, cgff, cgfg, cgfh, cgga, cggb, cggd, cgge,
+    cggg, cghd, cghe, cghg, chaf, chag, chah, chba, chbb, chca, chcb, chce, chda, chea, chee, chfa, chfc, chfd, chgd, chge,
+    chgh, chhb, chhc, chhd, chhe, daab, daae, daaf, daba, dabc, dabd, dabh, daca, dace, dach, dadb, dadd, dade, dadh, daea,
+    daeb, dafa, dafb, dafe, daff, dagc, dagd, dagf, daha, dahc, dahd, dbaa, dbac, dbad, dbah, dbbb, dbbf, dbbg, dbbh, dbcg,
+    dbde, dbdh, dbea, dbeb, dbee, dbef, dbfe, dbgb, dbgc, dbgf, dbgh, dbhc, dcab, dcac, dcah, dcbc, dcbd, dcbe, dcca, dccb,
+    dccd, dccf, dccg, dcdb, dcde, dcdf, dcdg, dcdh, dcef, dceg, dcfb, dcfe, dcgc, dcgg, dchb, dche, dchh, ddaa, ddab, ddah,
+    ddbc, ddbd, ddbf, ddbg, ddbh, ddcb, ddcf, ddcg, dddd, ddde, ddeb, dded, ddee, ddef, ddeh, ddfg, ddga, ddgd, ddge, ddgf,
+    ddgg, ddgh, ddha, ddhc, ddhd, deac, dead, deae, deaf, deag, deba, debg, decb, dedb, dedf, deea, deec, deee, defa, defb,
+    defd, defe, defg, degc, dege, degf, degh, dehh, dfaa, dfab, dfbf, dfbg, dfcc, dfcf, dfch, dfda, dfdb, dfdc, dfdd, dfdh,
+    dfeg, dfeh, dffc, dffd, dffh, dfga, dfhh, dgab, dgad, dgaf, dgah, dgbb, dgbg, dgca, dgcb, dgcg, dgdb, dgdf, dgeg, dgfa,
+    dgfd, dgff, dggc, dghd, dghe, dghf, dghg, dhac, dhad, dhae, dhag, dhba, dhbb, dhbe, dhbf, dhbh, dhcb, dhcd, dhch, dhda,
+    dhdd, dhde, dhdg, dhea, dhed, dhee, dhfb, dhfc, dhfe, dhff, dhfg, dhgb, dhgd, dhge, dhgg, dhgh, dhhg, eaad, eaaf, eaah,
+    eaba, eabe, eabf, eacb, eacd, eace, eacf, eadb, eadh, eaea, eaec, eaed, eafd, eafg, eaga, eagb, eage, eagf, eahc, eahe,
+    eahg, ebbd, ebbe, ebca, ebcd, ebda, ebdb, ebdc, ebdd, ebde, ebdg, ebdh, ebec, ebee, ebfd, ebff, ebgd, ebgf, ebhc, ebhf,
+    ecae, ecag, ecbf, eccc, ecda, ecdb, ecdd, ecdf, ecdh, ecea, ecec, eced, ecef, eceg, ecga, ecge, ecgg, ecgh, echg, echh,
+    edaa, edac, edad, edaf, edah, edba, edbb, edbc, edbd, edbe, edbf, edcc, edce, eddb, eddd, edea, edec, eded, edef, edeh,
+    edfa, edfc, edfd, edfe, edge, edgg, edhf, edhg, eeac, eeag, eeba, eebb, eebc, eebd, eebf, eebh, eecf, eecg, eedd, eedg,
+    eeeb, eeef, eefc, eege, eegg, eegh, eehd, eehf, eehg, efaa, efad, efae, efaf, efba, efbd, efbg, efcb, efcc, efce, efcf,
+    efcg, efdd, efde, efed, efeg, effc, effd, efff, efgc, efgd, efhc, efhd, egaa, egad, egag, egah, egbb, egbg, egca, egcb,
+    egcf, egdb, egde, egdg, egdh, egea, egeb, egeg, egfa, egfb, egfc, egfd, egfh, egga, eggb, eggc, eggf, eghc, eghg, ehac,
+    ehad, ehae, ehba, ehbc, ehbe, ehbh, ehca, ehcd, ehce, ehcf, ehda, ehdb, ehdh, ehec, ehfd, ehga, ehgd, ehge, ehha, ehhd,
+    ehhg, faac, faad, faag, faba, fabb, fabe, fabg, faca, facc, facd, facf, facg, fadb, fadc, fade, faea, faeg, faeh, fafa,
+    fafd, faff, fafh, fagc, fagd, fage, fahb, fbab, fbaf, fbag, fbbd, fbbf, fbbg, fbbh, fbcc, fbcd, fbce, fbcg, fbda, fbdc,
+    fbec, fbed, fbeh, fbfd, fbgg, fbhe, fbhg, fcab, fcac, fcad, fcaf, fcbb, fcbe, fcbg, fccb, fccc, fcch, fcda, fcdc, fcdg,
+    fcea, fced, fcef, fceg, fceh, fcfa, fcfb, fcfc, fcfe, fcfg, fcgb, fcgd, fcgg, fchc, fchg, fdac, fdad, fdaf, fdba, fdbf,
+    fdca, fdce, fdcf, fdch, fddd, fddf, fddg, fdea, fdee, fdeh, fdfd, fdfe, fdff, fdfh, fdgc, fdge, fdgg, fdhd, fdhh, feaa,
+    feab, feae, feaf, feah, feba, febb, febc, febd, febh, feca, fecf, fecg, fech, feda, fedc, fedf, feea, feeb, feeg, feeh,
+    fefd, fefe, fefg, fefh, fegc, fegf, fegg, fegh, feha, fehh, ffab, ffad, ffah, ffba, ffbc, ffbe, ffbg, ffcb, ffcd, ffdc,
+    ffdg, ffeb, ffec, ffef, fffc, fffe, ffgb, ffgc, ffgd, ffgf, ffhb, ffhg, ffhh, fgaf, fgba, fgbf, fgbg, fgcc, fgch, fged,
+    fgee, fgef, fgeg, fgfa, fgfb, fgfd, fgfe, fgff, fgga, fggb, fggd, fggg, fgha, fghc, fghf, fghh, fhab, fhad, fhae, fhaf,
+    fhag, fhbe, fhbf, fhbg, fhbh, fhce, fhcf, fhda, fhdc, fhdd, fhed, fhfb, fhfc, fhfd, fhfe, fhff, fhhc, fhhd, fhhf, fhhh,
+    gaaa, gaae, gaag, gaba, gabc, gabh, gadf, gadg, gadh, gaea, gaec, gaed, gaeg, gafb, gafd, gafe, gaff, gafg, gagc, gage,
+    gagf, gagg, gagh, gaha, gahc, gahh, gbaf, gbah, gbba, gbbc, gbbe, gbbh, gbcb, gbcd, gbda, gbdb, gbdh, gbfc, gbfd, gbfh,
+    gbgd, gbhd, gbhh, gcaa, gcac, gcba, gcbc, gcbd, gccb, gccg, gcdc, gcdd, gcdf, gcdg, gcea, gced, gcef, gceh, gcfc, gcga,
+    gcgb, gcgd, gcge, gcgg, gcgh, gchf, gdae, gdah, gdbb, gdbe, gdca, gdcd, gdcf, gddc, gddf, gddg, gdee, gdef, gdfa, gdfe,
+    gdfg, gdgc, gdgd, gdgg, gdhc, gdhe, gdhf, geaa, geab, geac, gebb, gebd, gebh, gece, gecf, geda, gedb, gedc, gedh, geeb,
+    geed, geeh, gefc, gefg, gegb, gegf, gegh, gehd, gehf, gfac, gfae, gfaf, gfah, gfba, gfbf, gfca, gfcb, gfce, gfcf, gfcg,
+    gfch, gfdb, gfdd, gfdf, gfdh, gfef, gffb, gffd, gffh, gfgd, gfgh, gfha, gfhb, gfhg, gfhh, ggab, ggaf, ggah, ggbb, ggbe,
+    ggbf, ggcc, ggcd, ggcf, ggcg, ggdc, ggea, ggeb, gged, ggeg, ggfa, ggfc, ggfd, ggfe, ggfh, ggga, gggh, gghc, gghe, gghf,
+    ghab, ghaf, ghag, ghah, ghbc, ghbd, ghbf, ghcb, ghcg, ghch, ghea, ghed, ghfb, ghfe, ghff, ghgc, ghgd, ghhc, ghhf, ghhg,
+    haag, habg, haca, hacg, hach, hada, hadd, hade, hadf, haea, haec, haed, haeg, hafc, hagf, hahf, hbaa, hbab, hbac, hbah,
+    hbba, hbce, hbcg, hbda, hbdb, hbdd, hbec, hbee, hbfg, hbgc, hbgd, hbgf, hbgh, hbhb, hbhf, hbhh, hcaa, hcac, hcad, hcaf,
+    hcbh, hccc, hcda, hcdf, hceb, hcec, hced, hcfc, hcfd, hcgb, hcgc, hcge, hcgg, hcha, hchc, hchf, hdab, hdae, hdag, hdah,
+    hdbe, hdbh, hdcf, hdda, hddd, hdde, hddf, hddg, hdea, hdeb, hdec, hdef, hdeg, hdfg, hdfh, hdgb, hdge, hdhd, heaa, heae,
+    heag, hebb, hebd, hebg, hebh, hecg, heeb, heec, heeh, hefb, hefg, hegb, hegd, hegf, hehd, hehe, hehg, hfae, hfaf, hfcd,
+    hfch, hfdb, hfea, hfee, hfeh, hffc, hffg, hffh, hfga, hfgc, hfge, hfhb, hfhe, hfhf, hgac, hgad, hgae, hgag, hgah, hgbb,
+    hgbc, hgbg, hgca, hgcc, hgch, hgda, hgdc, hgdd, hgde, hgeh, hgfd, hgfg, hgge, hggg, hggh, hghb, hghd, hghf, hghh, hhac,
+    hhba, hhbb, hhcc, hhcd, hhch, hhda, hhdd, hhde, hhed, hhef, hhfd, hhfe, hhff, hhfg, hhga, hhge, hhgf, hhha, hhhg]
+  expected: 6
+  example: false
+- args:
+  - abcd
+  - zzzz
+  - [aaah, aaba, aabb, aabe, aabg, aacd, aace, aach, aadb, aadc, aadf, aadh, aaeb, aaed, aaee, aaef, aaeh, aafa, aafb, aafd,
+    aaga, aagd, aahe, aahh, abaa, abba, abbd, abca, abcd, abcg, abch, abda, abdc, abdf, abdh, abeb, abec, abed, abef, abfa,
+    abfc, abfd, abff, abgb, abgc, abge, abgg, abhb, abhc, abhd, abhf, acaa, acac, acae, acaf, acag, acbb, acbd, acbh, accf,
+    acdc, acdd, acdh, acea, aced, aceg, aceh, acff, acfg, acgb, acgh, acha, ache, achg, adaa, adac, adae, adba, adbc, adbf,
+    adbg, adbh, adcb, adcf, adda, addb, addd, adde, addg, adeh, adfb, adff, adgd, adha, adhc, adhd, adhf, aeac, aeae, aeba,
+    aebc, aebh, aecb, aecd, aecf, aech, aedc, aede, aedf, aeee, aeff, aefh, aegb, aegg, aehc, aehd, aehf, afag, afah, afba,
+    afbb, afbe, afbh, afca, afcc, afcd, afce, afcg, afch, afda, afdb, afdg, afeb, afed, afeh, affb, affd, afgb, afgd, afge,
+    afgg, afhb, afhe, agab, agae, agbb, agbe, agcc, agce, agch, agda, agdb, agdd, agdh, agea, ageb, aged, ageh, agff, agga,
+    aggd, aghd, aghe, aghf, aghh, ahab, ahae, ahaf, ahag, ahbb, ahbd, ahbe, ahbg, ahbh, ahcb, ahcd, ahdb, ahdc, ahdd, ahdf,
+    ahdg, ahdh, aheb, ahec, aheh, ahfa, ahfd, ahfe, ahhc, ahhd, ahhg, baab, baac, baah, baba, babe, babf, babg, bace, bacf,
+    badb, baee, baef, bafc, bafd, baff, baga, bagb, bage, bagf, bagh, baha, bahb, bahh, bbab, bbad, bbae, bbag, bbah, bbbc,
+    bbbe, bbca, bbcc, bbcf, bbda, bbea, bbeb, bbed, bbfb, bbgd, bbgf, bbgh, bbhc, bcaa, bcac, bcbe, bccc, bcce, bccg, bcda,
+    bcdb, bcdc, bcdf, bcdg, bcdh, bceb, bcee, bceg, bceh, bcfa, bcfc, bcgb, bcgc, bcgd, bcge, bcgg, bchb, bchd, bchf, bchh,
+    bdac, bdae, bdaf, bdbc, bdcg, bddc, bddd, bdeb, bded, bdeh, bdfa, bdfb, bdfe, bdfg, bdfh, bdge, bdhd, bdhe, bdhf, beaa,
+    beab, bead, beaf, beah, beba, bebc, bebd, bebg, beca, becb, bece, becf, bech, bedb, bedd, bede, bedg, beea, beeb, beec,
+    beed, beee, beeh, befc, befg, bega, begb, begh, behb, behe, behh, bfac, bfah, bfba, bfbd, bfbg, bfbh, bfca, bfce, bfcf,
+    bfch, bfdd, bfde, bfdf, bfeb, bfec, bfed, bffb, bffe, bfff, bfgb, bfgd, bfgf, bfgg, bfhb, bfhd, bfhe, bgad, bgag, bgah,
+    bgba, bgbb, bgbc, bgbd, bgcf, bgda, bgdb, bgdd, bgdg, bgdh, bgea, bgeb, bged, bgeg, bgfb, bgfc, bgfd, bgfe, bgff, bgfh,
+    bggd, bgge, bggf, bggg, bggh, bghb, bghg, bghh, bhac, bhad, bhaf, bhah, bhbb, bhbf, bhca, bhcc, bhcd, bhcf, bhda, bhdd,
+    bhde, bhdh, bhef, bheh, bhfb, bhff, bhgf, bhgg, bhhd, bhhf, caab, caae, caaf, caah, caba, cabd, cabh, cacb, cacd, cace,
+    cach, cada, caed, caee, cafd, caff, cafh, caga, cagb, cagd, cage, caha, cahd, cahg, cbac, cbae, cbag, cbbg, cbcb, cbcd,
+    cbch, cbdb, cbdh, cbeb, cbeg, cbfa, cbfd, cbfe, cbff, cbfg, cbfh, cbgb, cbgc, cbgd, cbge, cbgg, cbha, cbhb, cbhg, ccaa,
+    ccae, ccaf, ccag, ccah, ccbf, ccbg, ccbh, cccc, cccg, ccdc, ccdd, ccdh, cceb, ccec, cceh, ccfa, ccfd, ccfg, ccfh, ccge,
+    ccgf, ccha, cche, cchf, cdab, cdad, cdba, cdbf, cdbg, cdbh, cdcc, cdce, cdch, cdda, cddc, cddf, cddg, cdea, cdec, cdee,
+    cdef, cdfc, cdfd, cdga, cdgg, cdgh, cdhb, cdhc, cdhe, cdhf, cdhh, ceaa, cebb, cebc, cebg, cebh, ceca, cecc, cece, cedc,
+    cedh, ceeb, ceee, ceeh, cefd, cefe, cefg, cegb, cegd, cehb, cehg, cehh, cfab, cfac, cfad, cfae, cfaf, cfag, cfbb, cfcd,
+    cfdb, cfdc, cfdf, cfdh, cfeb, cfec, cfef, cfeg, cfeh, cffd, cfgf, cfgg, cfhc, cfhd, cfhh, cgab, cgad, cgae, cgaf, cgag,
+    cgbd, cgbf, cgbg, cgca, cgcb, cgch, cgda, cgdc, cgdh, cgec, cgee, cgef, cgfa, cgfc, cgff, cgfg, cgfh, cgga, cggb, cggd,
+    cgge, cggg, cghd, cghe, cghg, chaf, chag, chah, chba, chbb, chca, chcb, chce, chda, chea, chee, chfa, chfc, chfd, chgd,
+    chge, chgh, chhb, chhc, chhd, chhe, daab, daae, daaf, daba, dabc, dabd, dabh, daca, dace, dach, dadb, dadd, dade, dadh,
+    daea, daeb, dafa, dafb, dafe, daff, dagc, dagd, dagf, daha, dahc, dahd, dbaa, dbac, dbad, dbah, dbbb, dbbf, dbbg, dbbh,
+    dbcg, dbde, dbdh, dbea, dbeb, dbee, dbef, dbfe, dbgb, dbgc, dbgf, dbgh, dbhc, dcab, dcac, dcah, dcbc, dcbd, dcbe, dcca,
+    dccb, dccd, dccf, dccg, dcdb, dcde, dcdf, dcdg, dcdh, dcef, dceg, dcfb, dcfe, dcgc, dcgg, dchb, dche, dchh, ddaa, ddab,
+    ddah, ddbc, ddbd, ddbf, ddbg, ddbh, ddcb, ddcf, ddcg, dddd, ddde, ddeb, dded, ddee, ddef, ddeh, ddfg, ddga, ddgd, ddge,
+    ddgf, ddgg, ddgh, ddha, ddhc, ddhd, deac, dead, deae, deaf, deag, deba, debg, decb, dedb, dedf, deea, deec, deee, defa,
+    defb, defd, defe, defg, degc, dege, degf, degh, dehh, dfaa, dfab, dfbf, dfbg, dfcc, dfcf, dfch, dfda, dfdb, dfdc, dfdd,
+    dfdh, dfeg, dfeh, dffc, dffd, dffh, dfga, dfhh, dgab, dgad, dgaf, dgah, dgbb, dgbg, dgca, dgcb, dgcg, dgdb, dgdf, dgeg,
+    dgfa, dgfd, dgff, dggc, dghd, dghe, dghf, dghg, dhac, dhad, dhae, dhag, dhba, dhbb, dhbe, dhbf, dhbh, dhcb, dhcd, dhch,
+    dhda, dhdd, dhde, dhdg, dhea, dhed, dhee, dhfb, dhfc, dhfe, dhff, dhfg, dhgb, dhgd, dhge, dhgg, dhgh, dhhg, eaad, eaaf,
+    eaah, eaba, eabe, eabf, eacb, eacd, eace, eacf, eadb, eadh, eaea, eaec, eaed, eafd, eafg, eaga, eagb, eage, eagf, eahc,
+    eahe, eahg, ebbd, ebbe, ebca, ebcd, ebda, ebdb, ebdc, ebdd, ebde, ebdg, ebdh, ebec, ebee, ebfd, ebff, ebgd, ebgf, ebhc,
+    ebhf, ecae, ecag, ecbf, eccc, ecda, ecdb, ecdd, ecdf, ecdh, ecea, ecec, eced, ecef, eceg, ecga, ecge, ecgg, ecgh, echg,
+    echh, edaa, edac, edad, edaf, edah, edba, edbb, edbc, edbd, edbe, edbf, edcc, edce, eddb, eddd, edea, edec, eded, edef,
+    edeh, edfa, edfc, edfd, edfe, edge, edgg, edhf, edhg, eeac, eeag, eeba, eebb, eebc, eebd, eebf, eebh, eecf, eecg, eedd,
+    eedg, eeeb, eeef, eefc, eege, eegg, eegh, eehd, eehf, eehg, efaa, efad, efae, efaf, efba, efbd, efbg, efcb, efcc, efce,
+    efcf, efcg, efdd, efde, efed, efeg, effc, effd, efff, efgc, efgd, efhc, efhd, egaa, egad, egag, egah, egbb, egbg, egca,
+    egcb, egcf, egdb, egde, egdg, egdh, egea, egeb, egeg, egfa, egfb, egfc, egfd, egfh, egga, eggb, eggc, eggf, eghc, eghg,
+    ehac, ehad, ehae, ehba, ehbc, ehbe, ehbh, ehca, ehcd, ehce, ehcf, ehda, ehdb, ehdh, ehec, ehfd, ehga, ehgd, ehge, ehha,
+    ehhd, ehhg, faac, faad, faag, faba, fabb, fabe, fabg, faca, facc, facd, facf, facg, fadb, fadc, fade, faea, faeg, faeh,
+    fafa, fafd, faff, fafh, fagc, fagd, fage, fahb, fbab, fbaf, fbag, fbbd, fbbf, fbbg, fbbh, fbcc, fbcd, fbce, fbcg, fbda,
+    fbdc, fbec, fbed, fbeh, fbfd, fbgg, fbhe, fbhg, fcab, fcac, fcad, fcaf, fcbb, fcbe, fcbg, fccb, fccc, fcch, fcda, fcdc,
+    fcdg, fcea, fced, fcef, fceg, fceh, fcfa, fcfb, fcfc, fcfe, fcfg, fcgb, fcgd, fcgg, fchc, fchg, fdac, fdad, fdaf, fdba,
+    fdbf, fdca, fdce, fdcf, fdch, fddd, fddf, fddg, fdea, fdee, fdeh, fdfd, fdfe, fdff, fdfh, fdgc, fdge, fdgg, fdhd, fdhh,
+    feaa, feab, feae, feaf, feah, feba, febb, febc, febd, febh, feca, fecf, fecg, fech, feda, fedc, fedf, feea, feeb, feeg,
+    feeh, fefd, fefe, fefg, fefh, fegc, fegf, fegg, fegh, feha, fehh, ffab, ffad, ffah, ffba, ffbc, ffbe, ffbg, ffcb, ffcd,
+    ffdc, ffdg, ffeb, ffec, ffef, fffc, fffe, ffgb, ffgc, ffgd, ffgf, ffhb, ffhg, ffhh, fgaf, fgba, fgbf, fgbg, fgcc, fgch,
+    fged, fgee, fgef, fgeg, fgfa, fgfb, fgfd, fgfe, fgff, fgga, fggb, fggd, fggg, fgha, fghc, fghf, fghh, fhab, fhad, fhae,
+    fhaf, fhag, fhbe, fhbf, fhbg, fhbh, fhce, fhcf, fhda, fhdc, fhdd, fhed, fhfb, fhfc, fhfd, fhfe, fhff, fhhc, fhhd, fhhf,
+    fhhh, gaaa, gaae, gaag, gaba, gabc, gabh, gadf, gadg, gadh, gaea, gaec, gaed, gaeg, gafb, gafd, gafe, gaff, gafg, gagc,
+    gage, gagf, gagg, gagh, gaha, gahc, gahh, gbaf, gbah, gbba, gbbc, gbbe, gbbh, gbcb, gbcd, gbda, gbdb, gbdh, gbfc, gbfd,
+    gbfh, gbgd, gbhd, gbhh, gcaa, gcac, gcba, gcbc, gcbd, gccb, gccg, gcdc, gcdd, gcdf, gcdg, gcea, gced, gcef, gceh, gcfc,
+    gcga, gcgb, gcgd, gcge, gcgg, gcgh, gchf, gdae, gdah, gdbb, gdbe, gdca, gdcd, gdcf, gddc, gddf, gddg, gdee, gdef, gdfa,
+    gdfe, gdfg, gdgc, gdgd, gdgg, gdhc, gdhe, gdhf, geaa, geab, geac, gebb, gebd, gebh, gece, gecf, geda, gedb, gedc, gedh,
+    geeb, geed, geeh, gefc, gefg, gegb, gegf, gegh, gehd, gehf, gfac, gfae, gfaf, gfah, gfba, gfbf, gfca, gfcb, gfce, gfcf,
+    gfcg, gfch, gfdb, gfdd, gfdf, gfdh, gfef, gffb, gffd, gffh, gfgd, gfgh, gfha, gfhb, gfhg, gfhh, ggab, ggaf, ggah, ggbb,
+    ggbe, ggbf, ggcc, ggcd, ggcf, ggcg, ggdc, ggea, ggeb, gged, ggeg, ggfa, ggfc, ggfd, ggfe, ggfh, ggga, gggh, gghc, gghe,
+    gghf, ghab, ghaf, ghag, ghah, ghbc, ghbd, ghbf, ghcb, ghcg, ghch, ghea, ghed, ghfb, ghfe, ghff, ghgc, ghgd, ghhc, ghhf,
+    ghhg, haag, habg, haca, hacg, hach, hada, hadd, hade, hadf, haea, haec, haed, haeg, hafc, hagf, hahf, hbaa, hbab, hbac,
+    hbah, hbba, hbce, hbcg, hbda, hbdb, hbdd, hbec, hbee, hbfg, hbgc, hbgd, hbgf, hbgh, hbhb, hbhf, hbhh, hcaa, hcac, hcad,
+    hcaf, hcbh, hccc, hcda, hcdf, hceb, hcec, hced, hcfc, hcfd, hcgb, hcgc, hcge, hcgg, hcha, hchc, hchf, hdab, hdae, hdag,
+    hdah, hdbe, hdbh, hdcf, hdda, hddd, hdde, hddf, hddg, hdea, hdeb, hdec, hdef, hdeg, hdfg, hdfh, hdgb, hdge, hdhd, heaa,
+    heae, heag, hebb, hebd, hebg, hebh, hecg, heeb, heec, heeh, hefb, hefg, hegb, hegd, hegf, hehd, hehe, hehg, hfae, hfaf,
+    hfcd, hfch, hfdb, hfea, hfee, hfeh, hffc, hffg, hffh, hfga, hfgc, hfge, hfhb, hfhe, hfhf, hgac, hgad, hgae, hgag, hgah,
+    hgbb, hgbc, hgbg, hgca, hgcc, hgch, hgda, hgdc, hgdd, hgde, hgeh, hgfd, hgfg, hgge, hggg, hggh, hghb, hghd, hghf, hghh,
+    hhac, hhba, hhbb, hhcc, hhcd, hhch, hhda, hhdd, hhde, hhed, hhef, hhfd, hhfe, hhff, hhfg, hhga, hhge, hhgf, hhha, hhhg,
+    zzzz]
+  expected: 0
+  example: false

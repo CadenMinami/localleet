@@ -1,0 +1,234 @@
+slug: palindrome-partitioning
+kind: function
+method: partition
+compare: unordered
+statement: |
+  Given a string `s`, cut it into pieces so that every piece is a palindrome (reads
+  the same forwards and backwards). Return every way of doing that.
+
+  Each way is a list of the pieces in their original left-to-right order. The ways
+  themselves can be listed in any order.
+constraints: [1 <= s.length <= 16, s holds only lowercase English letters]
+starter: |
+  class Solution:
+      def partition(self, s: str) -> List[List[str]]:
+          pass
+solution: |
+  class Solution:
+      def partition(self, s: str) -> List[List[str]]:
+          result = []
+          current = []
+
+          def build(start: int) -> None:
+              if start == len(s):
+                  result.append(current[:])
+                  return
+              # Try each palindrome that starts here as the next piece.
+              for end in range(start + 1, len(s) + 1):
+                  piece = s[start:end]
+                  if piece == piece[::-1]:
+                      current.append(piece)
+                      build(end)
+                      current.pop()
+
+          build(0)
+          return result
+tests:
+- args: [aab]
+  expected:
+  - [aa, b]
+  - [a, a, b]
+  example: true
+- args: [a]
+  expected:
+  - [a]
+  example: true
+- args: [ab]
+  expected:
+  - [a, b]
+  example: false
+- args: [aaa]
+  expected:
+  - [aaa]
+  - [a, aa]
+  - [aa, a]
+  - [a, a, a]
+  example: false
+- args: [racecar]
+  expected:
+  - [racecar]
+  - [r, aceca, r]
+  - [r, a, cec, a, r]
+  - [r, a, c, e, c, a, r]
+  example: false
+- args: [abba]
+  expected:
+  - [abba]
+  - [a, bb, a]
+  - [a, b, b, a]
+  example: false
+- args: [abcba]
+  expected:
+  - [abcba]
+  - [a, bcb, a]
+  - [a, b, c, b, a]
+  example: false
+- args: [noonabbad]
+  expected:
+  - [noon, abba, d]
+  - [n, oo, n, abba, d]
+  - [n, o, o, n, abba, d]
+  - [noon, a, bb, a, d]
+  - [n, oo, n, a, bb, a, d]
+  - [n, o, o, n, a, bb, a, d]
+  - [noon, a, b, b, a, d]
+  - [n, oo, n, a, b, b, a, d]
+  - [n, o, o, n, a, b, b, a, d]
+  example: false
+- args: [aaaaaaaa]
+  expected:
+  - [aaaaaaaa]
+  - [a, aaaaaaa]
+  - [aa, aaaaaa]
+  - [a, a, aaaaaa]
+  - [aaa, aaaaa]
+  - [a, aa, aaaaa]
+  - [aa, a, aaaaa]
+  - [a, a, a, aaaaa]
+  - [aaaa, aaaa]
+  - [a, aaa, aaaa]
+  - [aa, aa, aaaa]
+  - [a, a, aa, aaaa]
+  - [aaa, a, aaaa]
+  - [a, aa, a, aaaa]
+  - [aa, a, a, aaaa]
+  - [a, a, a, a, aaaa]
+  - [aaaaa, aaa]
+  - [a, aaaa, aaa]
+  - [aa, aaa, aaa]
+  - [a, a, aaa, aaa]
+  - [aaa, aa, aaa]
+  - [a, aa, aa, aaa]
+  - [aa, a, aa, aaa]
+  - [a, a, a, aa, aaa]
+  - [aaaa, a, aaa]
+  - [a, aaa, a, aaa]
+  - [aa, aa, a, aaa]
+  - [a, a, aa, a, aaa]
+  - [aaa, a, a, aaa]
+  - [a, aa, a, a, aaa]
+  - [aa, a, a, a, aaa]
+  - [a, a, a, a, a, aaa]
+  - [aaaaaa, aa]
+  - [a, aaaaa, aa]
+  - [aa, aaaa, aa]
+  - [a, a, aaaa, aa]
+  - [aaa, aaa, aa]
+  - [a, aa, aaa, aa]
+  - [aa, a, aaa, aa]
+  - [a, a, a, aaa, aa]
+  - [aaaa, aa, aa]
+  - [a, aaa, aa, aa]
+  - [aa, aa, aa, aa]
+  - [a, a, aa, aa, aa]
+  - [aaa, a, aa, aa]
+  - [a, aa, a, aa, aa]
+  - [aa, a, a, aa, aa]
+  - [a, a, a, a, aa, aa]
+  - [aaaaa, a, aa]
+  - [a, aaaa, a, aa]
+  - [aa, aaa, a, aa]
+  - [a, a, aaa, a, aa]
+  - [aaa, aa, a, aa]
+  - [a, aa, aa, a, aa]
+  - [aa, a, aa, a, aa]
+  - [a, a, a, aa, a, aa]
+  - [aaaa, a, a, aa]
+  - [a, aaa, a, a, aa]
+  - [aa, aa, a, a, aa]
+  - [a, a, aa, a, a, aa]
+  - [aaa, a, a, a, aa]
+  - [a, aa, a, a, a, aa]
+  - [aa, a, a, a, a, aa]
+  - [a, a, a, a, a, a, aa]
+  - [aaaaaaa, a]
+  - [a, aaaaaa, a]
+  - [aa, aaaaa, a]
+  - [a, a, aaaaa, a]
+  - [aaa, aaaa, a]
+  - [a, aa, aaaa, a]
+  - [aa, a, aaaa, a]
+  - [a, a, a, aaaa, a]
+  - [aaaa, aaa, a]
+  - [a, aaa, aaa, a]
+  - [aa, aa, aaa, a]
+  - [a, a, aa, aaa, a]
+  - [aaa, a, aaa, a]
+  - [a, aa, a, aaa, a]
+  - [aa, a, a, aaa, a]
+  - [a, a, a, a, aaa, a]
+  - [aaaaa, aa, a]
+  - [a, aaaa, aa, a]
+  - [aa, aaa, aa, a]
+  - [a, a, aaa, aa, a]
+  - [aaa, aa, aa, a]
+  - [a, aa, aa, aa, a]
+  - [aa, a, aa, aa, a]
+  - [a, a, a, aa, aa, a]
+  - [aaaa, a, aa, a]
+  - [a, aaa, a, aa, a]
+  - [aa, aa, a, aa, a]
+  - [a, a, aa, a, aa, a]
+  - [aaa, a, a, aa, a]
+  - [a, aa, a, a, aa, a]
+  - [aa, a, a, a, aa, a]
+  - [a, a, a, a, a, aa, a]
+  - [aaaaaa, a, a]
+  - [a, aaaaa, a, a]
+  - [aa, aaaa, a, a]
+  - [a, a, aaaa, a, a]
+  - [aaa, aaa, a, a]
+  - [a, aa, aaa, a, a]
+  - [aa, a, aaa, a, a]
+  - [a, a, a, aaa, a, a]
+  - [aaaa, aa, a, a]
+  - [a, aaa, aa, a, a]
+  - [aa, aa, aa, a, a]
+  - [a, a, aa, aa, a, a]
+  - [aaa, a, aa, a, a]
+  - [a, aa, a, aa, a, a]
+  - [aa, a, a, aa, a, a]
+  - [a, a, a, a, aa, a, a]
+  - [aaaaa, a, a, a]
+  - [a, aaaa, a, a, a]
+  - [aa, aaa, a, a, a]
+  - [a, a, aaa, a, a, a]
+  - [aaa, aa, a, a, a]
+  - [a, aa, aa, a, a, a]
+  - [aa, a, aa, a, a, a]
+  - [a, a, a, aa, a, a, a]
+  - [aaaa, a, a, a, a]
+  - [a, aaa, a, a, a, a]
+  - [aa, aa, a, a, a, a]
+  - [a, a, aa, a, a, a, a]
+  - [aaa, a, a, a, a, a]
+  - [a, aa, a, a, a, a, a]
+  - [aa, a, a, a, a, a, a]
+  - [a, a, a, a, a, a, a, a]
+  example: false
+- args: [abacdcabac]
+  expected:
+  - [aba, c, d, cabac]
+  - [a, b, a, c, d, cabac]
+  - [abacdcaba, c]
+  - [aba, cdc, aba, c]
+  - [a, b, a, cdc, aba, c]
+  - [aba, c, d, c, aba, c]
+  - [a, b, a, c, d, c, aba, c]
+  - [a, bacdcab, a, c]
+  - [a, b, acdca, b, a, c]
+  - [aba, cdc, a, b, a, c]
+  - [a, b, a, cdc, a, b, a, c]
+  - [aba, c, d, c, a, b, a, c]
+  - [a, b, a, c, d, c, a, b, a, c]
+  example: false
