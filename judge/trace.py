@@ -273,10 +273,9 @@ class _Recorder:
         stack: list[types.FrameType] = []
         frame: types.FrameType | None = top
         while frame is not None:
-            filename = frame.f_code.co_filename
-            if filename == harness.SOURCE_NAME:
+            if frame.f_code.co_filename == harness.SOURCE_NAME:
                 stack.append(frame)
-            elif not purecache.is_wrapper_frame(filename):
+            elif not purecache.is_wrapper_code(frame.f_code):
                 break  # out of the user's code; a cache wrapper in between is looked past
             frame = frame.f_back
         stack.reverse()  # outermost call first, at depth 0

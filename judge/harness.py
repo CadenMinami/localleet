@@ -141,9 +141,15 @@ def _convert_args(params: list[str], args: list[Any]) -> list[Any]:
     return converted
 
 
-def _check_new_nodes(kind: str, returned: Any, params: list[str], converted: list[Any]) -> None:
+def _input_nodes(params: list[str], converted: list[Any]) -> dict[int, Any]:
+    """Every node the solution is given, by id. Taken before the solution runs, so
+    cutting nodes loose from the input can't hide them; holding the nodes keeps
+    their ids from being reused by new nodes."""
+    return {id(n): n for k, c in zip(params, converted) if k in NODE_KINDS for n in structures.all_nodes(k, c)}
+
+
+def _check_new_nodes(kind: str, returned: Any, given: dict[int, Any]) -> None:
     """Fail when the answer reuses any node from the input (the problem asks for a copy)."""
-    given = {id(n) for k, c in zip(params, converted) if k in NODE_KINDS for n in structures.all_nodes(k, c)}
     for node in structures.all_nodes(kind, returned):
         if id(node) in given:
             raise ValueError(f"the answer must be a copy, but it reuses the input's node {node.val!r}")
@@ -161,22 +167,24 @@ def _call_function(namespace: dict[str, Any], problem: dict[str, Any], args: lis
     params = problem.get("params") or ["plain"] * len(args)
     returns = problem.get("returns") or "plain"
     converted = _convert_args(params, args)
-    returned = method(*converted)
     roundtrip = problem.get("roundtrip")
+    # Only copy-style answers are checked against the input's nodes.
+    given = _input_nodes(params, converted) if roundtrip or returns in DEEP_COPY_KINDS else {}
+    returned = method(*converted)
     if roundtrip:
         # Encode/decode problems: decode on a fresh object, so nothing can be remembered in between.
         if not isinstance(returned, str):
             raise TypeError(f"{method_name} must return a string, got {type(returned).__name__}")
         decoded = getattr(solution_class(), roundtrip)(returned)
         # Rebuilding must make new nodes, not hand back the originals kept somewhere.
-        _check_new_nodes(returns, decoded, params, converted)
+        _check_new_nodes(returns, decoded, given)
         return FROM_SOLUTION[returns](decoded)
     in_place = problem.get("in_place")
     if in_place is not None:
         # The answer is the argument the solution was told to modify.
         return FROM_SOLUTION[params[in_place]](converted[in_place])
     if returns in DEEP_COPY_KINDS:
-        _check_new_nodes(returns, returned, params, converted)
+        _check_new_nodes(returns, returned, given)
     return FROM_SOLUTION[returns](returned)
 
 

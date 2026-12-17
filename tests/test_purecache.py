@@ -7,6 +7,7 @@ unless asked) and check that it behaves like the real thing.
 """
 import functools
 import sys
+import types
 from collections.abc import Iterator
 
 import pytest
@@ -176,3 +177,19 @@ class Solution:
     deepest = max(len(step["frames"]) for step in result["steps"])
     # climbStairs, then ways(4), ways(3), ways(2), ways(1): the wrappers between them don't cut the stack.
     assert deepest == 5
+
+
+def test_wrapper_frames_are_known_by_their_code_not_their_file_name(pure: None) -> None:
+    seen: list[types.CodeType] = []
+
+    @functools.cache
+    def f(x: int) -> int:
+        caller = sys._getframe(1)
+        seen.append(caller.f_code)
+        return x
+
+    f(1)
+    assert purecache.is_wrapper_code(seen[0])
+    # Other code, even code that claims to come from purecache.py, is not a wrapper.
+    assert not purecache.is_wrapper_code(f.__wrapped__.__code__)
+    assert not purecache.is_wrapper_code(compile("pass", purecache.__file__, "exec"))

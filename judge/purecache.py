@@ -15,6 +15,7 @@ On normal CPython (the local tests) nothing changes unless `install()` is called
 """
 import functools
 import sys
+import types
 from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any
@@ -100,6 +101,14 @@ def install_if_browser() -> None:
         install()
 
 
-def is_wrapper_frame(code_filename: str) -> bool:
-    """True for frames of this module's wrapper, which the tracer looks past."""
-    return code_filename == __file__
+# The code objects of the three wrapper functions defined inside _lru_cache_wrapper.
+# Every caching function made from it runs one of these, so a frame running one is a
+# wrapper frame. (Matching on the file name is fragile: inside Pyodide it may differ.)
+_WRAPPER_CODES = frozenset(
+    c for c in _lru_cache_wrapper.__code__.co_consts if isinstance(c, types.CodeType) and c.co_name == "wrapper"
+)
+
+
+def is_wrapper_code(code: types.CodeType) -> bool:
+    """True for this module's caching wrapper, which the tracer looks past."""
+    return code in _WRAPPER_CODES

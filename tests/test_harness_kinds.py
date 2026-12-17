@@ -204,6 +204,27 @@ def test_random_list_returning_input_nodes_fails_clearly() -> None:
     assert not r["passed"] and "copy" in (r["error"] or "")
 
 
+def test_random_list_cannot_dodge_the_copy_check_by_cutting_the_input_off() -> None:
+    # Only the head is new; the rest of the input list hangs off it, and the
+    # input head is cut loose so a walk from it no longer reaches those nodes.
+    dodge = """
+class Solution:
+    def copyRandomList(self, head):
+        if not head:
+            return None
+        new = Node(head.val, head.next, None)
+        n = head.next
+        while n:
+            if n.random is head:
+                n.random = new
+            n = n.next
+        head.next = None
+        return new
+"""
+    r = run_tests(dodge, RANDOM_PROBLEM, "all")[0]
+    assert not r["passed"] and "copy" in (r["error"] or "")
+
+
 def test_random_list_works_with_a_node_class_the_user_wrote() -> None:
     own = "class Node:\n    def __init__(self, x, next=None, random=None):\n        self.val, self.next, self.random = x, next, random\n" + RANDOM_COPY
     assert all(r["passed"] for r in run_tests(own, RANDOM_PROBLEM, "all"))
@@ -242,6 +263,23 @@ def test_graph_clone_passes_and_reusing_nodes_fails() -> None:
     assert all(r["passed"] for r in run_tests(CLONE, GRAPH_PROBLEM, "all"))
     same = "class Solution:\n    def cloneGraph(self, node): return node"
     r = run_tests(same, GRAPH_PROBLEM, "all")[0]
+    assert not r["passed"] and "copy" in (r["error"] or "")
+
+
+def test_graph_cannot_dodge_the_copy_check_by_emptying_the_input_node() -> None:
+    # Only node 1 is new; the rest is the input graph, and the input node 1 is emptied.
+    dodge = """
+class Solution:
+    def cloneGraph(self, node):
+        if not node:
+            return None
+        new = Node(node.val, list(node.neighbors))
+        for nb in node.neighbors:
+            nb.neighbors = [new if x is node else x for x in nb.neighbors]
+        node.neighbors = []
+        return new
+"""
+    r = run_tests(dodge, GRAPH_PROBLEM, "all")[0]
     assert not r["passed"] and "copy" in (r["error"] or "")
 
 
