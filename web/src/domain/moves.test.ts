@@ -93,6 +93,26 @@ test('a membership hit points at the matching key', () => {
   expect(r.say).toBe('is 8 in seen? yes');
 });
 
+test('a membership test on an expression checks the real value, not the last name', () => {
+  // `target - n` is 13 - 5 = 8, which is in seen. Checking only `n` would wrongly say "is 5 in seen? no".
+  const locals = { nums, target, seen: dict([8, 1]), i: num(3), n: num(5) };
+  const r = moves(locals, locals, 'if target - n in seen:');
+  expect(r.moves).toEqual(['find whole:seen found key:seen:8']);
+  expect(r.say).toBe('is 8 in seen? yes');
+});
+
+test('a membership test on an expression it cannot work out shows no find at all', () => {
+  const locals = { nums, target, seen: dict([8, 1]), i: num(3), n: num(5) };
+  const r = moves(locals, locals, 'if abs(n) in seen:');
+  expect(r.moves).toEqual([]);
+});
+
+test('a membership test after not/and still finds the plain name', () => {
+  const locals = { nums, target, seen: dict([8, 1]), i: num(3), n: num(8) };
+  const r = moves(locals, locals, 'if i > 0 and n not in seen:');
+  expect(r.moves[0]).toBe('find var:n whole:seen found key:seen:8');
+});
+
 test('a map store drops in a key, with the key and value flying from the line', () => {
   const r = moves(
     { nums, target, seen: dict([3, 0]), i: num(1), n: num(8), need: num(5) },

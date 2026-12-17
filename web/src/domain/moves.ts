@@ -190,17 +190,23 @@ export function buildMoves(before: Scene | null, after: Scene, ran: string): Ste
     return target ? source(target.rhs, v, before!) : null;
   }
 
-  // Rule 8: `x in seen` against a drawn map or set.
-  const member = line.kind === 'for' ? null
-    : stripComment(ran).match(/([A-Za-z_][\w.]*(?:\[[^\]]*\])?)\s+(?:not\s+)?in\s+([A-Za-z_]\w*)\b/);
-  const box = member && before.items.find((it) => it.name === member[2]);
-  const needle = member && resolve(member[1], before);
-  if (box && needle && (box.kind === 'map' || box.kind === 'set')) {
-    const keys = box.kind === 'map' ? box.entries.map(([k]) => k) : box.items;
-    const hit = keys.some((k) => same(k, needle.value));
-    const found: Place | null = hit ? { at: 'key', name: box.name, key: JSON.stringify(needle.value) } : null;
-    moves.push({ kind: 'find', at: [needle.place, { at: 'whole', name: box.name }], found });
-    says.push(`is ${formatValue(needle.value)} in ${box.name}? ${hit ? 'yes' : 'no'}`);
+  // Rule 8: `x in seen` against a drawn map or set. The thing tested is the whole left
+  // side of `in` (back to `if`, `and`, `=` and so on), not just the last name before it,
+  // so `target - n in seen` checks 8, never n's 5.
+  const member = line.kind === 'for' ? null : memberTest(stripComment(ran));
+  const box = member && before.items.find((it) => it.name === member.box);
+  if (member && box && (box.kind === 'map' || box.kind === 'set')) {
+    // A name or subscript flies from its place; a plain sum is worked out but has no place.
+    const found = resolve(member.left, before);
+    const value = found ? found.value : arithmetic(member.left, before);
+    if (value) {
+      const keys = box.kind === 'map' ? box.entries.map(([k]) => k) : box.items;
+      const hit = keys.some((k) => same(k, value));
+      const match: Place | null = hit ? { at: 'key', name: box.name, key: JSON.stringify(value) } : null;
+      const whole: Place = { at: 'whole', name: box.name };
+      moves.push({ kind: 'find', at: found ? [found.place, whole] : [whole], found: match });
+      says.push(`is ${formatValue(value)} in ${box.name}? ${hit ? 'yes' : 'no'}`);
+    }
   }
 
   // Rule 9: `if a < b:` between two drawn things.
@@ -344,6 +350,37 @@ function lookup(scene: Scene, name: string): Found | null {
     case 'set': return { place: whole, value: { t: 'set', items: it.items }, label: name };
     default: return null;
   }
+}
+
+/** The first `<left> in <name>` test in a line: the full left operand and the container's name. */
+function memberTest(code: string): { left: string; box: string } | null {
+  const m = code.match(/\s+(?:not\s+)?in\s+([A-Za-z_]\w*)\b/);
+  if (!m || m.index === undefined) return null;
+  const before = code.slice(0, m.index);
+  // Walk back to the nearest word or symbol that starts an operand.
+  let start = 0;
+  for (const b of before.matchAll(/\b(?:if|elif|while|not|and|or|return)\b|[=(,]/g)) {
+    start = (b.index ?? 0) + b[0].length;
+  }
+  const left = before.slice(start).trim();
+  return left ? { left, box: m[1] } : null;
+}
+
+/** A plain sum or difference of drawn numbers and whole-number literals (`target - n`).
+ *  Null for anything else, so we never guess a value the code didn't produce. */
+function arithmetic(expr: string, scene: Scene): Value | null {
+  const text = expr.trim();
+  if (!/^[\w\s+-]+$/.test(text) || !/[+-]/.test(text)) return null;
+  const terms = text.split(/([+-])/).map((t) => t.trim());
+  let total = 0;
+  let sign = 1;
+  for (const [i, term] of terms.entries()) {
+    if (i % 2 === 1) { sign = term === '-' ? -1 : 1; continue; }
+    const v = literal(term) ?? (isName(term) ? lookup(scene, term)?.value : null);
+    if (!v || v.t !== 'num') return null;
+    total += sign * v.v;
+  }
+  return num(total);
 }
 
 /** A number or quoted string written straight in the code. */
