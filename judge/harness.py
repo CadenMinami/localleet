@@ -15,7 +15,11 @@ import typing
 from typing import Any
 
 from judge.compare import outputs_match, outputs_match_with_args
-from judge import structures
+from judge import purecache, structures
+
+# In the browser, make @cache / @lru_cache pure Python before any user code runs,
+# so deep memoized recursion raises RecursionError instead of crashing Pyodide.
+purecache.install_if_browser()
 
 STDOUT_LIMIT = 10_000
 SOURCE_NAME = "<solution>"

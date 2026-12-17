@@ -251,6 +251,8 @@ test('a Python crash is explained, not shown as "0 of 0 passed"', async () => {
   setup(() => ({ timedOut: false, results: [], crashed: 'RangeError: Maximum call stack size exceeded' }));
   fireEvent.click(await ready('Run'));
   expect(await screen.findByText(/Python crashed/)).toBeTruthy();
+  expect(screen.getByText(/deeper than the browser can handle.*bottom-up loop or an explicit stack/)).toBeTruthy();
+  expect(screen.queryByText(/recursion limit/)).toBeNull();
   expect(screen.queryByText(/0 of 0 passed/)).toBeNull();
 });
 

@@ -357,7 +357,7 @@ function Results({ running, outcome, pythonError }: {
     return (
       <div class="timeout">
         <h2>Python crashed</h2>
-        <p class="muted">Usually this means recursion went too deep. Try an explicit stack, or a smaller recursion limit. Python has been restarted, so you can run again.</p>
+        <p class="muted">Usually this means recursion went deeper than the browser can handle. Try a bottom-up loop or an explicit stack instead. Python has been restarted, so you can run again.</p>
       </div>
     );
   }

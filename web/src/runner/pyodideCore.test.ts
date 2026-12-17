@@ -66,3 +66,27 @@ test('a trace of broken code or a design problem comes back as data', async () =
   expect(traceInPyodide(await py, 'class Solution:\n  def f(self', palindrome, 0)).toEqual({ error: expect.stringContaining('SyntaxError') });
   expect(traceInPyodide(await py, 'class MinStack: pass', minStack, 0)).toEqual({ unsupported: 'design' });
 });
+
+// In the browser, functools' C cache wrapper eats the JavaScript stack and kills
+// Python after a few hundred memoized calls; the judge swaps in a pure-Python one.
+const COIN_CHANGE = 'class Solution:\n    def coinChange(self, coins: List[int], amount: int) -> int:\n' +
+  '        @cache\n        def best(left):\n            if left == 0: return 0\n            if left < 0: return inf\n' +
+  '            return 1 + min(best(left - c) for c in coins)\n' +
+  '        answer = best(amount)\n        return -1 if answer == inf else answer\n';
+const coinChange = (amount: number, expected: number) => ({
+  ...twoSum, slug: 'coin-change', method: 'coinChange', compare: 'exact', params: undefined, returns: undefined,
+  tests: [{ args: [[1], amount], expected, example: true }],
+});
+
+test('functools caching is pure Python inside Pyodide', async () => {
+  const kind = (await py).runPython('import functools\ntype(functools.cache(lambda x: x)).__name__');
+  expect(kind).toBe('function');
+});
+
+test('memoized recursion 300 levels deep passes, and too deep is a RecursionError, not a crash', async () => {
+  const [ok] = runInPyodide(await py, COIN_CHANGE, coinChange(300, 300), 'all');
+  expect(ok.passed).toBe(true);
+  const [deep] = runInPyodide(await py, COIN_CHANGE, coinChange(5000, 5000), 'all');
+  expect(deep.passed).toBe(false);
+  expect(deep.error).toContain('RecursionError');
+});

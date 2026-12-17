@@ -15,7 +15,7 @@ import sys
 import types
 from typing import Any
 
-from judge import harness, structures
+from judge import harness, purecache, structures
 
 MAX_STEPS = 2000  # longest recording; an endless loop stops here
 MAX_ITEMS = 64  # items kept from any one list, dict or set
@@ -272,8 +272,12 @@ class _Recorder:
         """
         stack: list[types.FrameType] = []
         frame: types.FrameType | None = top
-        while frame is not None and frame.f_code.co_filename == harness.SOURCE_NAME:
-            stack.append(frame)
+        while frame is not None:
+            filename = frame.f_code.co_filename
+            if filename == harness.SOURCE_NAME:
+                stack.append(frame)
+            elif not purecache.is_wrapper_frame(filename):
+                break  # out of the user's code; a cache wrapper in between is looked past
             frame = frame.f_back
         stack.reverse()  # outermost call first, at depth 0
         kept = list(enumerate(stack))
