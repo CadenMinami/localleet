@@ -13,7 +13,7 @@ export interface HintRequest {
   history: ChatMessage[];
 }
 
-type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
 export async function streamHint(
   req: HintRequest,

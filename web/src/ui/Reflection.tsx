@@ -7,6 +7,8 @@ import { dueOverridesFrom, ratingOverridesFrom, reflectionsFrom, useAttempts, us
 import { useServices } from '../app/services';
 import { addDays, reviewState } from '../domain/schedule';
 import { TRIP_TAGS, type Attempt, type Rating, type Reflection as ReflectionNote, type TripTag } from '../domain/types';
+import { runNotesFrom } from '../notes/runNotes';
+import { notesThisTime, RunNoteText } from './LastTime';
 
 const REFLECT_SAVE_MS = 400;
 
@@ -37,22 +39,57 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
   const [note, setNote] = useState<ReflectionNote>(EMPTY_NOTE);
   const [showPast, setShowPast] = useState(false);
   const edited = useRef(false); // set once you change the note, so a late load can't overwrite it
+  const savedBefore = useRef(false); // set once a saved note for this attempt is seen; it is never overwritten
+  const preTicked = useRef<ReflectionNote | null>(null); // tags ticked for you from run notes, not yet saved
   const pending = useRef<ReflectionNote | null>(null); // a change not yet written to the store
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Run notes made since the previous attempt at this problem, newest first.
+  const runNotes = kv && attempts ? notesThisTime(attempts, attempt, runNotesFrom([...kv.values()], attempt.problemSlug)) : [];
+
   // If this attempt already has a note (say you came back to it), start from that.
+  // Otherwise tick the tags your failed runs pointed at, adding more as notes arrive or
+  // change (the model's note can turn a plain 'other' into 'pattern'). Once you tick or
+  // untick anything yourself, nothing more is added, so an untick stays unticked.
+  // Run notes tagged 'other' have no matching tag here, so they tick nothing.
   useEffect(() => {
     if (!kv || edited.current) return;
     const saved = reflectionsFrom(kv)[attempt.id];
-    if (saved) setNote(saved);
-  }, [kv, attempt.id]);
+    if (saved) {
+      savedBefore.current = true;
+      preTicked.current = null;
+      setNote(saved);
+      return;
+    }
+    if (savedBefore.current || !attempts) return;
+    const already = preTicked.current?.tags ?? [];
+    const fromRuns = new Set<string>(runNotes.map((n) => n.tag));
+    const tags = TRIP_TAGS.map((t) => t.tag).filter((t) => already.includes(t) || fromRuns.has(t));
+    if (tags.length === already.length) return;
+    preTicked.current = { ...EMPTY_NOTE, tags };
+    setNote(preTicked.current);
+  }, [kv, attempts, attempt.id]);
 
-  // Leaving the screen writes any change still waiting on the timer. A layout effect,
-  // because a plain effect is set up after paint and could miss a very quick exit.
-  useLayoutEffect(() => () => {
+  // Writes whatever hasn't been saved yet: a change still waiting on the timer, or the
+  // pre-ticked tags, which count as ticked once you leave (as if you had tapped them).
+  // A note that was already saved is never written over.
+  const saveNow = () => {
     if (timer.current) clearTimeout(timer.current);
-    if (pending.current) void store.putKv(reflectKey, pending.current);
-  }, [store, reflectKey]);
+    timer.current = null;
+    if (pending.current) {
+      void store.putKv(reflectKey, pending.current);
+      pending.current = null;
+    } else if (preTicked.current && !edited.current && !savedBefore.current) {
+      void store.putKv(reflectKey, preTicked.current);
+      savedBefore.current = true;
+    }
+  };
+  const saveNowRef = useRef(saveNow);
+  saveNowRef.current = saveNow;
+
+  // Leaving the screen saves anything not yet written (see saveNow). A layout effect,
+  // because a plain effect is set up after paint and could miss a very quick exit.
+  useLayoutEffect(() => () => saveNowRef.current(), []);
 
   const overrides = ratingOverridesFrom(kv);
   const rating: Rating = picked ?? overrides[attempt.id] ?? attempt.rating ?? 'failed';
@@ -93,7 +130,7 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
   return (
-    <div class="reflection">
+    <div class="reflection calm">
       {attempt.passed
         ? <p class="reflect-banner is-saved">✓ Saved to your review sheet</p>
         : <p class="reflect-banner is-failed">Counted as failed. Here's what to write down.</p>}
@@ -112,6 +149,14 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
       {!ratingFixed && <p class="reflect-hint">Pre-picked from the hints you used. Tap to change.</p>}
 
       <h2 class="reflect-q">What tripped you up?</h2>
+      {runNotes.length > 0 && (
+        <div class="reflect-runs">
+          <p class="reflect-hint">{runNotes.length === 1 ? '1 run' : `${runNotes.length} runs`} failed this time</p>
+          <ul class="run-notes">
+            {runNotes.map((n) => <li><RunNoteText note={n} /></li>)}
+          </ul>
+        </div>
+      )}
       <div class="trip-tags">
         {TRIP_TAGS.map((t) => (
           <button type="button" class={`trip-tag${note.tags.includes(t.tag) ? ' is-on' : ''}`}
@@ -132,7 +177,7 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
                   onInput={(e) => updateNote({ keyIdea: (e.target as HTMLTextAreaElement).value })} />
       </label>
 
-      <button type="button" class="primary reflect-continue" onClick={onContinue}>Continue</button>
+      <button type="button" class="primary reflect-continue" onClick={() => { saveNow(); onContinue(); }}>Continue</button>
       <p class="reflect-hint centered">All optional. Saves as you type.</p>
 
       {olderSolves.length > 0 && (

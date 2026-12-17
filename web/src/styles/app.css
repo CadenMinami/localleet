@@ -60,7 +60,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .primary {
   --chunk-shade: var(--green-shade);
   background: var(--green);
-  color: #ffffff;
+  color: var(--on-bright);
   font-weight: 900;
   letter-spacing: 0.02em;
 }
@@ -75,12 +75,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 .blue {
   --chunk-shade: var(--blue-shade);
   background: var(--blue);
-  color: #ffffff;
+  color: var(--on-bright);
   font-weight: 900;
 }
 .danger {
-  --chunk-shade: var(--red-shade);
-  background: var(--red);
+  --chunk-shade: #a81f1f;
+  background: #d42a2a;
+  /* A deeper red than --red so white text reads (5.0:1; on --red it is only 3.3:1). */
   color: #ffffff;
   font-weight: 900;
 }
@@ -117,7 +118,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   font-size: var(--text-sm);
   font-weight: 800;
 }
-.nav a.is-current { color: var(--blue-text); background: var(--blue-wash); border-color: var(--blue); }
+.nav a.is-current { color: var(--nav-active-text); background: var(--blue-wash); border-color: var(--blue); }
 .nav-icon { font-size: 1.35rem; line-height: 1; }
 
 .screen { padding: var(--space-5) var(--space-4); max-width: 46rem; margin: 0 auto; }
@@ -249,10 +250,19 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* The summary is the tap target for the hidden key idea, so make it a full 44px. */
 .last-time summary { display: flex; align-items: center; min-height: var(--tap); color: var(--muted); font-weight: 700; cursor: pointer; }
 .last-time details p { margin: 0; font-weight: 700; }
+
+/* Run notes: short lines on what a failed run got wrong, listed under "Last time", in
+   the Reflection and on the review sheet. A note built from the error (not the model)
+   carries a small muted "from the error" label after it. */
+.run-notes { margin: 0 0 var(--space-1); padding-left: var(--space-4); display: grid; gap: var(--space-1); }
+.note-source { margin-left: var(--space-2); font-size: var(--text-sm); color: var(--muted); white-space: nowrap; }
+.note-source::before { content: '· '; }
+.reflect-runs .run-notes { margin-top: var(--space-1); font-size: var(--text-sm); }
 .statement { max-width: 68ch; }
 .statement p { margin-bottom: var(--space-4); }
 .statement code {
-  background: var(--accent-wash);
+  background: var(--code-chip);
+  border: 1px solid var(--line);
   padding: 0.05em 0.35em;
   border-radius: var(--radius-small);
 }
@@ -505,7 +515,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   border-radius: var(--radius-control);
   background: var(--blue);
   box-shadow: 0 var(--press-depth) 0 var(--blue-shade);
-  color: #ffffff;
+  color: var(--on-bright);
   text-decoration: none;
   font-weight: 800;
 }
@@ -531,8 +541,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   border-radius: var(--radius-control);
   background: var(--tone);
   box-shadow: 0 var(--press-depth) 0 var(--tone-shade);
-  color: #ffffff;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+  color: var(--on-bright);
 }
 .unit-banner h2 { font-size: var(--text-lg); font-weight: 900; }
 .unit-banner p { margin: 0; font-size: var(--text-sm); font-weight: 700; opacity: 0.95; }
@@ -541,7 +550,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* A unit you just finished: the banner (or card) turns gold, and confetti flies
    out from its middle. The burst itself is in motion.css (.anim-burst). */
 .unit-banner, .unit-card { position: relative; }
-.unit-banner.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); color: var(--gold-ink); text-shadow: none; }
+.unit-banner.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); color: var(--gold-ink); }
 .unit-card.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); border-color: var(--gold); box-shadow: 0 var(--press-depth) 0 var(--gold-shade); }
 .unit-banner .confetti, .unit-card .confetti { position: absolute; inset: 0; pointer-events: none; }
 .unit-banner .confetti i, .unit-card .confetti i {
@@ -613,11 +622,11 @@ a.node-link:active .node-face { transform: translateY(5px); box-shadow: 0 2px 0 
 .node-title { font-size: var(--text-sm); font-weight: 700; line-height: 1.25; }
 .node-title.is-small { font-size: 0.75rem; color: var(--muted); }
 
-.map-node.done .node-face { --chunk-shade: var(--gold-shade); background: var(--gold); color: #ffffff; }
-.map-node.next .node-face { --chunk-shade: var(--green-shade); background: var(--green); color: #ffffff; width: 80px; height: 72px; font-size: 2rem; }
+.map-node.done .node-face { --chunk-shade: var(--gold-shade); background: var(--gold); color: var(--gold-ink); }
+.map-node.next .node-face { --chunk-shade: var(--green-shade); background: var(--green); color: var(--on-bright); width: 80px; height: 72px; font-size: 2rem; }
 .map-node.next .node-ring { box-shadow: 0 0 0 6px var(--green-wash); }
 .map-node.next .node-title { font-weight: 900; font-size: var(--text-base); }
-.map-node.review .node-face { --chunk-shade: var(--blue-shade); background: var(--blue); color: #ffffff; }
+.map-node.review .node-face { --chunk-shade: var(--blue-shade); background: var(--blue); color: var(--on-bright); }
 .map-node.open .node-face { color: var(--muted); }
 .map-node.locked .node-face { opacity: 0.6; }
 .map-node.locked .node-title { color: var(--muted); }
@@ -797,7 +806,54 @@ select, input[type='date'], input[type='text'], textarea {
 .sheet-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .sheet-table .cap { text-transform: capitalize; }
 .sheet-table input { min-height: 36px; font-size: var(--text-sm); border-bottom-width: 2px; border-radius: var(--radius-small); }
+
+/* On a phone the table is far wider than the screen, so each problem becomes a card
+   with just what matters there: due date, what you tripped on, and notes. From 768px
+   up the table comes back. display:none also hides the unused copy from screen readers. */
+.review-cards { display: none; }
+@media (max-width: 767px) {
+  .review-screen .table-scroll { display: none; }
+  .review-cards { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+}
+.review-card { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 2px solid var(--line); border-radius: var(--radius-control); background: var(--bg); }
+/* Due today: the same blue edge the table puts on its problem column. */
+.review-card.is-due { border-color: var(--blue); box-shadow: inset 4px 0 0 var(--blue); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.card-head a { color: var(--ink); font-weight: 700; text-decoration: none; min-height: var(--tap); display: flex; align-items: center; }
+.review-card.is-due .card-head a { color: var(--blue-text); }
+.card-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.card-label { flex: 0 0 6rem; color: var(--muted); font-size: var(--text-sm); font-weight: 700; }
+.card-empty { font-size: var(--text-sm); }
+.card-notes input { flex: 1 1 12rem; min-width: 0; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.tag-chip { padding: 2px var(--space-2); border: 1px solid var(--line); border-radius: 999px; font-size: var(--text-sm); }
 .sheet-table input[type='text'] { width: 14rem; }
+
+/* Under the notes field: "3 run notes" and the newest one. In the table it wraps
+   inside the column instead of stretching it. */
+.run-note-summary { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+.sheet-table .run-note-summary { width: 14rem; white-space: normal; }
+.card-notes .run-note-summary { flex: 1 1 100%; margin: 0; }
+.run-note-count { margin-right: var(--space-2); color: var(--muted); font-weight: 600; }
+
+/* Mistake patterns: flat chips with counts above the sheet. On a phone they wrap onto
+   more lines. The open chip gets an ink outline; its notes list sits right below. */
+.patterns { margin-bottom: var(--space-4); }
+.patterns h2 { margin: 0 0 var(--space-2); }
+.pattern-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pattern-chip {
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  border-color: var(--line);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.pattern-chip.is-open { border-color: var(--ink); }
+.pattern-notes { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); max-width: 68ch; }
+.pattern-notes li { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); font-size: var(--text-sm); }
+.pattern-problem { font-weight: 600; }
 
 /* ---------- settings ---------- */
 
@@ -883,11 +939,22 @@ select, input[type='date'], input[type='text'], textarea {
 /* A level you've already seen stays readable but quiet: blue outline, no fill. */
 .hint-levels .blue.is-used { background: var(--blue-wash); border-color: var(--blue); color: var(--blue-text); }
 .hint-note { font-size: var(--text-sm); margin: 0; }
-.exchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
-.asked { font-size: var(--text-sm); font-weight: 800; color: var(--muted); margin-bottom: var(--space-1); }
-.reply { border-left: 4px solid var(--blue); padding-left: var(--space-3); }
+/* min-width: 0 on the list and its cards lets a wide pseudocode block scroll inside them on a phone
+   instead of stretching the whole panel (grid items otherwise grow to fit their longest line). */
+.exchanges { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); min-width: 0; }
+/* Each question and its reply sit in one flat card: no press edge, it isn't a button. */
+.exchange { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); padding: var(--space-3) var(--space-4); }
+.asked-label { margin: 0; font-size: var(--text-sm); font-weight: 800; color: var(--muted); }
+.asked { margin: 0 0 var(--space-3); font-weight: 700; }
+/* Reply text is a little heavier than body and kept to comfortable line lengths. */
+.reply { border-left: 4px solid var(--blue); padding-left: var(--space-3); font-weight: 500; max-width: 60ch; }
 .reply p:last-child { margin-bottom: 0; }
-.reply code { background: var(--accent-wash); padding: 0.05em 0.35em; border-radius: var(--radius-small); }
+.reply code { background: var(--code-chip); border: 1px solid var(--line); padding: 0.05em 0.35em; border-radius: var(--radius-small); }
+/* Pseudocode from Outline, styled like the editor. Long lines wrap (breaking long words too) so nothing scrolls sideways on a phone. */
+.code-block { margin: 0 0 var(--space-3); padding: var(--space-3); background: var(--code-chip); border-radius: var(--radius-small); font-family: var(--font-code); font-size: var(--code-size); line-height: 1.5; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-block:last-child { margin-bottom: 0; }
+/* The block already has the chip look, so the code inside it drops the inline chip. */
+.reply .code-block code { background: none; border: 0; padding: 0; border-radius: 0; font: inherit; }
 .hint-offline { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--surface); border: 2px solid var(--line); box-shadow: 0 var(--press-depth) 0 var(--line); font-weight: 700; }
 .hint-offline p { margin: 0; }
 .ask { display: flex; gap: var(--space-2); }
@@ -936,9 +1003,52 @@ select, input[type='date'], input[type='text'], textarea {
   font-weight: 900;
   background: var(--surface);
 }
-.celebration .stat b { display: block; padding: 3px 0; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tone-ink, #ffffff); background: var(--tone); }
+.celebration .stat b { display: block; padding: 3px 0; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tone-ink, var(--on-bright)); background: var(--tone); }
 .celebration .stat span { display: block; padding: var(--space-3) 0; font-size: var(--text-lg); color: var(--tone-text, var(--tone)); }
 .stat-xp { --tone: var(--gold); --tone-text: var(--gold-text); --tone-ink: var(--gold-ink); }
 .stat-streak { --tone: var(--orange); --tone-text: var(--orange-text); }
 .stat-goal { --tone: var(--green); --tone-text: var(--green-text); }
 .celebration-hint { margin: var(--space-5) 0 0; font-size: var(--text-sm); font-weight: 700; color: var(--muted); }
+
+/* ---------- Calm screens ---------- */
+
+/* Solve (with its hints and results), Reflection and Review are where you think, so
+   they get a quieter look: lighter type, flat cards and fields, and colour only where
+   it means something (passed, failed, next). The chunky press edge stays on .primary
+   (Submit, Continue) so the main action still stands out. Everything here is scoped
+   under .calm, so Path, Home and the celebration keep the playful look. The Visualize
+   pane is left out on purpose: its stage and player have their own tile look. */
+
+/* Headings: 700 instead of 900, with h2 a clear step above body text. */
+.calm h1 { font-size: var(--text-xl); font-weight: 700; }
+/* The solve title shares a row with the back button and difficulty, so it stays smaller. */
+.calm .solve-head h1 { font-size: var(--text-lg); }
+.calm h2 { font-size: var(--text-lg); font-weight: 700; }
+
+/* Body and statement text at 500, a touch firmer than regular. Things below that
+   set their own weight (labels, buttons) still win over this. */
+.calm { font-weight: 500; }
+.calm .pane-visualize { font-weight: 400; }
+.calm :is(.last-time p, .last-time details p, .reflect-hint, .asked, .hint-offline, .sheet-table .pinned a) { font-weight: 500; }
+
+/* Labels and tabs at 600, in normal case. */
+.calm :is(.solve-tabs button, .reflect-q:not(h2), .filters label, .confirm-text, .asked-label, .chip-label,
+  .trip-tag, .test summary, .example-io strong, .last-time summary, .reflect-back, .save-error,
+  .sheet-table th, .sheet-table th button, .sheet-table th[aria-sort] button, .row) { font-weight: 600; }
+.calm .solve-tabs button { text-transform: none; }
+.calm button:not(.primary):not(.pane-visualize *) { font-weight: 600; }
+.calm .difficulty { font-weight: 600; }
+.calm .reflect-banner { font-weight: 600; }
+
+/* The current tab is underlined in ink, not green: green means "next" elsewhere. */
+.calm .solve-tabs button.is-active { border-bottom-color: var(--ink); }
+@media (min-width: 900px) {
+  .calm .solve-tabs button.is-left, .calm .solve-tabs button.is-right { border-bottom-color: var(--ink); }
+}
+
+/* Flat surfaces: no bottom press edge, and every border the same width. Only Run
+   (.run) and the .primary actions keep their raised edge here. */
+.calm :is(.secondary, .chip, .blue, .danger):not(.run):not(.pane-visualize *) { box-shadow: none; }
+.calm :is(.secondary, .chip, .blue, .danger):not(.run):not(.pane-visualize *):active:not(:disabled) { transform: none; box-shadow: none; }
+.calm :is(select, input[type='date'], input[type='text'], textarea) { font-weight: 500; border-bottom-width: 2px; }
+.calm :is(.test details, .test.failed details, .test.passed details, .hint-offline) { box-shadow: none; }

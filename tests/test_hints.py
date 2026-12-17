@@ -9,7 +9,12 @@ from fastapi.testclient import TestClient
 from leetlocal_server.app import create_app
 from leetlocal_server.config import Settings
 from leetlocal_server.hints.ollama import OllamaProvider
-from leetlocal_server.hints.prompt import HintRequest, build_messages
+from leetlocal_server.hints.prompt import (
+    LEVEL_INSTRUCTIONS,
+    SYSTEM_RULES,
+    HintRequest,
+    build_messages,
+)
 from leetlocal_server.hints.provider import ChatMessage, HintUnavailable
 
 
@@ -52,6 +57,12 @@ def test_prompt_carries_statement_code_failing_test_and_level() -> None:
 def test_each_level_asks_for_its_own_kind_of_hint() -> None:
     last = lambda level: build_messages(req(level=level))[-1]["content"]
     assert "one or two sentences" in last(1) and "approach in words" in last(2) and "numbered pseudocode" in last(3)
+
+
+def test_outline_asks_for_fenced_pseudocode() -> None:
+    outline = LEVEL_INSTRUCTIONS[3]
+    assert "fenced" in outline and "pseudocode" in outline and "not Python" in outline
+    assert "Do not use code blocks, except for pseudocode when you are asked for an outline" in SYSTEM_RULES
 
 
 def test_free_question_and_history_are_kept_in_order() -> None:

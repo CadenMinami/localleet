@@ -49,3 +49,38 @@ test('a line past the end marks nothing', () => {
   const { container } = render(<Editor value={code} onChange={() => {}} highlightLine={9} />);
   expect(container.querySelector('.cm-vz-line')).toBeNull();
 });
+
+test('has no fold gutter', () => {
+  const { container } = render(<Editor value={code} onChange={() => {}} />);
+  expect(container.querySelector('.cm-foldGutter')).toBeNull();
+});
+
+test('wraps lines', () => {
+  const { container } = render(<Editor value={code} onChange={() => {}} />);
+  expect(container.querySelector('.cm-content')!.classList.contains('cm-lineWrapping')).toBe(true);
+});
+
+test('a wrapped line hangs four columns deeper than its own indentation', () => {
+  const { container } = render(<Editor value={'class A:\n    def f(self, val=0,\n\tx = 1'} onChange={() => {}} />);
+  const [top, indented, tabbed] = lines(container);
+  // No indent: the continuation sits 4 columns in.
+  expect(top.getAttribute('style')).toContain('padding-left: 4ch; text-indent: -4ch');
+  // Four spaces of indent: the continuation sits at column 8, past the code.
+  expect(indented.getAttribute('style')).toContain('padding-left: 8ch; text-indent: -8ch');
+  // A tab counts as four columns.
+  expect(tabbed.getAttribute('style')).toContain('padding-left: 8ch');
+});
+
+test('the hang follows edits to a line\'s indentation', () => {
+  const { container } = render(<Editor value={'x = 1'} onChange={() => {}} />);
+  const view = viewOf(container);
+  view.dispatch({ changes: { from: 0, insert: '        ' } });
+  expect(lines(container)[0].getAttribute('style')).toContain('padding-left: 12ch');
+});
+
+test('the indent hang and the running-line mark live together', () => {
+  const { container } = render(<Editor value={'a = 1\n    b = 2'} onChange={() => {}} highlightLine={2} />);
+  const second = lines(container)[1];
+  expect(second.classList.contains('cm-vz-line')).toBe(true);
+  expect(second.getAttribute('style')).toContain('padding-left: 8ch');
+});

@@ -14,12 +14,14 @@
 - **A duck that grows with your streak.** It starts as an egg, hatches, and grows up to a crowned duck at a 30-day streak. Its mood follows how your day is going.
 - **A little celebration on every pass.** When every test passes, the attempt is saved straight away and you get a short burst of confetti with what you earned. Any tap skips it, and with reduced motion turned on nothing moves.
 - **Reflections after every attempt.** Rate how it felt (pre-picked from the hints you used), tick what tripped you up, and note what you missed and the key idea. Next time you open the problem, a **Last time** card shows what you wrote.
+- **Mistake notes.** Every failed Run or Submit leaves a one- or two-sentence note on what went wrong, tagged by kind of mistake. See [See which mistakes you repeat](#see-which-mistakes-you-repeat).
+- **Code you can read.** The editor's colours come from the app's palette in light and dark mode, and long lines wrap instead of running off a phone screen. The screens where you think (Solve, Hints, Reflection, Review) use a calm, flat look; the path and celebrations keep the game look.
 - **Watch your code run.** The **Visualize** tab steps through your code on one of the examples. See [Watch your code run](#watch-your-code-run).
 - **Worked examples.** Each problem shows its examples as Input and Output, the way LeetCode does.
-- **Review sheet.** Every problem you solve comes back for another go. A problem you found shaky returns in 3 days. One you found easy returns in a week, then twice as long each time after that.
+- **Review sheet.** Every problem you solve comes back for another go. A problem you found shaky returns in 3 days. One you found easy returns in a week, then twice as long each time after that. On a phone each problem is a card; from 768 px wide it's a table. Either way you can change the due date and the notes.
 - **Runs offline.** Problems and the Python that checks your code both live on the device, so it works in airplane mode.
 - **Keeps devices in step.** Progress syncs through your Mac whenever a device can reach it.
-- **Hints that stop short of the answer.** You can ask for a nudge, the approach in words, or a pseudocode outline, from a model on your Mac. It never writes the solution.
+- **Hints that stop short of the answer.** You can ask for a nudge, the approach in words, or a pseudocode outline, from a model on your Mac. Each question and its reply sit in their own card, and the outline comes back as numbered plain-words pseudocode in a code-style block. It never writes the solution.
 
 ## Watch your code run
 
@@ -35,6 +37,25 @@ Open a problem and go to the **Visualize** tab. Half a second after you stop typ
 - With reduced motion turned on, nothing flies or plays by itself. Each step just appears when you step.
 
 Design detail: [docs/superpowers/specs/2026-12-16-visualizer-design.md](docs/superpowers/specs/2026-12-16-visualizer-design.md) and [docs/superpowers/specs/2026-12-16-live-visualizer-design.md](docs/superpowers/specs/2026-12-16-live-visualizer-design.md).
+
+## See which mistakes you repeat
+
+In an interview there's no Run button, so every failed run is a mistake worth remembering. You don't type anything: a note is saved for you.
+
+- **When a note is made.** After a Run or Submit where a test failed, Python raised an error, or the run timed out. A run cancelled by a newer one makes no note. A Run and then a failing Submit make two notes.
+- **How it's written.** The app saves a plain note from the error straight away, like "Test 2 returned [0, 0], expected [0, 1]." It then asks the model on your Mac for a better one in the background. That note names the mistake in your thinking, and says so if your last failed run since you opened the problem made the same one. It replaces the plain note when it arrives. While it's being written, the results say "Writing a note…". Run and Submit never wait for it.
+- **Offline.** If the Mac can't be reached, the plain note stays, with a small "from the error" label so you don't read a symptom as advice. It isn't retried later.
+- **Tags.** Each note gets one tag: Didn't see the pattern, Edge case, Off-by-one, Too slow, Syntax / Python, or Other. The plain note picks its own: a syntax or indentation error is Syntax / Python, a timeout is Too slow, an `IndexError` is Off-by-one, and anything else is Other.
+- **Where you see them:**
+  - **Last time** on the Solve screen lists the notes from your last session on that problem (up to 3, then "+N more").
+  - The **Reflection** after Submit says how many runs failed this time and lists their notes. Their tags come pre-ticked under what tripped you up; untick any that don't fit. Other has no tag there, so it ticks nothing.
+  - The **Review sheet** shows each problem's run-note count and its newest note.
+  - **Mistake patterns**, at the top of the Review sheet, is a row of tags with counts across every problem, most common first. Tap one to see its notes, newest first, with the problem names. Tap it again to close.
+- **No answers.** The model gets the same rules as hints: it sees your code and the failure, never the reference solution, and it doesn't write code that solves the problem. Notes are capped at 300 characters.
+
+Notes sync like the rest of your work. Each one is its own record, so two devices never overwrite each other's. You can't edit or delete them yet.
+
+Design detail: [docs/superpowers/specs/2026-12-17-run-notes-design.md](docs/superpowers/specs/2026-12-17-run-notes-design.md) and, for the calmer Solve, Hints, Reflection and Review screens, [docs/superpowers/specs/2026-12-17-calm-solve-design.md](docs/superpowers/specs/2026-12-17-calm-solve-design.md).
 
 ## Quickstart (on the Mac)
 
@@ -76,13 +97,15 @@ phone / laptop (browser app)                     Mac
 ┌───────────────────────────────┐              ┌──────────────────────────────┐
 │ problems + Python (Pyodide)    │  /api/sync   │ FastAPI server               │
 │ your attempts in IndexedDB     │◀────────────▶│ SQLite: everyone's attempts  │
-│ streak, XP, path, review sheet │  /api/hint   │ Ollama hint model            │
-│   computed from attempts       │─────────────▶│                              │
+│ streak, XP, path, review sheet │  /api/hint   │ Ollama model: hints and      │
+│   computed from attempts       │─────────────▶│   run notes                  │
+│                                │ /api/run-note│                              │
+│                                │─────────────▶│                              │
 └───────────────────────────────┘              └──────────────────────────────┘
 ```
 
 - Each solve, import, or give-up is saved as an **attempt**: an append-only record. A sync sends this device's new attempts and receives everyone else's. Two devices can never overwrite each other's history.
-- Drafts, notes, and settings sync by newest edit wins.
+- Drafts, notes, run notes, and settings sync by newest edit wins.
 - Streak, XP, due dates, and path progress are computed from attempts, never stored. So every device that has the same attempts shows the same thing.
 - If the Mac can't be reached, nothing is lost. The device keeps your work and retries every 30 seconds, whenever the network returns, and whenever you reopen the app.
 
@@ -94,9 +117,9 @@ Design detail: [docs/superpowers/specs/2026-12-13-leetlocal-design.md](docs/supe
 |---|---|
 | `problems/` | `catalog.yaml` (all 150, in path order) and one YAML file per authored problem |
 | `judge/` | The code checker. The same Python runs in your browser (Pyodide) and in the tests |
-| `server/leetlocal_server/` | FastAPI app: sync, hints, and serving the built web app |
+| `server/leetlocal_server/` | FastAPI app: sync, hints, run notes, and serving the built web app |
 | `tools/` | Problem schema, bundle builder, hint-model comparison |
-| `web/src/` | The app (Preact + TypeScript): `domain/` rules, `store/` storage + sync, `runner/` Python worker, `ui/` screens |
+| `web/src/` | The app (Preact + TypeScript): `domain/` rules, `store/` storage + sync, `runner/` Python worker, `notes/` run notes, `ui/` screens |
 | `tests/` | Python tests |
 
 ## Common tasks
@@ -137,7 +160,7 @@ The default is `gemma4:26b`. To compare models on five buggy attempts, at every 
 
 It prints every reply and flags any that contain a Python definition. On Dec 14, 2026, neither model leaked code in 20 replies each. Replies took 1–5 seconds once the model was loaded. `gemma4:26b` was kept because it explained the actual bug more precisely.
 
-To use another model, set it when starting the server:
+The same model writes run notes. To use another model, set it when starting the server:
 
 ```sh
 LEETLOCAL_HINT_MODEL=gemma3:4b make serve

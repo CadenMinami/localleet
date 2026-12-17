@@ -22,6 +22,10 @@
      anything on a gold fill uses this dark brown instead (about 7:1). Gold is the
      same in both modes, so this is too. */
   --gold-ink: #4b3a00;
+  /* Text sitting on the other bright fills (green, blue, purple, orange). White
+     on them measures only 2.0 to 2.5:1; this near-black reaches 5.6 to 6.8:1.
+     Red is the exception: this measures 4.3:1 there, so red buttons keep white. */
+  --on-bright: #2b2b2b;
 
   /* Page colours for light mode (dark mode overrides these below). */
   --bg: #ffffff;
@@ -48,14 +52,28 @@
   --gold-text: #9c6b00;
   --orange-text: #cc6d00;
   --purple-text: #9b55d6;
+  /* The label of the page you're on in the nav. It sits on the blue wash, where
+     --blue-text is a little faint, so it gets a deeper blue (6.1:1). */
+  --nav-active-text: #075f8a;
 
   /* Older names the rest of app.css still uses, pointed at the new palette. */
   --accent: var(--green);
-  --accent-ink: #ffffff;
+  --accent-ink: var(--on-bright);
   --accent-wash: var(--green-wash);
   --selection: #d7ffb8;
   --danger: var(--red);
   --danger-wash: var(--red-wash);
+
+  /* Code. The four syntax colours are copied in CODE_COLORS in
+     src/ui/editorTheme.ts, which a test checks for contrast; keep them in sync. */
+  --code-keyword: #8331c4;
+  --code-name: #0a6a9c;
+  --code-literal: #a0520a;
+  --code-comment: #6b7780;
+  /* The faint band behind the line you're typing on. */
+  --code-line: rgba(60, 60, 60, 0.05);
+  /* The grey chip behind `inline code` in the statement and hint replies. */
+  --code-chip: #f2f2f2;
 
   /* Avenir Next on Apple devices; the bundled Nunito everywhere else. */
   --font-ui: 'Avenir Next', Avenir, 'Nunito', system-ui, sans-serif;
@@ -117,7 +135,15 @@
     --gold-text: var(--gold);
     --orange-text: var(--orange);
     --purple-text: var(--purple);
+    --nav-active-text: var(--blue-text);
     --selection: #2b4a1a;
+    /* Keep these in sync with CODE_COLORS.dark in src/ui/editorTheme.ts. */
+    --code-keyword: #d6a8ff;
+    --code-name: #7fd3ff;
+    --code-literal: #ffc56b;
+    --code-comment: #93a6b0;
+    --code-line: rgba(241, 247, 251, 0.05);
+    --code-chip: #22343c;
     /* The stage is already dark, so it stays the same here. */
     --stage-bg: #141a2b;
     --stage-ink: #f1f3f8;

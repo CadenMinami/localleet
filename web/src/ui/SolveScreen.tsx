@@ -3,18 +3,19 @@
 // Reflection screen lets you change how it felt and note what tripped you up.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { settingsFrom, useAttempts, useKv } from '../app/hooks';
+import { ratingOverridesFrom, settingsFrom, useAttempts, useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import { suggestedRating } from '../domain/schedule';
 import { solvesPerDay, streakState } from '../domain/streak';
 import { attemptXp } from '../domain/xp';
 import type { Attempt, HintLevel, Problem, Rating, TestResult } from '../domain/types';
 import type { RunOutcome } from '../runner/client';
+import { failedRun, runNotesFrom } from '../notes/runNotes';
 import { Celebration } from './Celebration';
 import { Editor, type EditorHandle } from './Editor';
 import { Examples } from './Examples';
 import { KeyRow } from './KeyRow';
-import { LastTime, lastReflection } from './LastTime';
+import { LastTime, lastReflection, lastSessionNotes, latestSolve } from './LastTime';
 import { Markdown } from './Markdown';
 import { Reflection } from './Reflection';
 import { Visualizer } from './visualizer/Visualizer';
@@ -52,7 +53,7 @@ function describeFailure(r: TestResult): string {
 }
 
 export function SolveScreen({ slug, renderHints }: Props) {
-  const { bundle, store, runner, today } = useServices();
+  const { bundle, store, runner, runNoter, today } = useServices();
   const problem = bundle.problems.find((p) => p.slug === slug);
 
   const [code, setCode] = useState<string | null>(null);
@@ -82,12 +83,19 @@ export function SolveScreen({ slug, renderHints }: Props) {
   // Set while tests run. The `running` state only updates on the next render,
   // so a second quick click could slip past it; this ref can't.
   const runningNow = useRef(false);
+  // The code from the last failed run on this problem since the screen opened, so the
+  // run note can say what changed. Kept in memory only; a pass clears it.
+  const previousCode = useRef<string | null>(null);
+  // Whether a run note is still being written. The noter isn't reactive, so it tells us.
+  const [notePending, setNotePending] = useState(() => runNoter?.pending() ?? false);
+  useEffect(() => runNoter?.subscribe(() => setNotePending(runNoter.pending())), [runNoter]);
 
   // Load a saved draft if there is one; otherwise start from the blank starter code.
   useEffect(() => {
     if (!problem?.authored) return;
     void store.getKv<string | null>(`draft:${slug}`).then((draft) => setCode(typeof draft === 'string' ? draft : problem.starter ?? ''));
     void runner.warmUp().catch((err) => setPythonError(String(err)));
+    previousCode.current = null;
   }, [slug]);
 
   useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
@@ -127,6 +135,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
     try {
       const result = await runner.runTests(code, problem, kind === 'run' ? 'examples' : 'all');
       setOutcome({ kind, result });
+      noteRun(kind, code, result);
       passedAll = kind === 'submit' && !result.timedOut && result.results.length > 0 && result.results.every((r) => r.passed);
     } catch (err) {
       setPythonError(String(err));
@@ -136,6 +145,21 @@ export function SolveScreen({ slug, renderHints }: Props) {
     }
     // A pass is saved right away, rated from the hints used; the Reflection lets them change it.
     if (passedAll) await record(true, suggestedRating(maxHint));
+  };
+
+  /** Leaves a note on a failed run (without waiting for it), and tracks the code it
+   *  failed with. A run cancelled by a newer one counts as neither a pass nor a fail. */
+  const noteRun = (kind: RunKind, ran: string, result: RunOutcome) => {
+    if (!result.timedOut && result.crashed === 'superseded') return;
+    if (!failedRun(result)) {
+      previousCode.current = null;
+      return;
+    }
+    void runNoter?.record({
+      slug, title: problem.title, statement: problem.statement ?? '', code: ran,
+      previousCode: previousCode.current, runKind: kind, outcome: result,
+    });
+    previousCode.current = ran;
   };
 
   const record = async (passed: boolean, chosen: Rating) => {
@@ -195,6 +219,10 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const results = outcome && !outcome.result.timedOut ? outcome.result.results : [];
   // What you wrote after your last real try at this problem, if anything.
   const last = attempts ? lastReflection(attempts, slug, kv) : null;
+  // Notes left by failed runs in your last session on it. With no reflection to show,
+  // the card is dated from the newest attempt instead.
+  const lastNotes = attempts && kv ? lastSessionNotes(attempts, slug, runNotesFrom([...kv.values()], slug)) : [];
+  const newestSolve = attempts ? latestSolve(attempts, slug) : undefined;
   const firstFailure = results.find((r) => !r.passed) ?? null;
 
   // The Visualize pane is in sight when its tab is picked on a phone, or when it is
@@ -206,7 +234,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const paneClass = (name: Tab) => `pane pane-${name}${tab === name ? ' is-active' : ''}${leftTab === name ? ' is-left-active' : ''}`;
 
   return (
-    <div class="screen solve">
+    <div class="screen solve calm">
       <header class="solve-head">
         <a class="back" href="#/" aria-label="Back to the path">‹</a>
         <h1>{problem.title}</h1>
@@ -224,7 +252,13 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
       <div class="solve-body">
         <section class={paneClass('problem')} aria-label="Problem">
-          {last && <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating} />}
+          {last ? (
+            <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating}
+                      notes={lastNotes} notesAttempt={newestSolve} />
+          ) : newestSolve && lastNotes.length > 0 ? (
+            <LastTime attempt={newestSolve} reflection={null} notes={lastNotes}
+                      rating={ratingOverridesFrom(kv)[newestSolve.id] ?? newestSolve.rating} />
+          ) : null}
           <div class="statement"><Markdown text={problem.statement ?? ''} /></div>
           <Examples problem={problem} />
           {problem.constraints?.length ? (
@@ -255,6 +289,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
         <section class={paneClass('results')} aria-label="Results" aria-live="polite">
           <Results running={running} outcome={outcome} pythonError={pythonError} />
+          {!running && outcome && notePending && <p class="muted">Writing a note…</p>}
         </section>
       </div>
 
@@ -270,7 +305,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
           <>
             <button type="button" class="quiet" onClick={() => setConfirmGiveUp(true)}>Give up</button>
             <span class="spacer" />
-            <button type="button" class="secondary" disabled={!!running || code === null} onClick={() => void run('run')}>
+            <button type="button" class="secondary run" disabled={!!running || code === null} onClick={() => void run('run')}>
               {running === 'run' ? 'Running…' : 'Run'}
             </button>
             <button type="button" class="primary" disabled={!!running || code === null} onClick={() => void run('submit')}>
