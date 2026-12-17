@@ -57,6 +57,17 @@
   --danger: var(--red);
   --danger-wash: var(--red-wash);
 
+  /* Code. The four syntax colours are copied in CODE_COLORS in
+     src/ui/editorTheme.ts, which a test checks for contrast; keep them in sync. */
+  --code-keyword: #8331c4;
+  --code-name: #0a6a9c;
+  --code-literal: #a0520a;
+  --code-comment: #6b7780;
+  /* The faint band behind the line you're typing on. */
+  --code-line: rgba(60, 60, 60, 0.05);
+  /* The grey chip behind `inline code` in the statement and hint replies. */
+  --code-chip: #f2f2f2;
+
   /* Avenir Next on Apple devices; the bundled Nunito everywhere else. */
   --font-ui: 'Avenir Next', Avenir, 'Nunito', system-ui, sans-serif;
   --font-code: 'IBM Plex Mono', ui-monospace, monospace;
@@ -118,6 +129,13 @@
     --orange-text: var(--orange);
     --purple-text: var(--purple);
     --selection: #2b4a1a;
+    /* Keep these in sync with CODE_COLORS.dark in src/ui/editorTheme.ts. */
+    --code-keyword: #d6a8ff;
+    --code-name: #7fd3ff;
+    --code-literal: #ffc56b;
+    --code-comment: #93a6b0;
+    --code-line: rgba(241, 247, 251, 0.05);
+    --code-chip: #22343c;
     /* The stage is already dark, so it stays the same here. */
     --stage-bg: #141a2b;
     --stage-ink: #f1f3f8;

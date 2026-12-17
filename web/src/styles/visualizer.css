@@ -776,8 +776,9 @@
 
 /* The line the animation is on, marked in the editor itself (wide screens, where
    Visualize sits beside the code): a gold wash with a thick gold left edge. It wins
-   over the editor's active-line colour so you can still see it where the cursor is. */
-.editor .cm-line.cm-vz-line {
+   over the editor's active-line colour so you can still see it where the cursor is
+   (the extra .cm-editor keeps it ahead of the focused active-line rule). */
+.editor .cm-editor .cm-line.cm-vz-line {
   background: color-mix(in srgb, var(--gold) 28%, transparent);
   box-shadow: inset 4px 0 0 var(--gold);
 }

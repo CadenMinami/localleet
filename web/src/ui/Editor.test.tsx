@@ -49,3 +49,13 @@ test('a line past the end marks nothing', () => {
   const { container } = render(<Editor value={code} onChange={() => {}} highlightLine={9} />);
   expect(container.querySelector('.cm-vz-line')).toBeNull();
 });
+
+test('has no fold gutter', () => {
+  const { container } = render(<Editor value={code} onChange={() => {}} />);
+  expect(container.querySelector('.cm-foldGutter')).toBeNull();
+});
+
+test('wraps lines', () => {
+  const { container } = render(<Editor value={code} onChange={() => {}} />);
+  expect(container.querySelector('.cm-content')!.classList.contains('cm-lineWrapping')).toBe(true);
+});

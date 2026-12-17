@@ -252,7 +252,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .statement { max-width: 68ch; }
 .statement p { margin-bottom: var(--space-4); }
 .statement code {
-  background: var(--accent-wash);
+  background: var(--code-chip);
+  border: 1px solid var(--line);
   padding: 0.05em 0.35em;
   border-radius: var(--radius-small);
 }
@@ -887,7 +888,7 @@ select, input[type='date'], input[type='text'], textarea {
 .asked { font-size: var(--text-sm); font-weight: 800; color: var(--muted); margin-bottom: var(--space-1); }
 .reply { border-left: 4px solid var(--blue); padding-left: var(--space-3); }
 .reply p:last-child { margin-bottom: 0; }
-.reply code { background: var(--accent-wash); padding: 0.05em 0.35em; border-radius: var(--radius-small); }
+.reply code { background: var(--code-chip); border: 1px solid var(--line); padding: 0.05em 0.35em; border-radius: var(--radius-small); }
 .hint-offline { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--surface); border: 2px solid var(--line); box-shadow: 0 var(--press-depth) 0 var(--line); font-weight: 700; }
 .hint-offline p { margin: 0; }
 .ask { display: flex; gap: var(--space-2); }
