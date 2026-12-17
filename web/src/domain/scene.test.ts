@@ -32,10 +32,35 @@ test('a pointer goes on the first list it fits, by local order', () => {
 });
 
 test('ints that are out of range or not pointer-named stay scalars', () => {
-  const s = buildScene(trace([step(1, frame({ nums: list(1, 2), total: num(1), i: num(2), j: num(-1) }))]), 0);
+  const s = buildScene(trace([step(1, frame({ nums: list(1, 2), total: num(1), i: num(3), j: num(-1) }))]), 0);
   expect(s.items.map((it) => [it.kind, it.name])).toEqual([
     ['array', 'nums'], ['scalar', 'total'], ['scalar', 'i'], ['scalar', 'j'],
   ]);
+});
+
+test('a pointer one past the end (r = len(nums)) stays an arrow on its list', () => {
+  const s = buildScene(trace([step(1, frame({ nums: list(4, 5, 6), l: num(0), r: num(3) }))]), 0);
+  expect(s.items.map((it) => it.name)).toEqual(['nums']);
+  const nums = s.items[0];
+  expect(nums.kind === 'array' && nums.pointers).toEqual([{ name: 'l', index: 0 }, { name: 'r', index: 3 }]);
+});
+
+test('a pointer inside some list wins over sitting one past the end of another', () => {
+  // res is empty, so i = 0 is "one past its end", but i really indexes s.
+  const s = buildScene(trace([step(1, frame({ res: list(), s: str('ab'), i: num(0) }))]), 0);
+  const word = byName(s.items, 's');
+  expect(word?.kind === 'array' && word.pointers).toEqual([{ name: 'i', index: 0 }]);
+  expect(byName(s.items, 'res')?.kind === 'array' && (byName(s.items, 'res') as { pointers: unknown[] }).pointers).toEqual([]);
+});
+
+test('a cut-short list keeps index len(shown) as a pill, since that is not its real end', () => {
+  const s = buildScene(trace([step(1, frame({ nums: { t: 'list', items: [num(1)], more: 5 }, i: num(1) }))]), 0);
+  expect(s.items.map((it) => [it.kind, it.name])).toEqual([['array', 'nums'], ['scalar', 'i']]);
+});
+
+test('an empty list never takes a pointer', () => {
+  const s = buildScene(trace([step(1, frame({ res: list(), i: num(0) }))]), 0);
+  expect(s.items.map((it) => [it.kind, it.name])).toEqual([['array', 'res'], ['scalar', 'i']]);
 });
 
 test('a string that a pointer indexes is drawn as a row of letters, so two pointers can walk it', () => {

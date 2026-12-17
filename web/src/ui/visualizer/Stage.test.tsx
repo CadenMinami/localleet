@@ -56,6 +56,16 @@ describe('Stage', () => {
     expect(pointer.getAttribute('data-index')).toBe('0');
   });
 
+  test('a pointer one past the end draws as an arrow just after the last cell', () => {
+    const t = trace([step(1, frame({ nums: list(4, 5, 6), r: num(3) }))]);
+    const { container } = render(<Stage scene={buildScene(t, 0)} />);
+    const pointer = container.querySelector('.vz-pointer')!;
+    expect(pointer.textContent).toContain('r');
+    expect(pointer.getAttribute('data-index')).toBe('3');
+    expect(container.querySelectorAll('.vz-cell')).toHaveLength(3);
+    expect(container.querySelector('.vz-scalar')).toBeNull();
+  });
+
   // Marks come from the trace, so the same step looks the same however you got to it.
   test('changed cells follow the step, not what was drawn before (jump and scrub back)', () => {
     const t = trace([

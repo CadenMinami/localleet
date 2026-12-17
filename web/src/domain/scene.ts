@@ -112,12 +112,18 @@ function buildItems(locals: Record<string, Value>, heap: Heap, changed: (name: s
   for (const name of names) {
     const v = locals[name];
     if (v.t !== 'num' || !POINTER_NAMES.has(name) || !Number.isInteger(v.v)) continue;
-    // Lists first; failing that, a string, so pointers can walk its letters.
-    const fits = (n: string, kind: 'list' | 'str') => {
+    // Lists first; failing that, a string, so pointers can walk its letters. An index inside
+    // one wins; only then may it sit one past the end (r = len(nums)) of a non-empty one,
+    // so `i = 0` next to an empty `res = []` still goes on the list it really indexes.
+    const length = (n: string, kind: 'list' | 'str') => {
       const l = locals[n];
-      return l.t === kind && v.v >= 0 && v.v < (l.t === 'list' ? l.items.length : letters(l).length);
+      return l.t !== kind ? -1 : l.t === 'list' ? l.items.length : letters(l).length;
     };
-    const list = names.find((n) => fits(n, 'list')) ?? names.find((n) => fits(n, 'str'));
+    const inside = (n: string, kind: 'list' | 'str') => v.v >= 0 && v.v < length(n, kind);
+    // (Not on a cut-short value: its last drawn cell isn't its real end.)
+    const atEnd = (n: string, kind: 'list' | 'str') => v.v > 0 && v.v === length(n, kind) && !cutShort(locals[n]);
+    const list = names.find((n) => inside(n, 'list')) ?? names.find((n) => inside(n, 'str'))
+      ?? names.find((n) => atEnd(n, 'list')) ?? names.find((n) => atEnd(n, 'str'));
     if (list) pointerOf.set(name, list);
   }
   const pointedInto = new Set(pointerOf.values());
@@ -163,6 +169,10 @@ function buildItems(locals: Record<string, Value>, heap: Heap, changed: (name: s
     if (v.t === 'node') holderOf(v.id)?.pointers.push({ name, id: v.id });
   }
   return items;
+}
+
+function cutShort(v: Value): boolean {
+  return (v.t === 'list' || v.t === 'str') && (v.more ?? 0) > 0;
 }
 
 /** A string's letters as one-letter string values (by code point, like Python indexes them). */

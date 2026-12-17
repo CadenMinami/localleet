@@ -11,7 +11,8 @@ type ArrayItem = Extract<SceneItem, { kind: 'array' }>;
 export function ArrayView({ item, motion }: { item: ArrayItem; motion: boolean }) {
   const texts = item.cells.map(formatValue);
   const cells = new Set(item.changed ? item.changedCells : []);
-  // A pointer may sit one past the end (r = len); anything further is pinned there.
+  // A pointer may sit one past the end (r = len), drawn just after the last cell; the
+  // scene never sends one further, but anything that did would be pinned there too.
   const placed = placePointers(item.pointers.map((p) => ({
     name: p.name, slot: Math.min(Math.max(p.index, 0), item.cells.length),
   })));
