@@ -32,7 +32,8 @@ export class Runner {
   private worker: WorkerLike | null = null;
   private ready: Promise<void> = Promise.resolve();
   private nextId = 1;
-  private readonly waiting = new Map<number, (reply: Reply) => void>();
+  /** Requests sent to the current worker. null settles one as timed out. */
+  private readonly waiting = new Map<number, (reply: Reply | null) => void>();
 
   constructor(
     private readonly createWorker: () => WorkerLike,
@@ -48,8 +49,9 @@ export class Runner {
         if (data.type === 'ready') resolve();
         else if (data.type === 'failed') reject(new Error(data.error));
         else if (data.type === 'result' || data.type === 'traced') {
-          this.waiting.get(data.id)?.(data);
+          const settle = this.waiting.get(data.id);
           this.waiting.delete(data.id);
+          settle?.(data);
         }
       };
     });
@@ -76,31 +78,37 @@ export class Runner {
     const reply = await this.request({ type: 'trace', code, problem, index });
     if (!reply) return { timedOut: true };
     if (reply.crashed) return { timedOut: false, result: { error: reply.crashed } };
-    return { timedOut: false, result: reply.result! };
+    return { timedOut: false, result: reply.result ?? { error: 'The trace came back empty' } };
   }
 
   /**
-   * Send one message and wait for its reply. Resolves null on timeout. On a timeout or
-   * a Python crash the worker is thrown away and a fresh one starts loading.
+   * Throw this worker away and start loading a fresh one. Every other request still
+   * waiting on it can never be answered now, so each is settled as timed out.
    */
+  private replace(worker: WorkerLike): void {
+    if (this.worker !== worker) return; // already replaced
+    const stranded = [...this.waiting.values()];
+    this.waiting.clear();
+    worker.terminate();
+    this.start();
+    for (const settle of stranded) settle(null);
+  }
+
+  /** Send one message and wait for its reply, or null on timeout. A timeout or a Python crash replaces the worker. */
   private async request(msg: Record<string, unknown>): Promise<Reply | null> {
     await this.warmUp();
     const worker = this.worker!;
     const id = this.nextId++;
-    const replace = () => {
-      worker.terminate();
-      this.start();
-    };
     return new Promise<Reply | null>((resolve) => {
       const timer = setTimeout(() => {
         this.waiting.delete(id);
-        replace();
         resolve(null);
+        this.replace(worker);
       }, RUN_TIMEOUT_MS);
       this.waiting.set(id, (reply) => {
         clearTimeout(timer);
-        if (reply.error || reply.crashed) replace();
         resolve(reply);
+        if (reply && (reply.error || reply.crashed)) this.replace(worker);
       });
       worker.postMessage({ ...msg, id });
     });

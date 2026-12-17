@@ -125,3 +125,33 @@ test('if Python crashes during a trace, the error comes back and the worker is r
   expect(workers[0].terminated).toBe(true);
   expect(workers).toHaveLength(2);
 });
+
+test('when a run and a trace share a worker and time out, both settle and only one fresh worker starts', async () => {
+  vi.useFakeTimers();
+  const workers: FakeWorker[] = [];
+  const runner = new Runner(() => { const w = new FakeWorker(workers.length > 0); workers.push(w); return w; }, {});
+  await runner.warmUp();
+  const run = runner.runTests('while True: pass', problem, 'all');
+  await vi.advanceTimersByTimeAsync(RUN_TIMEOUT_MS / 2);
+  const trace = runner.trace('ok', problem, 0);
+  await vi.advanceTimersByTimeAsync(RUN_TIMEOUT_MS / 2);
+  // The run's timeout kills the shared worker, so the trace posted to it can't be answered either.
+  await expect(run).resolves.toEqual({ timedOut: true });
+  await expect(trace).resolves.toEqual({ timedOut: true });
+  await vi.advanceTimersByTimeAsync(RUN_TIMEOUT_MS * 2);
+  expect(workers).toHaveLength(2);
+  expect(workers[0].terminated).toBe(true);
+  expect(workers[1].terminated).toBe(false);
+  await expect(runner.trace('ok', problem, 0)).resolves.toEqual({ timedOut: false, result: TRACE });
+});
+
+test('a trace reply with no result becomes an error, never undefined', async () => {
+  const runner = new Runner(() => {
+    const w = new FakeWorker(true);
+    w.postMessage = (msg: { type: string; id?: number }) => {
+      if (msg.type === 'trace') queueMicrotask(() => w.onmessage?.({ data: { type: 'traced', id: msg.id } } as MessageEvent));
+    };
+    return w;
+  }, {});
+  await expect(runner.trace('code', problem, 0)).resolves.toEqual({ timedOut: false, result: { error: expect.any(String) } });
+});
