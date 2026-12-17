@@ -1,4 +1,4 @@
-import { Runner, RUN_TIMEOUT_MS, type WorkerLike } from './client';
+import { Runner, RUN_TIMEOUT_MS, LIVE_TRACE_TIMEOUT_MS, SUPERSEDED, type WorkerLike } from './client';
 import type { Problem } from '../domain/types';
 import type { TraceResult } from '../domain/trace';
 
@@ -126,7 +126,7 @@ test('if Python crashes during a trace, the error comes back and the worker is r
   expect(workers).toHaveLength(2);
 });
 
-test('when a run and a trace share a worker and time out, both settle and only one fresh worker starts', async () => {
+test('a trace queued behind a run that times out goes to the fresh worker, and only one fresh worker starts', async () => {
   vi.useFakeTimers();
   const workers: FakeWorker[] = [];
   const runner = new Runner(() => { const w = new FakeWorker(workers.length > 0); workers.push(w); return w; }, {});
@@ -135,9 +135,9 @@ test('when a run and a trace share a worker and time out, both settle and only o
   await vi.advanceTimersByTimeAsync(RUN_TIMEOUT_MS / 2);
   const trace = runner.trace('ok', problem, 0);
   await vi.advanceTimersByTimeAsync(RUN_TIMEOUT_MS / 2);
-  // The run's timeout kills the shared worker, so the trace posted to it can't be answered either.
+  // The run's timeout kills the first worker; the trace was never sent to it, so it runs on the fresh one.
   await expect(run).resolves.toEqual({ timedOut: true });
-  await expect(trace).resolves.toEqual({ timedOut: true });
+  await expect(trace).resolves.toEqual({ timedOut: false, result: TRACE });
   await vi.advanceTimersByTimeAsync(RUN_TIMEOUT_MS * 2);
   expect(workers).toHaveLength(2);
   expect(workers[0].terminated).toBe(true);
@@ -154,4 +154,116 @@ test('a trace reply with no result becomes an error, never undefined', async () 
     return w;
   }, {});
   await expect(runner.trace('code', problem, 0)).resolves.toEqual({ timedOut: false, result: { error: expect.any(String) } });
+});
+
+/** A worker the test answers by hand: it records what it was sent and replies only when told. */
+class ManualWorker implements WorkerLike {
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  terminated = false;
+  readonly sent: { type: string; id: number; code?: string }[] = [];
+  constructor() {
+    queueMicrotask(() => this.onmessage?.({ data: { type: 'ready' } } as MessageEvent));
+  }
+  postMessage(msg: { type: string; id?: number }): void {
+    if (msg.type !== 'init') this.sent.push(msg as { type: string; id: number; code?: string });
+  }
+  terminate(): void { this.terminated = true; }
+  /** Answer the request with this position in `sent`. */
+  answer(position: number): void {
+    const msg = this.sent[position];
+    const data = msg.type === 'run'
+      ? { type: 'result', id: msg.id, results: [{ index: 0, passed: true }] }
+      : { type: 'traced', id: msg.id, result: TRACE };
+    this.onmessage?.({ data } as MessageEvent);
+  }
+}
+
+function manualRunner(): { runner: Runner; workers: ManualWorker[] } {
+  const workers: ManualWorker[] = [];
+  const runner = new Runner(() => { const w = new ManualWorker(); workers.push(w); return w; }, {});
+  return { runner, workers };
+}
+
+test('the live time limit is 3 s', () => {
+  expect(LIVE_TRACE_TIMEOUT_MS).toBe(3000);
+  expect(SUPERSEDED).toEqual({ error: 'superseded' });
+});
+
+test('runs one request at a time', async () => {
+  const { runner, workers } = manualRunner();
+  const trace = runner.trace('a', problem, 0);
+  const run = runner.runTests('b', problem, 'all');
+  await vi.waitFor(() => expect(workers[0].sent).toHaveLength(1));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(workers[0].sent).toHaveLength(1);
+  expect(workers[0].sent[0].type).toBe('trace');
+  workers[0].answer(0);
+  await expect(trace).resolves.toEqual({ timedOut: false, result: TRACE });
+  await vi.waitFor(() => expect(workers[0].sent).toHaveLength(2));
+  expect(workers[0].sent[1].type).toBe('run');
+  workers[0].answer(1);
+  await expect(run).resolves.toEqual({ timedOut: false, results: [{ index: 0, passed: true }] });
+});
+
+test('a live trace that times out does not strand a queued run', async () => {
+  vi.useFakeTimers();
+  const { runner, workers } = manualRunner();
+  const trace = runner.trace('while True: pass', problem, 0, { live: true, timeoutMs: LIVE_TRACE_TIMEOUT_MS });
+  const run = runner.runTests('ok', problem, 'all');
+  await vi.advanceTimersByTimeAsync(LIVE_TRACE_TIMEOUT_MS);
+  await expect(trace).resolves.toEqual({ timedOut: true });
+  expect(workers[0].terminated).toBe(true);
+  expect(workers).toHaveLength(2);
+  expect(workers[0].sent.map((m) => m.type)).toEqual(['trace']);
+  await vi.waitFor(() => expect(workers[1].sent).toHaveLength(1));
+  expect(workers[1].sent[0]).toMatchObject({ type: 'run', code: 'ok' });
+  workers[1].answer(0);
+  await expect(run).resolves.toEqual({ timedOut: false, results: [{ index: 0, passed: true }] });
+});
+
+test('a newer live trace replaces an older waiting one', async () => {
+  const { runner, workers } = manualRunner();
+  const run = runner.runTests('run', problem, 'all');
+  await vi.waitFor(() => expect(workers[0].sent).toHaveLength(1));
+  const a = runner.trace('A', problem, 0, { live: true });
+  const b = runner.trace('B', problem, 0, { live: true });
+  await expect(a).resolves.toEqual({ timedOut: false, result: SUPERSEDED });
+  workers[0].answer(0);
+  await run;
+  await vi.waitFor(() => expect(workers[0].sent).toHaveLength(2));
+  expect(workers[0].sent[1]).toMatchObject({ type: 'trace', code: 'B' });
+  workers[0].answer(1);
+  await expect(b).resolves.toEqual({ timedOut: false, result: TRACE });
+  expect(workers[0].sent).toHaveLength(2);
+});
+
+test('a run drops waiting live traces', async () => {
+  const { runner, workers } = manualRunner();
+  const a = runner.trace('A', problem, 0, { live: true });
+  await vi.waitFor(() => expect(workers[0].sent).toHaveLength(1));
+  const b = runner.trace('B', problem, 0, { live: true });
+  const run = runner.runTests('run', problem, 'all');
+  await expect(b).resolves.toEqual({ timedOut: false, result: SUPERSEDED });
+  workers[0].answer(0);
+  await expect(a).resolves.toEqual({ timedOut: false, result: TRACE });
+  await vi.waitFor(() => expect(workers[0].sent).toHaveLength(2));
+  expect(workers[0].sent[1]).toMatchObject({ type: 'run', code: 'run' });
+  workers[0].answer(1);
+  await expect(run).resolves.toMatchObject({ timedOut: false });
+});
+
+test('the timeout starts when the request is sent', async () => {
+  vi.useFakeTimers();
+  const { runner, workers } = manualRunner();
+  const trace = runner.trace('slow', problem, 0);
+  const run = runner.runTests('run', problem, 'all');
+  await vi.advanceTimersByTimeAsync(9000);
+  workers[0].answer(0);
+  await expect(trace).resolves.toEqual({ timedOut: false, result: TRACE });
+  // 10 s after the run was queued, but only 1 s after it was sent.
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(workers).toHaveLength(1);
+  expect(workers[0].sent[1]).toMatchObject({ type: 'run' });
+  workers[0].answer(1);
+  await expect(run).resolves.toEqual({ timedOut: false, results: [{ index: 0, passed: true }] });
 });
