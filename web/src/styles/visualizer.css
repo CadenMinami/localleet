@@ -21,6 +21,8 @@
   /* Dark text that reads on the green answer tiles. */
   --vz-green-ink: #0d2b00;
 
+  /* Flying values are placed relative to the stage, so they scroll with it. */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -455,6 +457,107 @@
 /* Laid out but not shown yet: a value is still flying here. */
 .vz-pending {
   visibility: hidden;
+}
+
+/* ---- Flights: values travelling between places (played by flights.ts) ---- */
+
+/* A see-through layer over the whole stage that holds the flying copies. */
+.vz-flights {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* A copy of a value in flight: a gold tile with a deep edge and a soft drop shadow. */
+.vz-ghost {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: var(--vz-cell);
+  height: var(--vz-box-height);
+  padding: 0 0.6rem;
+  border-radius: var(--vz-tile-radius);
+  background: var(--gold);
+  box-shadow: 0 var(--vz-edge) 0 var(--gold-shade), 0 14px 22px rgba(0, 0, 0, 0.45);
+  color: var(--gold-ink);
+  font-size: 1.25rem;
+  font-weight: 900;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+/* Heading for the returned answer: green instead of gold. */
+.vz-ghost.is-green {
+  background: var(--green);
+  box-shadow: 0 var(--vz-edge) 0 var(--green-shade), 0 14px 22px rgba(0, 0, 0, 0.45);
+  color: var(--vz-green-ink);
+}
+
+/* A small sum shown over a card while its parts fly in, like "13 − 8". */
+.vz-badge {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 4px));
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--gold);
+  box-shadow: 0 3px 0 var(--gold-shade);
+  color: var(--gold-ink);
+  font-size: 0.875rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* The place a value is leaving lifts a little while its copy flies. */
+.vz-lift {
+  transform: translateY(-7px);
+}
+
+/* Places being compared get a blue ring. */
+.vz-look {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: var(--vz-tile-radius);
+}
+
+/* The match of a membership test turns green. */
+.vz-found {
+  background: var(--green);
+  box-shadow: 0 var(--vz-edge) 0 var(--green-shade);
+  color: var(--vz-green-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* No match: the whole box gives a little shake. */
+  .vz-shake {
+    animation: vz-shake 450ms;
+  }
+
+  /* Something just arrived: a squash and stretch, so it feels like it has weight. */
+  .vz-land {
+    animation: vz-squash 450ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+}
+
+/* The arrival glow: gold, or green on the returned answer. */
+.vz-land {
+  filter: drop-shadow(0 0 6px var(--gold));
+}
+
+.vz-land.is-green {
+  filter: drop-shadow(0 0 6px var(--green));
+}
+
+@keyframes vz-squash {
+  0% { transform: scale(1.18, 0.78); }
+  45% { transform: scale(0.92, 1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes vz-shake {
+  20% { transform: translateX(-7px); }
+  50% { transform: translateX(6px); }
+  80% { transform: translateX(-3px); }
 }
 
 /* ---- Motion (only when the system says motion is fine) ---- */
