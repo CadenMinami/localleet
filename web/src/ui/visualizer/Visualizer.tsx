@@ -50,7 +50,10 @@ export function Visualizer({ problem, code, runner, active = true }: Props) {
     setView({ kind: 'idle' });
   };
 
+  const recording = view.kind === 'recording';
+
   const watch = async () => {
+    if (recording) return; // aria-disabled only, so presses arrive; ignore them
     const id = ++latest.current;
     const recorded = code;
     setView({ kind: 'recording' });
@@ -66,14 +69,16 @@ export function Visualizer({ problem, code, runner, active = true }: Props) {
   return (
     <div class="visualizer">
       <div class="vz-controls">
-        <button type="button" class="primary" disabled={view.kind === 'recording' || examples.length === 0} onClick={() => void watch()}>
+        {/* aria-disabled while recording, not disabled: a disabled button drops keyboard focus. */}
+        <button type="button" class="primary" disabled={examples.length === 0} aria-disabled={recording}
+          onClick={() => void watch()}>
           Watch it run
         </button>
         {examples.length > 1 && (
           <div class="vz-choice" role="radiogroup" aria-label="Example">
             {examples.map((_, i) => (
               <label class={`vz-option${example === i ? ' is-selected' : ''}`}>
-                <input type="radio" name={name} checked={example === i} disabled={view.kind === 'recording'}
+                <input type="radio" name={name} checked={example === i} disabled={recording}
                   onChange={() => pickExample(i)} />
                 Example {i + 1}
               </label>

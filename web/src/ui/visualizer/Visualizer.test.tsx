@@ -225,6 +225,24 @@ test('the example picker is locked while recording, so a reply lands under its o
   expect(readout()).toBe('Step 1 of 3 · line 3');
 });
 
+test('"Watch it run" keeps keyboard focus while recording, and ignores presses until done', async () => {
+  let reply: (o: TraceOutcome) => void = () => {};
+  const calls: number[] = [];
+  const runner = { trace: (_c: string, _p: Problem, i: number) => { calls.push(i); return new Promise<TraceOutcome>((r) => { reply = r; }); } };
+  render(<Visualizer problem={problem} code={code} runner={runner} />);
+  const watch = screen.getByRole('button', { name: 'Watch it run' }) as HTMLButtonElement;
+  watch.focus();
+  await act(async () => { fireEvent.click(watch); });
+  expect(watch.disabled).toBe(false);
+  expect(watch.getAttribute('aria-disabled')).toBe('true');
+  expect(document.activeElement).toBe(watch);
+  await act(async () => { fireEvent.click(watch); });
+  expect(calls).toHaveLength(1);
+  await act(async () => { reply({ timedOut: false, result: threeSteps }); });
+  expect(watch.getAttribute('aria-disabled')).toBe('false');
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
 test('picking another example clears the old recording', async () => {
   await record();
   fireEvent.click(screen.getByRole('radio', { name: 'Example 2' }));
