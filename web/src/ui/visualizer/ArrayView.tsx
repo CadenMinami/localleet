@@ -1,9 +1,11 @@
-// A list drawn as a row of boxes with their index underneath, and pointer
-// arrows (l, r, mid...) under the cell they point at.
+// A list drawn as a row of tiles with their index underneath, and pointer
+// badges (l, r, mid...) under the tile they point at. The tile a pointer is on
+// turns blue and lifts.
 import { useEffect, useRef } from 'preact/hooks';
 import type { SceneItem } from '../../domain/scene';
 import { changeClass, growClass, pulseKey, useNewKeys, wholeChanged } from './changes';
 import { CELL_CHARS, cellWidth, clip, formatValue } from './format';
+import { addressOf, useHiddenPlaces } from './places';
 import { followScroll, movedPointer, placePointers, slideTo } from './pointers';
 
 type ArrayItem = Extract<SceneItem, { kind: 'array' }>;
@@ -20,6 +22,9 @@ export function ArrayView({ item, motion }: { item: ArrayItem; motion: boolean }
   const width = cellWidth(texts);
   const lanes = Math.max(1, ...placed.map((p) => p.lane + 1));
   const fresh = useNewKeys(texts.map((_, i) => String(i)), motion);
+  const hidden = useHiddenPlaces();
+  const here = new Set(placed.map((p) => p.slot));
+  const whole = addressOf({ at: 'whole', name: item.name }, hidden);
 
   // On a phone a long row runs off screen. Once every pointer has left the view,
   // scroll the row (only the row, never the page) to the one that just moved.
@@ -41,18 +46,21 @@ export function ArrayView({ item, motion }: { item: ArrayItem; motion: boolean }
   });
 
   return (
-    <div class={`vz-item vz-array${changeClass(wholeChanged(item.changed, item.changedCells), motion)}`}
-      style={width ? { '--vz-cell': width } : undefined}>
+    <div class={`vz-item vz-array${changeClass(wholeChanged(item.changed, item.changedCells), motion)}${whole.pending}${width ? ' is-wide' : ''}`}
+      data-vz={whole.key} style={width ? { '--vz-cell': width } : undefined}>
       <div class="vz-label">{item.name}</div>
       <div class="vz-scroll" ref={strip}>
         <div class="vz-track">
           <div class="vz-cells">
             {texts.map((text, i) => {
               const marked = cells.has(i);
+              const box = addressOf({ at: 'cell', name: item.name, index: i }, hidden);
+              const index = addressOf({ at: 'index', name: item.name, index: i }, hidden);
               return (
-                <div key={pulseKey(String(i), marked, text)} class={`vz-cell${changeClass(marked, motion)}${growClass(fresh.has(String(i)))}`}>
-                  <span class="vz-cell-val" title={text}>{clip(text, CELL_CHARS)}</span>
-                  <span class="vz-cell-index">{i}</span>
+                <div key={pulseKey(String(i), marked, text)}
+                  class={`vz-cell${changeClass(marked, motion)}${growClass(fresh.has(String(i)))}${here.has(i) ? ' is-here' : ''}`}>
+                  <span class={`vz-cell-val${box.pending}`} data-vz={box.key} title={text}>{clip(text, CELL_CHARS)}</span>
+                  <span class={`vz-cell-index${index.pending}`} data-vz={index.key}>{i}</span>
                 </div>
               );
             })}
@@ -61,16 +69,21 @@ export function ArrayView({ item, motion }: { item: ArrayItem; motion: boolean }
           </div>
           {placed.length > 0 && (
             <div class="vz-pointer-row" style={{ '--vz-lanes': lanes }}>
-              {placed.map((p) => (
-                <span
-                  key={p.name}
-                  class={`vz-pointer${motion ? ' vz-slide' : ''}`}
-                  data-index={p.slot}
-                  style={{ transform: slideTo(p.slot, p.lane, '--vz-slot') }}
-                >
-                  <span class="vz-pointer-tip" aria-hidden="true">↑</span>{p.name}
-                </span>
-              ))}
+              {placed.map((p) => {
+                const at = addressOf({ at: 'pointer', name: item.name, pointer: p.name }, hidden);
+                return (
+                  <span
+                    key={p.name}
+                    class={`vz-pointer${motion ? ' vz-slide' : ''}${at.pending}`}
+                    data-vz={at.key}
+                    data-index={p.slot}
+                    style={{ transform: slideTo(p.slot, p.lane, '--vz-slot') }}
+                  >
+                    <span class="vz-pointer-tip" aria-hidden="true" />
+                    <span class="vz-pointer-name">{p.name}</span>
+                  </span>
+                );
+              })}
             </div>
           )}
         </div>

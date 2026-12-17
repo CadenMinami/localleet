@@ -1,8 +1,9 @@
 // A linked list drawn as nodes joined by arrows, with pointer names (head,
-// slow, fast...) above the node they hold. A cycle ends in a loop-back marker.
+// slow, fast...) as blue badges above the node they hold. A cycle ends in a loop-back marker.
 import type { SceneItem } from '../../domain/scene';
 import { changeClass, growClass, pulseKey, useNewKeys, wholeChanged } from './changes';
 import { clip, formatValue } from './format';
+import { addressOf, useHiddenPlaces } from './places';
 import { placePointers, slideTo } from './pointers';
 
 type LinkedItem = Extract<SceneItem, { kind: 'linked' }>;
@@ -18,8 +19,11 @@ export function LinkedView({ item, motion }: { item: LinkedItem; motion: boolean
   const fresh = useNewKeys(item.nodes.map((n) => String(n.id)), motion);
   const loopIndex = item.loopsTo !== undefined ? slotOf.get(item.loopsTo) : undefined;
 
+  // Nodes have no address of their own yet; the drawing as a whole does.
+  const whole = addressOf({ at: 'whole', name: item.name }, useHiddenPlaces());
+
   return (
-    <div class={`vz-item vz-linked${changeClass(wholeChanged(item.changed, item.changedNodes), motion)}`}>
+    <div class={`vz-item vz-linked${changeClass(wholeChanged(item.changed, item.changedNodes), motion)}${whole.pending}`} data-vz={whole.key}>
       <div class="vz-label">{item.name}</div>
       <div class="vz-scroll">
         <div class="vz-track">
@@ -32,7 +36,8 @@ export function LinkedView({ item, motion }: { item: LinkedItem; motion: boolean
                   data-index={p.slot}
                   style={{ transform: slideTo(p.slot, p.lane, '--vz-link-slot', true) }}
                 >
-                  {p.name}<span class="vz-pointer-tip" aria-hidden="true">↓</span>
+                  <span class="vz-pointer-tip" aria-hidden="true" />
+                  <span class="vz-pointer-name">{p.name}</span>
                 </span>
               ))}
             </div>

@@ -1,16 +1,25 @@
-/* The Visualize stage: a dark chalkboard where a run's variables are drawn.
-   Chalk-white ink, faint chalk lines, and three highlights from the app palette:
-   gold = just changed, blue = pointer, green = returned. Nothing else is coloured. */
+/* The Visualize stage: a deep board with a faint dot grid, where a run's variables
+   are drawn as chunky tiles with a darker bottom edge (like the app's buttons).
+   Three highlights from the app palette: gold = just changed, blue = a pointer and
+   the tile it is on, green = the returned answer. Nothing else is coloured. */
 
 .stage {
   /* Box sizes. Pointers slide by whole slots, so these must stay fixed widths. */
-  --vz-cell: 2.75rem;
-  --vz-gap: 0.25rem;
+  --vz-cell: 3rem;
+  /* Tiles keep this height even when long values make them wider. */
+  --vz-box-height: 3rem;
+  --vz-gap: 0.375rem;
   --vz-slot: calc(var(--vz-cell) + var(--vz-gap));
   --vz-arrow: 1.5rem;
   --vz-link-slot: calc(var(--vz-cell) + var(--vz-arrow));
-  --vz-lane: 1.1rem;
+  --vz-lane: 1.6rem;
   --vz-faint: color-mix(in srgb, var(--stage-ink) 55%, transparent);
+  /* How far the tile under a pointer lifts, and how tall a tile's bottom edge is. */
+  --vz-lift: 5px;
+  --vz-edge: 5px;
+  --vz-tile-radius: 14px;
+  /* Dark text that reads on the green answer tiles. */
+  --vz-green-ink: #0d2b00;
 
   display: flex;
   flex-direction: column;
@@ -18,10 +27,12 @@
   min-width: 0;
   max-width: 100%;
   padding: var(--space-5) var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--stage-bg);
+  border: 2px solid #232c45;
+  border-radius: 22px;
+  /* The faint dot grid: one soft dot every 22px. */
+  background: var(--stage-bg) radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1.5px) 0 0 / 22px 22px;
   color: var(--stage-ink);
-  font-family: var(--font-code);
+  font-family: var(--font-ui);
   font-size: var(--code-size);
 }
 
@@ -36,16 +47,22 @@
   color: var(--vz-faint);
   font-family: var(--font-ui);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.02em;
 }
 
-/* Wide drawings scroll sideways inside themselves, never the page. */
+/* Wide drawings scroll sideways inside themselves, never the page. A scrolling box
+   also clips up and down, so leave room on top for a lifted tile. */
 .vz-scroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  padding-top: calc(var(--vz-lift) + 2px);
   /* Room for an overlay scrollbar under the pointer names, so it never covers them. */
   padding-bottom: var(--space-3);
+  /* A pointer badge can be wider than its tile; side room keeps the first and last
+     from being cut off, and the negative margin keeps the row lined up with its label. */
+  margin-inline: calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
 }
 
 .vz-track {
@@ -53,23 +70,42 @@
   width: max-content;
 }
 
-/* ---- Plain values ---- */
+/* ---- Plain values: a card with the name small on top and the value big below ---- */
 
 .vz-scalars {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-bottom: var(--vz-edge);
 }
 
 .vz-scalar {
-  padding: var(--space-1) var(--space-3);
-  border: 1.5px solid var(--stage-line);
-  border-radius: var(--radius-node);
-  white-space: nowrap;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4rem;
+  max-width: 100%;
+  padding: 0.4rem 0.9rem 0.5rem;
+  border-radius: var(--vz-tile-radius);
+  background: var(--tile);
+  box-shadow: 0 var(--vz-edge) 0 var(--tile-edge);
+  color: var(--tile-ink);
+  text-align: center;
 }
 
 .vz-name {
-  color: var(--vz-faint);
+  color: #a9b6d3;
+  font-family: var(--font-code);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.vz-scalar .vz-value {
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 /* ---- Arrays ---- */
@@ -88,7 +124,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
+  gap: 0.6rem;
   width: var(--vz-cell);
   flex: none;
 }
@@ -97,16 +133,38 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: var(--vz-cell);
-  border: 1.5px solid var(--stage-line);
-  border-radius: 6px;
+  height: var(--vz-box-height);
+  border-radius: var(--vz-tile-radius);
+  background: var(--tile);
+  box-shadow: 0 var(--vz-edge) 0 var(--tile-edge);
+  color: var(--tile-ink);
+  font-size: 1.0625rem;
+  font-weight: 800;
   overflow: hidden;
   white-space: nowrap;
 }
 
+/* A row widened for long values: cellWidth sizes its boxes for the code font,
+   so the values use it too, or wide letters would spill out. */
+.vz-array.is-wide .vz-cell-val {
+  font-family: var(--font-code);
+  font-size: var(--code-size);
+  font-weight: 500;
+}
+
+/* The tile a pointer is on: blue, and lifted a little off the board. */
+.vz-cell.is-here .vz-cell-val {
+  background: var(--blue);
+  box-shadow: 0 var(--vz-edge) 0 var(--blue-shade);
+  transform: translateY(calc(-1 * var(--vz-lift)));
+}
+
 .vz-cell-index {
+  min-width: 1.5rem;
   color: var(--vz-faint);
+  font-family: var(--font-code);
   font-size: 0.75rem;
+  text-align: center;
 }
 
 .vz-more {
@@ -119,46 +177,71 @@
 }
 
 /* Pointers: each sits at the row's left edge and is moved into place by a
-   transform, so a new index slides there instead of jumping. */
+   transform, so a new index glides there instead of jumping. Each one is a blue
+   pill badge with a small triangle pointing at its tile. */
 .vz-pointer-row {
   position: relative;
-  height: calc(var(--vz-lanes, 1) * var(--vz-lane) + 0.6rem);
+  height: calc(var(--vz-lanes, 1) * var(--vz-lane) + 0.5rem);
   margin-top: var(--space-1);
 }
 
 .vz-pointer-row.is-above {
-  margin: 0 0 var(--space-1);
+  margin: 0 0 var(--space-2);
 }
 
 .vz-pointer {
   position: absolute;
   top: 0;
   left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   width: var(--vz-cell);
-  color: var(--blue);
-  font-weight: 500;
-  font-size: 0.8125rem;
-  line-height: var(--vz-lane);
-  text-align: center;
   white-space: nowrap;
 }
 
-/* Above a linked list, lanes stack upward from the bottom of the row. */
+/* Above a linked list, lanes stack upward from the bottom of the row, and the
+   triangle sits under the pill, pointing down at the node. */
 .is-above .vz-pointer {
   top: auto;
   bottom: 0;
+  flex-direction: column-reverse;
 }
 
+.vz-pointer-name {
+  padding: 0.05rem 0.6rem;
+  border-radius: 999px;
+  background: var(--blue);
+  box-shadow: 0 3px 0 var(--blue-shade);
+  color: #06283a;
+  font-size: 0.875rem;
+  font-weight: 900;
+  line-height: 1.25rem;
+}
+
+/* A CSS triangle: a box with no size and one coloured border. */
 .vz-pointer-tip {
-  display: block;
-  line-height: 0.6rem;
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+  border-top-width: 0;
+  border-bottom-color: var(--blue);
 }
 
-/* ---- Linked lists ---- */
+.is-above .vz-pointer-tip {
+  border-top-width: 7px;
+  border-bottom-width: 0;
+  border-top-color: var(--blue);
+  border-bottom-color: transparent;
+  margin-top: 3px; /* clear the pill's bottom edge */
+}
+
+/* ---- Linked lists: round tiles joined by arrows ---- */
 
 .vz-chain {
   display: flex;
   align-items: center;
+  padding-bottom: var(--vz-edge);
 }
 
 .vz-link {
@@ -174,8 +257,11 @@
   width: var(--vz-cell);
   height: var(--vz-cell);
   flex: none;
-  border: 1.5px solid var(--stage-line);
   border-radius: 50%;
+  background: var(--tile);
+  box-shadow: 0 4px 0 var(--tile-edge);
+  color: var(--tile-ink);
+  font-weight: 800;
   overflow: hidden;
   white-space: nowrap;
 }
@@ -201,64 +287,106 @@
 
 .vz-edge {
   stroke: var(--stage-line);
-  stroke-width: 1.5;
+  stroke-width: 2;
 }
 
+/* SVG has no box-shadow, so the darker edge is a thick stroke instead. */
 .vz-tree-node circle {
-  fill: var(--stage-bg);
-  stroke: var(--stage-line);
-  stroke-width: 1.5;
+  fill: var(--tile);
+  stroke: var(--tile-edge);
+  stroke-width: 3;
 }
 
 .vz-tree-node text {
-  fill: var(--stage-ink);
+  fill: var(--tile-ink);
   font-size: 13px;
+  font-weight: 800;
 }
 
-/* Pointer names sit over edges, so a stage-coloured halo keeps them readable. */
+/* Pointer names sit over edges, so a board-coloured halo keeps them readable. */
 .vz-tree-pointer text {
   fill: var(--blue);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 900;
   stroke: var(--stage-bg);
   stroke-width: 3px;
   paint-order: stroke;
 }
 
-/* ---- Maps and sets ---- */
+/* ---- Maps and sets: a dark inset tray of key tiles ---- */
 
 .vz-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 4rem;
+  padding: var(--space-3) var(--space-3) calc(var(--space-3) + var(--vz-edge));
+  border-radius: 16px;
+  background: var(--stage-well);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.35);
 }
 
+/* One entry: a key tile, and for a map its value on a darker badge to the right.
+   Each half paints itself, so either can be hidden while the other shows. */
 .vz-chip {
-  padding: var(--space-1) var(--space-3);
-  border: 1.5px solid var(--stage-line);
-  border-radius: var(--radius-small);
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.vz-chip-key,
+.vz-chip-val {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  box-shadow: 0 var(--vz-edge) 0 var(--tile-edge);
   overflow-wrap: anywhere;
 }
 
-.vz-chip-arrow {
-  margin: 0 var(--space-1);
-  color: var(--vz-faint);
+.vz-chip-key {
+  min-width: 2.75rem;
+  border-radius: var(--vz-tile-radius);
+  background: var(--tile);
+  color: var(--tile-ink);
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.vz-chip-val {
+  min-width: 2.5rem;
+  border-radius: 0 var(--vz-tile-radius) var(--vz-tile-radius) 0;
+  background: color-mix(in srgb, var(--tile) 70%, black);
+  color: #a9b6d3;
+  font-family: var(--font-code);
+}
+
+/* With a value beside it, the key tile is only rounded on the left. */
+.vz-chip-key:has(+ .vz-chip-val) {
+  border-radius: var(--vz-tile-radius) 0 0 var(--vz-tile-radius);
 }
 
 .vz-empty {
   margin: 0;
   color: var(--vz-faint);
+  font-family: var(--font-code);
 }
 
 /* ---- Highlights ---- */
 
-/* Gold: changed this step. Boxes take the gold edge; a whole item lights its label. */
+/* Gold: changed this step. The tile itself turns gold with dark text; a whole item
+   that changed lights its label. Comes after the blue rule so gold wins. */
 .vz-cell.is-changed .vz-cell-val,
 .vz-node.is-changed,
 .vz-scalar.is-changed,
-.vz-chip.is-changed {
-  border-color: var(--gold);
-  color: var(--gold);
+.vz-chip.is-changed .vz-chip-key {
+  background: var(--gold);
+  box-shadow: 0 var(--vz-edge) 0 var(--gold-shade);
+  color: var(--gold-ink);
+}
+
+.vz-scalar.is-changed .vz-name {
+  color: #6b5200;
 }
 
 .vz-item.is-changed > .vz-label {
@@ -266,24 +394,23 @@
 }
 
 .vz-tree-node.is-changed circle {
-  stroke: var(--gold);
+  fill: var(--gold);
+  stroke: var(--gold-shade);
 }
 
 .vz-tree-node.is-changed text {
-  fill: var(--gold);
+  fill: var(--gold-ink);
 }
 
-/* Green: what the function returned. */
+/* Green: what the function returned, as green tiles. */
 .vz-return.is-returned {
   align-self: flex-start;
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1.5px solid var(--green);
-  border-radius: var(--radius-small);
-  color: var(--green);
-  overflow-wrap: anywhere;
+  max-width: 100%;
+  padding-bottom: var(--vz-edge);
 }
 
 .vz-return .vz-label {
@@ -291,15 +418,49 @@
   color: var(--green);
 }
 
+.vz-return-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.vz-bracket {
+  color: var(--vz-faint);
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.vz-return-tile {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--vz-tile-radius);
+  background: var(--green);
+  box-shadow: 0 var(--vz-edge) 0 var(--green-shade);
+  color: var(--vz-green-ink);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
 .vz-error {
   color: var(--red);
   white-space: pre-wrap;
 }
 
+/* Laid out but not shown yet: a value is still flying here. */
+.vz-pending {
+  visibility: hidden;
+}
+
 /* ---- Motion (only when the system says motion is fine) ---- */
 
 @media (prefers-reduced-motion: no-preference) {
-  /* A quick gold glow on whatever just changed. */
+  /* A quick glow on whatever just changed. */
   .anim-chalk {
     animation: chalk-pulse 300ms ease-out;
   }
@@ -307,6 +468,11 @@
   /* Pointers glide to their new slot. */
   .vz-slide {
     transition: transform 250ms ease-out;
+  }
+
+  /* Tiles ease between plain, blue and gold, and lift with a little bounce. */
+  .vz-cell-val {
+    transition: background-color 250ms, box-shadow 250ms, transform 250ms cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 
   /* A cell or node that wasn't there last step fades and grows in. */
@@ -329,7 +495,8 @@
 @media (prefers-reduced-motion: reduce) {
   .anim-chalk,
   .anim-grow,
-  .vz-slide {
+  .vz-slide,
+  .vz-cell-val {
     animation: none;
     transition: none;
   }

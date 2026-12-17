@@ -95,7 +95,8 @@ describe('Stage', () => {
   test('a changed item seen for the first time is marked changed as a whole', () => {
     const { container } = render(<Stage scene={scene([{ kind: 'scalar', name: 'x', value: num(5), changed: true }])} />);
     expect(container.querySelector('.vz-scalar')!.classList.contains('is-changed')).toBe(true);
-    expect(container.querySelector('.vz-scalar')!.textContent).toBe('x = 5');
+    expect(container.querySelector('.vz-scalar .vz-name')!.textContent).toBe('x');
+    expect(container.querySelector('.vz-scalar .vz-value')!.textContent).toBe('5');
   });
 
   test('a linked list draws 3 nodes and 2 arrows', () => {
@@ -120,20 +121,22 @@ describe('Stage', () => {
     expect(container.querySelectorAll('line')).toHaveLength(2);
   });
 
-  test('maps draw key → value chips, with +N more', () => {
+  test('maps draw key tiles with their value beside them, with +N more', () => {
     const { container } = render(<Stage scene={scene([{
       kind: 'map', name: 'seen', changed: false, more: 3,
       entries: [[{ t: 'str', v: 'a' }, num(1)], [{ t: 'bool', v: true }, { t: 'none', v: null }]],
     }])} />);
-    const chips = [...container.querySelectorAll('.vz-chip')].map((c) => c.textContent);
-    expect(chips).toEqual(["'a'→1", 'True→None']);
+    const chips = [...container.querySelectorAll('.vz-chip')].map((c) =>
+      [c.querySelector('.vz-chip-key')!.textContent, c.querySelector('.vz-chip-val')!.textContent]);
+    expect(chips).toEqual([["'a'", '1'], ['True', 'None']]);
     expect(container.textContent).toContain('+3 more');
   });
 
-  test('the returned value is marked is-returned', () => {
+  test('the returned value is marked is-returned, a list as one green tile per item', () => {
     const { container } = render(<Stage scene={scene([], { returned: { t: 'list', items: [num(1), num(2)] } })} />);
     const ret = container.querySelector('.is-returned')!;
-    expect(ret.textContent).toContain('[1, 2]');
+    expect(ret.textContent).toBe('return[1,2]');
+    expect([...ret.querySelectorAll('.vz-return-tile')].map((t) => t.textContent)).toEqual(['1', '2']);
   });
 
   test("the stage's label is the scene caption", () => {
@@ -217,6 +220,52 @@ describe('Stage', () => {
     expect(text).toContain('x = 5');
     expect(text).toContain('Returned True');
     expect(text).toContain('IndexError: list index out of range');
+  });
+
+  // Every drawn piece carries the address the animation layer uses to find it.
+  describe('addresses', () => {
+    const addressed = (): Scene => scene([
+      { kind: 'scalar', name: 'n', value: num(5), changed: false },
+      { kind: 'array', name: 'nums', cells: [num(2), num(7)], pointers: [{ name: 'i', index: 1 }], changed: false },
+      { kind: 'map', name: 'seen', entries: [[num(3), num(0)]], changed: false },
+      { kind: 'set', name: 'used', items: [{ t: 'str', v: 'a' }], changed: false },
+    ], { returned: list(0, 1) });
+    const at = (c: Element, key: string) => c.querySelector(`[data-vz="${key}"]`);
+
+    test('scalars, boxes, indexes, pointers, map entries, drawings and the return all have a data-vz', () => {
+      const { container } = render(<Stage scene={addressed()} />);
+      for (const key of ['var:n', 'cell:nums:0', 'cell:nums:1', 'index:nums:0', 'pointer:nums:i',
+        'key:seen:3', 'value:seen:3', 'whole:seen', 'whole:nums', 'key:used:\'a\'', 'whole:used', 'return', 'return:0', 'return:1']) {
+        expect(at(container, key), key).not.toBeNull();
+      }
+      expect(at(container, 'var:n')!.textContent).toContain('5');
+      expect(at(container, 'cell:nums:1')!.textContent).toBe('7');
+      expect(at(container, 'index:nums:0')!.textContent).toBe('0');
+      expect(at(container, 'pointer:nums:i')!.textContent).toContain('i');
+      expect(at(container, 'key:seen:3')!.textContent).toBe('3');
+      expect(at(container, 'value:seen:3')!.textContent).toBe('0');
+      expect(at(container, 'return:1')!.textContent).toBe('1');
+    });
+
+    test('a returned plain value is one tile on the return area', () => {
+      const { container } = render(<Stage scene={scene([], { returned: num(9) })} />);
+      expect(at(container, 'return')!.textContent).toContain('9');
+      expect(at(container, 'return:0')).toBeNull();
+    });
+
+    test('pieces named in hidden are laid out but not shown yet', () => {
+      const { container } = render(<Stage scene={addressed()} hidden={new Set(['var:n', 'return:0'])} />);
+      expect(at(container, 'var:n')!.classList.contains('vz-pending')).toBe(true);
+      expect(at(container, 'return:0')!.classList.contains('vz-pending')).toBe(true);
+      expect(at(container, 'cell:nums:0')!.classList.contains('vz-pending')).toBe(false);
+      expect(container.querySelectorAll('.vz-pending')).toHaveLength(2);
+    });
+
+    test('the box a pointer is on is marked so it can lift', () => {
+      const { container } = render(<Stage scene={addressed()} />);
+      const here = [...container.querySelectorAll('.vz-cell')].map((c) => c.classList.contains('is-here'));
+      expect(here).toEqual([false, true]);
+    });
   });
 
   test('an empty caption still leaves the stage a label', () => {

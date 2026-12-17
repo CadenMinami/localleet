@@ -3,6 +3,7 @@
 import type { SceneItem } from '../../domain/scene';
 import { changeClass, growClass, pulseKey, useNewKeys, wholeChanged } from './changes';
 import { clip, formatValue } from './format';
+import { addressOf, useHiddenPlaces } from './places';
 import { placePointers } from './pointers';
 
 type TreeItem = Extract<SceneItem, { kind: 'tree' }>;
@@ -30,8 +31,11 @@ export function TreeView({ item, motion }: { item: TreeItem; motion: boolean }) 
   const width = Math.max(1, ...item.nodes.map((n) => n.x + 1)) * COL;
   const height = TOP + Math.max(1, ...item.nodes.map((n) => n.depth + 1)) * ROW;
 
+  // Nodes have no address of their own yet; the drawing as a whole does.
+  const whole = addressOf({ at: 'whole', name: item.name }, useHiddenPlaces());
+
   return (
-    <div class={`vz-item vz-tree${changeClass(wholeChanged(item.changed, item.changedNodes), motion)}`}>
+    <div class={`vz-item vz-tree${changeClass(wholeChanged(item.changed, item.changedNodes), motion)}${whole.pending}`} data-vz={whole.key}>
       <div class="vz-label">{item.name}</div>
       <div class="vz-scroll">
         <svg class="vz-tree-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
