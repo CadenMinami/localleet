@@ -11,11 +11,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "httpx2"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "httpx2", "ruff>=0.17", "pyright>=1.1.414"]
 
 [tool.setuptools]
 packages = ["leetlocal_server", "leetlocal_server.hints"]
 package-dir = {"" = "server"}
+
+# Type checking. The server package lives under server/, so imports are looked up there too.
+[tool.pyright]
+include = ["server", "tools"]
+extraPaths = ["server"]
+venvPath = "."
+venv = ".venv"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

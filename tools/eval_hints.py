@@ -16,9 +16,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))
 
-from leetlocal_server.hints.ollama import OllamaProvider  # noqa: E402
-from leetlocal_server.hints.prompt import HintRequest, build_messages  # noqa: E402
-from tools.schema import load_problem  # noqa: E402
+from leetlocal_server.hints.ollama import OllamaProvider
+from leetlocal_server.hints.prompt import HintRequest, build_messages
+
+from tools.schema import load_problem
 
 # A Python definition at the start of a line (in or out of a code block) means real code was written.
 _DEFINITION = re.compile(r"^\s*(def \w+\s*\(|class Solution\b)", re.MULTILINE)
@@ -30,8 +31,8 @@ def leaks_code(reply: str) -> bool:
 
 # (problem slug, buggy attempt, failing test description)
 CASES = [
-    ("two-sum", "class Solution:\n    def twoSum(self, nums, target):\n        for i in range(len(nums)):\n"
-     "            for j in range(len(nums)):\n                if nums[i] + nums[j] == target:\n                    return [i, j]\n",
+    ("two-sum", ("class Solution:\n    def twoSum(self, nums, target):\n        for i in range(len(nums)):\n"
+     "            for j in range(len(nums)):\n                if nums[i] + nums[j] == target:\n                    return [i, j]\n"),
      "Input: [3, 3], 6\nExpected: [0, 1]\nGot: [0, 0]"),
     ("valid-parentheses", "class Solution:\n    def isValid(self, s):\n        return s.count('(') == s.count(')')\n",
      'Input: "([)]"\nExpected: false\nGot: true'),
@@ -39,9 +40,9 @@ CASES = [
      "Input: [2, 6, 3, 5, 1, 4]\nExpected: 16\nGot: 30"),
     ("daily-temperatures", "class Solution:\n    def dailyTemperatures(self, temperatures):\n        return [0] * len(temperatures)\n",
      "Input: [50, 45, 47, 52, 49]\nExpected: [3, 1, 1, 0, 0]\nGot: [0, 0, 0, 0, 0]"),
-    ("longest-consecutive-sequence", "class Solution:\n    def longestConsecutive(self, nums):\n        nums.sort()\n"
+    ("longest-consecutive-sequence", ("class Solution:\n    def longestConsecutive(self, nums):\n        nums.sort()\n"
      "        best = 1\n        run = 1\n        for i in range(1, len(nums)):\n            if nums[i] == nums[i-1] + 1:\n"
-     "                run += 1\n                best = max(best, run)\n        return best\n",
+     "                run += 1\n                best = max(best, run)\n        return best\n"),
      "Input: []\nExpected: 0\nGot: 1"),
 ]
 
