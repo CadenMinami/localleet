@@ -207,3 +207,44 @@ test('the very first step has nothing to compare against', () => {
   const [, b] = scenes(step(frame({ nums })), step(frame({ nums })));
   expect(buildMoves(null, b, '')).toEqual({ moves: [], say: '' });
 });
+
+test('two pointers set up at once each land on their badge', () => {
+  const r = moves({ nums: list(1, 2, 3, 4, 5) }, { nums: list(1, 2, 3, 4, 5), l: num(0), r: num(4) },
+    'l, r = 0, len(nums) - 1');
+  expect(r.moves).toEqual(['land pointer:nums:l gold', 'land pointer:nums:r gold']);
+  expect(r.say).toBe('l = 0, r = 4');
+});
+
+test('a pointer set up alone lands on its badge', () => {
+  const r = moves({ nums: list(1, 2, 3) }, { nums: list(1, 2, 3), i: num(0) }, 'i = 0');
+  expect(r.moves).toEqual(['land pointer:nums:i gold']);
+  expect(r.say).toBe('i = 0');
+});
+
+test('a pointer walking off its list moves nothing', () => {
+  const r = moves({ nums: list(1, 2), x: num(9) }, { nums: list(1, 2), x: num(9) }, 'del i');
+  expect(r).toEqual({ moves: [], say: '' });
+  const gone = moves({ nums: list(1, 2), i: num(1) }, { nums: list(1, 2) }, 'del i');
+  expect(gone).toEqual({ moves: [], say: '' });
+});
+
+test('a plain for loop flies the item out of its box when it is the only one like it', () => {
+  const r = moves({ nums: list(3, 7, 2), x: num(3) }, { nums: list(3, 7, 2), x: num(7) }, 'for x in nums:');
+  expect(r.moves).toEqual(['fly cell:nums:1 -> var:x 7', 'land var:x gold']);
+  expect(r.say).toBe('x takes nums[1]');
+});
+
+test('a plain for loop does not fly a value that sits in more than one box', () => {
+  const r = moves({ nums: list(3, 7, 3), x: num(7) }, { nums: list(3, 7, 3), x: num(3) }, 'for x in nums:');
+  expect(r.moves).toEqual(['land var:x gold']);
+  expect(r.say).toBe('x = 3');
+});
+
+test('a brand-new map or list lands as a whole and is named', () => {
+  const map = moves({ nums, target }, { nums, target, seen: { t: 'dict', entries: [] } }, 'seen = {}');
+  expect(map.moves).toEqual(['land whole:seen gold']);
+  expect(map.say).toBe('seen = {}');
+  const stack = moves({ x: num(1) }, { x: num(1), stack: list() }, 'stack = []');
+  expect(stack.moves).toEqual(['land whole:stack gold']);
+  expect(stack.say).toBe('stack = []');
+});

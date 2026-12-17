@@ -85,13 +85,18 @@ export function buildMoves(before: Scene | null, after: Scene, ran: string): Ste
   };
 
   // Pointers that slid to another box. Their sentence is only used if nothing else happened.
-  const glides = pointerGlides(before, after);
+  const { glides, appeared } = pointerChanges(before, after);
   moves.push(...glides.map((g) => g.move));
 
   for (const item of after.items) {
     const old = before.items.find((it) => it.name === item.name);
     if (item.kind === 'array' && old?.kind === 'array') arrayMoves(item, old.cells);
     else if ((item.kind === 'map' || item.kind === 'set') && old?.kind === item.kind) containerMoves(item, old);
+    else if (!old && (item.kind === 'array' || item.kind === 'map' || item.kind === 'set')) {
+      // A brand-new list, map or set (`seen = {}`) lands as a whole.
+      const fresh = lookup(after, item.name);
+      if (fresh) { land([fresh.place]); says.push(`${item.name} = ${formatValue(fresh.value)}`); }
+    }
   }
   for (const item of after.items) {
     if (item.kind !== 'scalar') continue;
@@ -102,6 +107,11 @@ export function buildMoves(before: Scene | null, after: Scene, ran: string): Ste
     flyInto(to, source);
     land([to]);
     says.push(describe(item.name, item.value, source));
+  }
+  // Pointers set up this step (`l, r = 0, len(nums) - 1`) land on their badges.
+  if (appeared.length) {
+    land(appeared.map((a) => a.place));
+    says.push(appeared.map((a) => `${a.label} = ${formatValue(a.value)}`).join(', '));
   }
 
   // Rules 4 and 3 and the single-box store: one list's change.
@@ -229,16 +239,22 @@ function shownFrame(scene: Scene) {
   return scene.frames.find((f) => f.depth === scene.shownDepth);
 }
 
-/** Every pointer that sits on a different box than one step back. */
-function pointerGlides(before: Scene, after: Scene): { move: Move; say: string }[] {
+/** Pointers that slid to another box, and pointers that are new on a list this step.
+ *  A pointer that left its list is simply gone: nothing to animate. */
+function pointerChanges(before: Scene, after: Scene) {
   const at = (scene: Scene) => new Map(scene.items.flatMap((it) =>
     it.kind === 'array' ? it.pointers.map((p) => [p.name, { list: it.name, index: p.index }] as const) : []));
   const was = at(before);
-  return [...at(after)].flatMap(([p, { list, index }]) => {
+  const glides: { move: Move; say: string }[] = [];
+  const appeared: Found[] = [];
+  for (const [p, { list, index }] of at(after)) {
     const old = was.get(p);
-    if (!old || old.index === index) return [];
-    return [{ move: { kind: 'glide', pointer: { at: 'pointer', name: list, pointer: p }, index }, say: `${p} moves to ${index}` }];
-  });
+    const pointer: Place = { at: 'pointer', name: list, pointer: p };
+    if (old && old.index !== index) glides.push({ move: { kind: 'glide', pointer, index }, say: `${p} moves to ${index}` });
+    // New, unless it was already this number as a plain card (it just became a pointer).
+    else if (!old && !same(lookup(before, p)?.value, num(index))) appeared.push({ place: pointer, value: num(index), label: p });
+  }
+  return { glides, appeared };
 }
 
 /** Where the new value of variable `name` came from, judged only by what the line says (rule 7). */
@@ -248,6 +264,15 @@ function sourceFor(line: ParsedLine, name: string, v: Value, before: Scene, afte
     return pair ? source(pair[1], v, before) : null;
   }
   if (line.kind !== 'for') return null;
+  // `for x in nums`: the item comes from its box, but only when no other box holds the same
+  // value, since the scenes don't say which turn of the loop this is.
+  if (line.targets.length === 1 && line.targets[0] === name && isName(line.iter)) {
+    const seq = before.items.find((it) => it.name === line.iter.trim());
+    if (seq?.kind !== 'array') return null;
+    const at = seq.cells.flatMap((c, i) => (same(c, v) ? [i] : []));
+    if (at.length !== 1) return null;
+    return { from: { place: { at: 'cell', name: seq.name, index: at[0] }, value: v, label: `${seq.name}[${at[0]}]` } };
+  }
   // `for i, n in enumerate(nums)`: i comes from the index under the box, n from the box itself.
   const list = line.iter.match(/^enumerate\(\s*([A-Za-z_]\w*)\s*\)$/)?.[1];
   const [indexName, itemName] = line.targets;
