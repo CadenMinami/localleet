@@ -7,9 +7,11 @@ from judge.structures import (
     adjacency_to_graph,
     cycle_list_to_nodes,
     graph_to_adjacency,
+    linked_lists_to_lists,
     linked_to_list,
     list_to_linked,
     list_to_tree,
+    lists_to_linked_lists,
     nodes_to_random_list,
     random_list_to_nodes,
     tree_to_list,
@@ -346,3 +348,25 @@ def test_topo_order_and_alien_order_use_the_args() -> None:
     assert run_tests(code, topo, "all")[0]["passed"]
     bad = "class Solution:\n    def findOrder(self, n, pre): return [1, 0, 2, 3]"
     assert not run_tests(bad, topo, "all")[0]["passed"]
+
+
+# --- A list of linked lists (Merge k Sorted Lists) ---
+
+MERGE_K = {"kind": "function", "method": "mergeKLists", "compare": "exact",
+           "params": ["linked_lists"], "returns": "linked_list",
+           "tests": [{"args": [[[1, 4, 5], [1, 3, 4], [2, 6]]], "expected": [1, 1, 2, 3, 4, 4, 5, 6], "example": True},
+                     {"args": [[]], "expected": [], "example": True},
+                     {"args": [[[]]], "expected": [], "example": False}]}
+MERGE_K_CODE = ("class Solution:\n    def mergeKLists(self, lists):\n        vals = []\n        for head in lists:\n"
+                "            while head:\n                vals.append(head.val); head = head.next\n"
+                "        dummy = tail = ListNode()\n        for v in sorted(vals):\n"
+                "            tail.next = ListNode(v); tail = tail.next\n        return dummy.next")
+
+
+def test_linked_lists_param_gives_a_list_of_heads() -> None:
+    assert all(r["passed"] for r in run_tests(MERGE_K_CODE, MERGE_K, "all"))
+    heads = lists_to_linked_lists([[1, 2], []])
+    assert len(heads) == 2 and heads[1] is None and linked_to_list(heads[0]) == [1, 2]
+    assert linked_lists_to_lists(heads) == [[1, 2], []]
+    shape = "class Solution:\n    def mergeKLists(self, lists): print(type(lists).__name__, lists)"
+    assert run_tests(shape, MERGE_K, "all")[2]["stdout"] == "list [None]\n"

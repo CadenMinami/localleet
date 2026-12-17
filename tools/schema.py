@@ -48,6 +48,7 @@ def load_catalog(path: Path) -> Catalog:
 # in plain YAML values; the judge converts them to and from what the solution sees.
 #   plain        - left as is (the default)
 #   linked_list  - [1, 2, 3] <-> ListNode chain
+#   linked_lists - [[1, 4, 5], [], [2]] <-> a list of ListNode heads ([] = None)
 #   tree         - LeetCode level order [3, 9, 20, null, null, 15, 7] <-> TreeNode
 #   cycle_list   - {values: [3, 2, 0, -4], pos: 1}: a ListNode chain whose tail links
 #                  back to node `pos` (-1 = no cycle). Arguments only.
@@ -74,7 +75,7 @@ def load_catalog(path: Path) -> Catalog:
 #                       object; the result is converted with `returns`. With `class_name: Codec`
 #                       (function problems default to `Solution`) this covers codec classes.
 Compare = Literal["exact", "unordered", "unordered_nested", "float", "topo_order", "alien_order"]
-ValueKind = Literal["plain", "linked_list", "tree", "cycle_list", "random_list", "graph", "node"]
+ValueKind = Literal["plain", "linked_list", "linked_lists", "tree", "cycle_list", "random_list", "graph", "node"]
 
 
 class Problem(BaseModel):

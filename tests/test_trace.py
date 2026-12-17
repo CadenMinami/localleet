@@ -400,3 +400,16 @@ def test_trace_survives_random_lists_and_graphs() -> None:
     assert "error" not in out and out["steps"]
     shown = out["steps"][0]["frames"][0]["locals"]["node"]
     assert shown == {"t": "other", "repr": "Node(1)"}
+
+
+def test_trace_draws_each_list_in_a_list_of_linked_lists() -> None:
+    code = ("class Solution:\n    def mergeKLists(self, lists):\n        vals = []\n        for head in lists:\n"
+            "            while head:\n                vals.append(head.val)\n                head = head.next\n"
+            "        return None")
+    problem = {"kind": "function", "method": "mergeKLists", "compare": "exact", "params": ["linked_lists"],
+               "returns": "linked_list",
+               "tests": [{"args": [[[1, 4], [], [2]]], "expected": [1, 2, 4], "example": True}]}
+    out = trace_example(code, problem, 0)
+    assert "error" not in out
+    shown = out["steps"][0]["frames"][0]["locals"]["lists"]
+    assert shown["t"] == "list" and [i["t"] for i in shown["items"]] == ["node", "none", "node"]

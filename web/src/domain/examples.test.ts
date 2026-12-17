@@ -116,3 +116,12 @@ test('a codec class shows the tree it round-trips', () => {
   };
   expect(examplesFor(p)).toEqual([{ input: 'root = [1,2,3,null,null,4,5]', output: '[1,2,3,null,null,4,5]' }]);
 });
+
+test('a list of linked lists shows as a list of lists', () => {
+  const p: Problem = {
+    ...base, kind: 'function', method: 'mergeKLists', params: ['linked_lists'], returns: 'linked_list',
+    starter: 'class Solution:\n    def mergeKLists(self, lists: List[Optional[ListNode]]) -> Optional[ListNode]:\n        pass\n',
+    tests: [{ args: [[[1, 4, 5], [], [2]]], expected: [1, 2, 4, 5], example: true }],
+  };
+  expect(examplesFor(p)).toEqual([{ input: 'lists = [[1,4,5],[],[2]]', output: '[1,2,4,5]' }]);
+});

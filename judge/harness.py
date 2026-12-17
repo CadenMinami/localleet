@@ -65,12 +65,12 @@ NODE_CLASSES = {"random_list": structures.RandomNode, "graph": structures.GraphN
 TO_SOLUTION: dict[str, Any] = {
     "plain": lambda v: v, "linked_list": structures.list_to_linked, "tree": structures.list_to_tree,
     "cycle_list": structures.cycle_list_to_nodes, "random_list": structures.random_list_to_nodes,
-    "graph": structures.adjacency_to_graph,
+    "graph": structures.adjacency_to_graph, "linked_lists": structures.lists_to_linked_lists,
 }
 FROM_SOLUTION: dict[str, Any] = {
     "plain": lambda v: v, "linked_list": structures.linked_to_list, "tree": structures.tree_to_list,
     "random_list": structures.nodes_to_random_list, "graph": structures.graph_to_adjacency,
-    "node": structures.node_value,
+    "node": structures.node_value, "linked_lists": structures.linked_lists_to_lists,
 }
 # Kinds whose answer must be brand-new nodes, never ones from the input.
 DEEP_COPY_KINDS = ("random_list", "graph")

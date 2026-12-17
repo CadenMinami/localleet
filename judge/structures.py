@@ -49,6 +49,18 @@ def linked_to_list(node: Optional[ListNode]) -> list[Any]:
     return out
 
 
+def lists_to_linked_lists(lists: list[list[Any]]) -> list[Optional[ListNode]]:
+    """Merge k Sorted Lists input: each inner list becomes a linked list ([] becomes None)."""
+    return [list_to_linked(values) for values in lists]
+
+
+def linked_lists_to_lists(heads: list[Any]) -> list[list[Any]]:
+    """The reverse of lists_to_linked_lists."""
+    if not isinstance(heads, list):
+        raise TypeError(f"expected a list of ListNodes, got {type(heads).__name__}")
+    return [linked_to_list(head) for head in heads]
+
+
 def list_to_tree(values: list[Any]) -> Optional[TreeNode]:
     """Build a tree from LeetCode's level-order list, where None marks a missing child."""
     if not values or values[0] is None:

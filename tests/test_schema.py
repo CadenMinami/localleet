@@ -34,3 +34,7 @@ def test_function_problems_may_name_their_class() -> None:
 def test_misused_kinds_are_rejected(bad: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
         Problem.model_validate({**BASE, **bad})
+
+
+def test_linked_lists_kind_is_accepted() -> None:
+    Problem.model_validate({**BASE, "params": ["linked_lists"], "returns": "linked_list"})
