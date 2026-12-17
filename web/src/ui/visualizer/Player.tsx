@@ -20,8 +20,6 @@ import { Stage } from './Stage';
 /** Base timings at 1×, in milliseconds. Each one divides by the speed. */
 const PAUSE_MS = 380; // a beat on each step after its moves have played
 const REST_MS = 2500; // a longer rest on the last step before starting over
-/** Next plays its one step at this speed, so stepping by hand stays snappy. */
-const HAND_SPEED = 2;
 const SPEEDS: [number, string][] = [[0.5, '0.5×'], [1, '1×'], [2, '2×']];
 const NONE: ReadonlySet<string> = new Set();
 
@@ -49,15 +47,19 @@ function sourceLine(code: string, line: number): string {
 /**
  * One stretch of playback. Its waits answer "still going?": true when the wait ended
  * normally, false when the run was stopped meanwhile (stopping wakes them at once).
+ * Stopping also aborts `signal`, which cancels any flight the run started.
  */
 class Run {
   stopped = false;
+  private readonly controller = new AbortController();
+  readonly signal = this.controller.signal;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private readonly wakers = new Set<() => void>();
 
   stop(): void {
     if (this.stopped) return;
     this.stopped = true;
+    this.controller.abort();
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
     for (const wake of this.wakers) wake();
@@ -155,12 +157,17 @@ export function Player({ result, code, active = true, autoplay = true, onLine, s
     return buildMoves(before, sceneAt(k), sourceLine(latest.current.code, before.line)).say;
   };
 
-  /** Stops whatever is playing, takes away any flying copies, and shows every piece. */
+  /**
+   * Stops whatever is playing: cancels its flight, takes away any flying copies, shows
+   * every piece, and has the duck describe the step that's on screen (a step cut short
+   * would otherwise keep the sentence from the step before).
+   */
   const halt = () => {
     run.current?.stop();
     run.current = null;
     stageNode.current?.querySelectorAll('.vz-flights').forEach((el) => el.remove());
     setHidden(NONE);
+    setSay(sayFor(atRef.current));
   };
 
   /** Draws step k with some pieces still hidden, and waits until it's on screen. */
@@ -187,7 +194,7 @@ export function Player({ result, code, active = true, autoplay = true, onLine, s
       // Pieces stay hidden until the flights are over (playMoves shows each one as
       // something lands on it), then all of them show, even if an animation failed.
       try {
-        if (!(await r.until(playMoves(stage, moves, sources, { speed: stepSpeed, motion })))) return false;
+        if (!(await r.until(playMoves(stage, moves, sources, { speed: stepSpeed, motion, signal: r.signal })))) return false;
       } finally {
         if (!r.stopped) setHidden(NONE);
       }
@@ -255,7 +262,7 @@ export function Player({ result, code, active = true, autoplay = true, onLine, s
     setSay(sayFor(to));
   };
 
-  /** Next: pause, then play just this one step's moves, quickly. */
+  /** Next: pause, then play just this one step's moves at twice the chosen speed. */
   const next = () => {
     const from = atRef.current;
     if (from >= last) return;
@@ -264,7 +271,7 @@ export function Player({ result, code, active = true, autoplay = true, onLine, s
     setPlaying(false);
     const r = new Run();
     run.current = r;
-    void playStep(r, from, HAND_SPEED).then(() => { if (run.current === r) run.current = null; });
+    void playStep(r, from, speedRef.current * 2).then(() => { if (run.current === r) run.current = null; });
   };
 
   const togglePlay = () => {

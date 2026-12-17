@@ -7,6 +7,10 @@
 // pendingPlaces(moves) as Stage's hidden set, then call playMoves. Keep the hidden set
 // you passed to Stage unchanged until playMoves resolves, then clear it. playMoves shows
 // each pending piece itself as something lands on it; onLanded is for progress only.
+// To stop a play-through early (a pause, a hand step, unmounting), pass a `signal` and
+// abort it: every animation playMoves started is cancelled at once, only the tiles it
+// hid itself are shown again, its overlay is removed, and the promise resolves. Pieces
+// still waiting for a landing are left hidden; the caller clears its own hidden set.
 //
 // Every short effect on a real piece (lift, squash, ring, glow, shake, scale-in) is a
 // Web Animation on that element, not a class. A re-render rewrites class names, but it
@@ -80,7 +84,13 @@ export function pendingPlaces(moves: Move[]): Set<string> {
   return keys;
 }
 
-interface PlayOptions { speed: number; motion: boolean; onLanded?: (place: string) => void }
+interface PlayOptions {
+  speed: number;
+  motion: boolean;
+  onLanded?: (place: string) => void;
+  /** Aborting this stops the play-through early (see the header). */
+  signal?: AbortSignal;
+}
 
 /** Plays the moves over the freshly drawn stage. Resolves when everything has landed. */
 export async function playMoves(
@@ -89,6 +99,7 @@ export async function playMoves(
   sources: Map<string, DOMRect>,
   opts: PlayOptions,
 ): Promise<void> {
+  if (opts.signal?.aborted) return;
   const targets = pendingPlaces(moves);
   const canAnimate = typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function';
 
@@ -99,9 +110,17 @@ export async function playMoves(
   }
 
   const show = new Show(stage, sources, opts);
+  // An abort cancels the animations, which lets play() run to its end straight away;
+  // racing it as well means a plain timer (the badge's wait) can't hold things up.
+  let onAbort = () => {};
+  const aborted = new Promise<void>((resolve) => {
+    onAbort = () => { show.abort(); resolve(); };
+    opts.signal?.addEventListener('abort', onAbort, { once: true });
+  });
   try {
-    await show.play(moves, targets);
+    await Promise.race([show.play(moves, targets), aborted]);
   } finally {
+    opts.signal?.removeEventListener('abort', onAbort);
     show.cleanUp();
   }
 }
@@ -112,6 +131,11 @@ class Show {
   private readonly speed: number;
   /** Arrival promises for each place something is flying into, so landings wait for them. */
   private readonly arrivals = new Map<string, Promise<void>[]>();
+  /** Every animation this play-through started, so an abort can cancel them all. */
+  private readonly started: Animation[] = [];
+  /** Real tiles this play-through hid itself (a swap hides its two while copies cross). */
+  private readonly hid = new Set<HTMLElement>();
+  private aborted = false;
 
   constructor(
     private readonly stage: HTMLElement,
@@ -166,6 +190,25 @@ class Show {
     this.overlay.remove();
   }
 
+  /** Stops early: cancel every animation, show the tiles it hid, drop the overlay. */
+  abort(): void {
+    this.aborted = true;
+    for (const animation of this.started) animation.cancel();
+    for (const el of this.hid) el.classList.remove('vz-pending');
+    this.hid.clear();
+    this.overlay.remove();
+  }
+
+  /** Starts an animation on an element and remembers it. */
+  private animate(el: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions): Animation {
+    const animation = el.animate(keyframes, options);
+    this.started.push(animation);
+    // After an abort, work still queued inside (a landing waiting on its flight) may
+    // try to start something: cancel it on the spot so nothing plays.
+    if (this.aborted) animation.cancel();
+    return animation;
+  }
+
   private addArrival(key: string, arrival: Promise<void>): void {
     const list = this.arrivals.get(key) ?? [];
     list.push(arrival);
@@ -174,6 +217,7 @@ class Show {
 
   /** Shows a pending place and tells the caller it has landed. */
   private reveal(key: string): void {
+    if (this.aborted) return; // stopped early: the caller decides what shows
     findPlace(this.stage, key)?.classList.remove('vz-pending');
     this.opts.onLanded?.(key);
   }
@@ -194,14 +238,15 @@ class Show {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     // The piece the value leaves rises a little for the length of the flight.
-    const lift = findPlace(this.stage, fromKey)?.animate([
+    const from = findPlace(this.stage, fromKey);
+    const lift = from && this.animate(from, [
       { transform: 'translateY(0)' },
       { transform: `translateY(${-LIFT_PX}px)`, offset: 0.15 },
       { transform: `translateY(${-LIFT_PX}px)`, offset: 0.85 },
       { transform: 'translateY(0)' },
     ], { duration: FLIGHT_MS / this.speed, composite: 'add' });
     try {
-      await finish(ghost.animate([
+      await finish(this.animate(ghost, [
         { transform: 'translate(0,0) scale(.7)', opacity: 0.4 },
         { transform: 'translate(0,-10px) scale(1.15)', opacity: 1, offset: 0.18 },
         { transform: `translate(${dx * 0.55}px,${dy * 0.55 - ARC_RISE}px) scale(1.25)`, offset: 0.6 },
@@ -216,9 +261,9 @@ class Show {
   /** A new box shows itself and scales in from 0.6 with a squash. */
   private async enter(key: string): Promise<void> {
     const el = findPlace(this.stage, key);
-    if (!el) return;
+    if (!el || this.aborted) return;
     el.classList.remove('vz-pending');
-    await finish(el.animate([
+    await finish(this.animate(el, [
       { transform: 'scale(.6)', opacity: 0 },
       { transform: 'scale(1.18,.78)', opacity: 1, offset: 0.4 },
       { transform: 'scale(.92,1.1)', offset: 0.7 },
@@ -233,7 +278,7 @@ class Show {
     const ghost = this.ghost(text, false);
     this.placeAt(ghost, this.centre(rect, ghost));
     try {
-      await finish(ghost.animate([
+      await finish(this.animate(ghost, [
         { transform: 'translate(0,0)', opacity: 1 },
         { transform: `translate(0,${-LEAVE_RISE}px)`, opacity: 0 },
       ], { duration: LEAVE_MS / this.speed, easing: 'ease-out', fill: 'forwards' }));
@@ -256,14 +301,17 @@ class Show {
     // Hide the real tiles while the copies cross. Only touch tiles that weren't already
     // hidden: one that is waiting for another value to land must stay hidden afterwards.
     const hidden = [aEl, bEl].filter((el) => !el.classList.contains('vz-pending'));
-    for (const el of hidden) el.classList.add('vz-pending');
+    for (const el of hidden) { el.classList.add('vz-pending'); this.hid.add(el); }
     try {
       await Promise.all([
         this.arc(aGhost, aWas, onStage(this.stage, bEl), -ARC_RISE),
         this.arc(bGhost, bWas, onStage(this.stage, aEl), ARC_RISE),
       ]);
     } finally {
-      for (const el of hidden) el.classList.remove('vz-pending');
+      // Skip tiles an abort already showed: by now the caller may have hidden them again.
+      for (const el of hidden) {
+        if (this.hid.delete(el)) el.classList.remove('vz-pending');
+      }
       aGhost.remove();
       bGhost.remove();
     }
@@ -276,7 +324,7 @@ class Show {
     this.placeAt(ghost, a);
     const dx = b.x - a.x;
     const dy = b.y - a.y;
-    await finish(ghost.animate([
+    await finish(this.animate(ghost, [
       { transform: 'translate(0,0)' },
       { transform: `translate(${dx / 2}px,${dy / 2 + rise}px) scale(1.12)`, offset: 0.5 },
       { transform: `translate(${dx}px,${dy}px)` },
@@ -349,7 +397,7 @@ class Show {
     extra: KeyframeAnimationOptions = {},
   ): Promise<void> {
     const els = keys.map((k) => findPlace(this.stage, k)).filter((el): el is HTMLElement => el !== null);
-    await Promise.all(els.map((el) => finish(el.animate(keyframes, { duration: ms / this.speed, ...extra }))));
+    await Promise.all(els.map((el) => finish(this.animate(el, keyframes, { duration: ms / this.speed, ...extra }))));
   }
 
   /** A colour from the app's design tokens, with the token's value as a fallback. */

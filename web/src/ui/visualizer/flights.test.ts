@@ -195,6 +195,64 @@ describe('playMoves', () => {
       expect(b.classList.contains('vz-pending')).toBe(true);
     });
 
+    it('stops everything it started when its signal aborts', async () => {
+      // Animations that run until cancelled; cancelling rejects `finished`, like a browser
+      // (which marks that promise as handled, so nobody has to catch it).
+      const runs: { cancelled: boolean }[] = [];
+      animate.mockImplementation(() => {
+        let fail = () => {};
+        const finished = new Promise<void>((_, reject) => { fail = () => reject(new Error('AbortError')); });
+        finished.catch(() => {});
+        const run = { cancelled: false };
+        runs.push(run);
+        return { finished, cancel: () => { run.cancelled = true; fail(); } };
+      });
+      const stage = makeStage(['cell:nums:0', 'cell:nums:3', 'var:a', 'var:b']);
+      const a = stage.querySelector<HTMLElement>('[data-vz="cell:nums:0"]')!;
+      const b = stage.querySelector<HTMLElement>('[data-vz="cell:nums:3"]')!;
+      const target = stage.querySelector<HTMLElement>('[data-vz="var:b"]')!;
+      target.classList.add('vz-pending'); // the director hid it until the flight lands
+      b.classList.add('vz-pending'); // already hidden by someone else
+      const moves: Move[] = [
+        { kind: 'swap', a: cell('nums', 0), b: cell('nums', 3) },
+        { kind: 'fly', from: v('a'), to: v('b'), text: '3' },
+        { kind: 'land', at: v('b'), tone: 'gold' },
+      ];
+      const sources = captureSources(stage, moves);
+      const stop = new AbortController();
+      const landed: string[] = [];
+      const done = playMoves(stage, moves, sources, {
+        speed: 1, motion: true, signal: stop.signal, onLanded: (p) => landed.push(p),
+      });
+      expect(a.classList.contains('vz-pending')).toBe(true);
+      expect(stage.querySelectorAll('.vz-ghost').length).toBeGreaterThan(0);
+      expect(runs.length).toBeGreaterThan(0);
+
+      stop.abort();
+      await done;
+      // Let anything still queued inside run out (a landing waits on its flight).
+      await new Promise((r) => setTimeout(r, 0));
+      // Every animation it started was cancelled: ghosts, the lift, the landing, everything.
+      expect(runs.every((r) => r.cancelled)).toBe(true);
+      // It un-hides only the tile it hid; the others stay as the caller left them.
+      expect(a.classList.contains('vz-pending')).toBe(false);
+      expect(b.classList.contains('vz-pending')).toBe(true);
+      expect(target.classList.contains('vz-pending')).toBe(true);
+      expect(landed).toEqual([]);
+      expect(stage.querySelector('.vz-flights')).toBeNull();
+      expect(stage.querySelector('.vz-ghost')).toBeNull();
+    });
+
+    it('does nothing when its signal has already aborted', async () => {
+      const stage = makeStage(['var:a', 'var:b']);
+      const moves: Move[] = [{ kind: 'fly', from: v('a'), to: v('b'), text: '3' }];
+      const stop = new AbortController();
+      stop.abort();
+      await playMoves(stage, moves, captureSources(stage, moves), { speed: 1, motion: true, signal: stop.signal });
+      expect(animate).not.toHaveBeenCalled();
+      expect(stage.querySelector('.vz-flights')).toBeNull();
+    });
+
     it('starts a flight from where the source sat on the stage, even if the stage moved', async () => {
       const stage = makeStage(['var:a', 'var:b']);
       const a = stage.querySelector('[data-vz="var:a"]')!;
