@@ -1,0 +1,320 @@
+/* The Visualize stage: a dark chalkboard where a run's variables are drawn.
+   Chalk-white ink, faint chalk lines, and three highlights from the app palette:
+   gold = just changed, blue = pointer, green = returned. Nothing else is coloured. */
+
+.stage {
+  /* Box sizes. Pointers slide by whole slots, so these must stay fixed widths. */
+  --vz-cell: 2.75rem;
+  --vz-gap: 0.25rem;
+  --vz-slot: calc(var(--vz-cell) + var(--vz-gap));
+  --vz-arrow: 1.5rem;
+  --vz-link-slot: calc(var(--vz-cell) + var(--vz-arrow));
+  --vz-lane: 1.1rem;
+  --vz-faint: color-mix(in srgb, var(--stage-ink) 55%, transparent);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--stage-bg);
+  color: var(--stage-ink);
+  font-family: var(--font-code);
+  font-size: var(--code-size);
+}
+
+.vz-item {
+  min-width: 0;
+  border-radius: var(--radius-small);
+}
+
+/* The variable's name, small and faint above its drawing. */
+.vz-label {
+  margin-bottom: var(--space-2);
+  color: var(--vz-faint);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Wide drawings scroll sideways inside themselves, never the page. */
+.vz-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: var(--space-1);
+}
+
+.vz-track {
+  position: relative;
+  width: max-content;
+}
+
+/* ---- Plain values ---- */
+
+.vz-scalars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.vz-scalar {
+  padding: var(--space-1) var(--space-3);
+  border: 1.5px solid var(--stage-line);
+  border-radius: var(--radius-node);
+  white-space: nowrap;
+}
+
+.vz-name {
+  color: var(--vz-faint);
+}
+
+/* ---- Arrays ---- */
+
+.vz-cells {
+  display: flex;
+  gap: var(--vz-gap);
+  align-items: flex-start;
+}
+
+.vz-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: var(--vz-cell);
+  flex: none;
+}
+
+.vz-cell-val {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--vz-cell);
+  border: 1.5px solid var(--stage-line);
+  border-radius: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vz-cell-index {
+  color: var(--vz-faint);
+  font-size: 0.75rem;
+}
+
+.vz-more {
+  align-self: center;
+  padding-left: var(--space-2);
+  color: var(--vz-faint);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* Pointers: each sits at the row's left edge and is moved into place by a
+   transform, so a new index slides there instead of jumping. */
+.vz-pointer-row {
+  position: relative;
+  height: calc(var(--vz-lanes, 1) * var(--vz-lane) + 0.6rem);
+  margin-top: var(--space-1);
+}
+
+.vz-pointer-row.is-above {
+  margin: 0 0 var(--space-1);
+}
+
+.vz-pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--vz-cell);
+  color: var(--blue);
+  font-weight: 500;
+  font-size: 0.8125rem;
+  line-height: var(--vz-lane);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Above a linked list, lanes stack upward from the bottom of the row. */
+.is-above .vz-pointer {
+  top: auto;
+  bottom: 0;
+}
+
+.vz-pointer-tip {
+  display: block;
+  line-height: 0.6rem;
+}
+
+/* ---- Linked lists ---- */
+
+.vz-chain {
+  display: flex;
+  align-items: center;
+}
+
+.vz-link {
+  display: flex;
+  align-items: center;
+  width: var(--vz-link-slot);
+  flex: none;
+}
+
+.vz-node {
+  display: grid;
+  place-items: center;
+  width: var(--vz-cell);
+  height: var(--vz-cell);
+  flex: none;
+  border: 1.5px solid var(--stage-line);
+  border-radius: 50%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.vz-arrow {
+  width: var(--vz-arrow);
+  color: var(--vz-faint);
+  text-align: center;
+}
+
+/* Where a cycle loops back to. */
+.vz-loop {
+  color: var(--vz-faint);
+  white-space: nowrap;
+}
+
+/* ---- Trees ---- */
+
+.vz-tree-svg {
+  display: block;
+  overflow: visible;
+}
+
+.vz-edge {
+  stroke: var(--stage-line);
+  stroke-width: 1.5;
+}
+
+.vz-tree-node circle {
+  fill: var(--stage-bg);
+  stroke: var(--stage-line);
+  stroke-width: 1.5;
+}
+
+.vz-tree-node text {
+  fill: var(--stage-ink);
+  font-size: 13px;
+}
+
+/* Pointer names sit over edges, so a stage-coloured halo keeps them readable. */
+.vz-tree-pointer text {
+  fill: var(--blue);
+  font-size: 11px;
+  font-weight: 500;
+  stroke: var(--stage-bg);
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+
+/* ---- Maps and sets ---- */
+
+.vz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.vz-chip {
+  padding: var(--space-1) var(--space-3);
+  border: 1.5px solid var(--stage-line);
+  border-radius: var(--radius-small);
+  overflow-wrap: anywhere;
+}
+
+.vz-chip-arrow {
+  margin: 0 var(--space-1);
+  color: var(--vz-faint);
+}
+
+.vz-empty {
+  margin: 0;
+  color: var(--vz-faint);
+}
+
+/* ---- Highlights ---- */
+
+/* Gold: changed this step. Boxes take the gold edge; a whole item lights its label. */
+.vz-cell.is-changed .vz-cell-val,
+.vz-node.is-changed,
+.vz-scalar.is-changed,
+.vz-chip.is-changed {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.vz-item.is-changed > .vz-label {
+  color: var(--gold);
+}
+
+.vz-tree-node.is-changed circle {
+  stroke: var(--gold);
+}
+
+.vz-tree-node.is-changed text {
+  fill: var(--gold);
+}
+
+/* Green: what the function returned. */
+.vz-return.is-returned {
+  align-self: flex-start;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--green);
+  border-radius: var(--radius-small);
+  color: var(--green);
+  overflow-wrap: anywhere;
+}
+
+.vz-return .vz-label {
+  margin: 0;
+  color: var(--green);
+}
+
+.vz-error {
+  color: var(--red);
+  white-space: pre-wrap;
+}
+
+/* ---- Motion (only when the system says motion is fine) ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A quick gold glow on whatever just changed. */
+  .anim-chalk {
+    animation: chalk-pulse 300ms ease-out;
+  }
+
+  /* Pointers glide to their new slot. */
+  .vz-slide {
+    transition: transform 250ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-chalk,
+  .vz-slide {
+    animation: none;
+    transition: none;
+  }
+}
+
+@keyframes chalk-pulse {
+  0% { filter: drop-shadow(0 0 0 var(--gold)); }
+  40% { filter: drop-shadow(0 0 6px var(--gold)); }
+  100% { filter: none; }
+}

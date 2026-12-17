@@ -86,6 +86,11 @@
   /* How tall a chunky button's bottom edge is. Pressing sinks the button by
      exactly this much, so it lands flat on its edge. */
   --press-depth: 4px;
+  /* The Visualize stage: a dark chalkboard in both themes. Ink is the chalk,
+     line is faint chalk for boxes and edges. */
+  --stage-bg: #1b1f2a;
+  --stage-ink: #f1f3f8;
+  --stage-line: #3a4152;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -108,5 +113,9 @@
     --orange-text: var(--orange);
     --purple-text: var(--purple);
     --selection: #2b4a1a;
+    /* The stage is already dark, so it stays the same here. */
+    --stage-bg: #1b1f2a;
+    --stage-ink: #f1f3f8;
+    --stage-line: #3a4152;
   }
 }

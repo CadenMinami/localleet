@@ -13,6 +13,7 @@ import '@fontsource/ibm-plex-mono/latin-500.css';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/motion.css';
+import './styles/visualizer.css';
 import { Services, localToday } from './app/services';
 import type { Bundle } from './domain/types';
 import { createBrowserRunner } from './runner/client';
