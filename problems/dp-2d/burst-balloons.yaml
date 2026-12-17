@@ -1,0 +1,74 @@
+slug: burst-balloons
+kind: function
+method: maxCoins
+statement: |
+  A row of balloons has a number painted on each one, given as `nums`. You burst them one
+  at a time, in any order you choose. Bursting a balloon earns you its number multiplied by
+  the numbers of the balloons currently next to it on the left and on the right. When a
+  balloon has no neighbour on one side (it's at the end of what's left), treat that side
+  as a `1`.
+
+  After a burst, the two balloons on either side become neighbours. Return the most coins
+  you can collect by bursting all of them.
+constraints: [1 <= nums.length <= 300, '0 <= nums[i] <= 100']
+starter: |
+  class Solution:
+      def maxCoins(self, nums: List[int]) -> int:
+          pass
+solution: |
+  class Solution:
+      def maxCoins(self, nums: List[int]) -> int:
+          # Pad with the imaginary 1s. best[lo][hi] = most coins from bursting every
+          # balloon strictly between lo and hi, while lo and hi are still standing.
+          # Choose k as the LAST one burst in that range: its neighbours are then lo and hi.
+          a = [1] + nums + [1]
+          n = len(a)
+          best = [[0] * n for _ in range(n)]
+          for gap in range(2, n):
+              for lo in range(n - gap):
+                  hi = lo + gap
+                  edge = a[lo] * a[hi]
+                  best[lo][hi] = max(best[lo][k] + edge * a[k] + best[k][hi] for k in range(lo + 1, hi))
+          return best[0][n - 1]
+tests:
+- args:
+  - [3, 1, 5, 8]
+  expected: 167
+  example: true
+- args:
+  - [1, 5]
+  expected: 10
+  example: true
+- args:
+  - [7]
+  expected: 7
+  example: false
+- args:
+  - [0]
+  expected: 0
+  example: false
+- args:
+  - [0, 0, 0]
+  expected: 0
+  example: false
+- args:
+  - [2, 2, 2, 2]
+  expected: 22
+  example: false
+- args:
+  - [9, 76, 64, 21]
+  expected: 116718
+  example: false
+- args:
+  - [1, 2, 3, 4, 5, 6, 7]
+  expected: 504
+  example: false
+- args:
+  - [8, 3, 4, 3, 5, 0, 5, 6, 6, 2, 8, 5]
+  expected: 1892
+  example: false
+- args:
+  - [23, 15, 84, 57, 42, 30, 25, 62, 80, 63, 23, 61, 37, 58, 33, 25, 32, 88, 15, 41, 66, 86, 97, 100, 22, 30, 21, 30, 25,
+    94, 46, 73, 64, 25, 86, 96, 63, 27, 91, 38]
+  expected: 12774134
+  example: false

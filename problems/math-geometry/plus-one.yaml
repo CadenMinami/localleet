@@ -1,0 +1,65 @@
+slug: plus-one
+kind: function
+method: plusOne
+statement: |
+  A large non-negative integer is stored as a list of its decimal digits, `digits`, most
+  significant digit first, with no leading zeros (except for the number `0` itself).
+
+  Add one to the number and return the result in the same digit-list form.
+constraints: [1 <= digits.length <= 100, '0 <= digits[i] <= 9', digits has no leading zeros]
+starter: |
+  class Solution:
+      def plusOne(self, digits: List[int]) -> List[int]:
+          pass
+solution: |
+  class Solution:
+      def plusOne(self, digits: List[int]) -> List[int]:
+          digits = digits[:]
+          # Walk from the end: a 9 rolls over to 0 and carries; anything else just goes up.
+          for i in range(len(digits) - 1, -1, -1):
+              if digits[i] < 9:
+                  digits[i] += 1
+                  return digits
+              digits[i] = 0
+          return [1] + digits  # every digit was 9
+tests:
+- args:
+  - [1, 2, 3]
+  expected: [1, 2, 4]
+  example: true
+- args:
+  - [9]
+  expected: [1, 0]
+  example: true
+- args:
+  - [0]
+  expected: [1]
+  example: false
+- args:
+  - [4, 3, 2, 1]
+  expected: [4, 3, 2, 2]
+  example: false
+- args:
+  - [1, 9, 9]
+  expected: [2, 0, 0]
+  example: false
+- args:
+  - [9, 9, 9, 9]
+  expected: [1, 0, 0, 0, 0]
+  example: false
+- args:
+  - [8, 9]
+  expected: [9, 0]
+  example: false
+- args:
+  - [1, 0, 0, 0]
+  expected: [1, 0, 0, 1]
+  example: false
+- args:
+  - [1, 7, 1, 6, 2, 0, 2, 1, 8, 3, 2, 2, 0, 0, 2, 3, 8, 7, 8, 6, 3, 9, 1, 1, 0, 6, 5, 3, 3, 5, 6, 5, 9, 3, 3, 3, 6, 9, 8,
+    0, 0, 2, 5, 2, 3, 2, 6, 0, 1, 8, 7, 3, 3, 6, 5, 3, 5, 3, 7, 0, 4, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
+    9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]
+  expected: [1, 7, 1, 6, 2, 0, 2, 1, 8, 3, 2, 2, 0, 0, 2, 3, 8, 7, 8, 6, 3, 9, 1, 1, 0, 6, 5, 3, 3, 5, 6, 5, 9, 3, 3, 3, 6,
+    9, 8, 0, 0, 2, 5, 2, 3, 2, 6, 0, 1, 8, 7, 3, 3, 6, 5, 3, 5, 3, 7, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  example: false

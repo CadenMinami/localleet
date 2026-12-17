@@ -1,0 +1,53 @@
+slug: reverse-bits
+kind: function
+method: reverseBits
+statement: |
+  Treat `n` as a 32-bit unsigned integer (pad its binary form with leading zeros up to
+  32 bits). Reverse the order of those 32 bits and return the number they now make.
+
+  For example, `1` is thirty-one `0`s followed by a `1`; reversed, the `1` comes first,
+  which is `2147483648`.
+constraints: [0 <= n <= 2^32 - 1]
+starter: |
+  class Solution:
+      def reverseBits(self, n: int) -> int:
+          pass
+solution: |
+  class Solution:
+      def reverseBits(self, n: int) -> int:
+          result = 0
+          for _ in range(32):
+              result = (result << 1) | (n & 1)  # move n's lowest bit onto result's end
+              n >>= 1
+          return result
+tests:
+- args: [43261596]
+  expected: 964176192
+  example: true
+- args: [4294967293]
+  expected: 3221225471
+  example: true
+- args: [0]
+  expected: 0
+  example: false
+- args: [1]
+  expected: 2147483648
+  example: false
+- args: [2147483648]
+  expected: 1
+  example: false
+- args: [4294967295]
+  expected: 4294967295
+  example: false
+- args: [6]
+  expected: 1610612736
+  example: false
+- args: [2863311530]
+  expected: 1431655765
+  example: false
+- args: [305419896]
+  expected: 510274632
+  example: false
+- args: [65535]
+  expected: 4294901760
+  example: false

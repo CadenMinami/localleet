@@ -1,0 +1,60 @@
+slug: happy-number
+kind: function
+method: isHappy
+statement: |
+  Start from a positive integer `n` and keep replacing it with the sum of the squares of
+  its digits (`19` becomes `1 + 81 = 82`). If this eventually reaches `1`, the number is
+  *happy*. Otherwise it goes round a loop forever without hitting `1`.
+
+  Return `true` if `n` is happy and `false` if it isn't.
+constraints: [1 <= n <= 2^31 - 1]
+starter: |
+  class Solution:
+      def isHappy(self, n: int) -> bool:
+          pass
+solution: |
+  class Solution:
+      def isHappy(self, n: int) -> bool:
+          def step(x):
+              total = 0
+              while x:
+                  x, digit = divmod(x, 10)
+                  total += digit * digit
+              return total
+
+          # Floyd's cycle check: the fast walker either reaches 1 or meets the slow one in a loop.
+          slow, fast = n, step(n)
+          while fast != 1 and slow != fast:
+              slow, fast = step(slow), step(step(fast))
+          return fast == 1
+tests:
+- args: [19]
+  expected: true
+  example: true
+- args: [2]
+  expected: false
+  example: true
+- args: [1]
+  expected: true
+  example: false
+- args: [7]
+  expected: true
+  example: false
+- args: [4]
+  expected: false
+  example: false
+- args: [10]
+  expected: true
+  example: false
+- args: [100]
+  expected: true
+  example: false
+- args: [116]
+  expected: false
+  example: false
+- args: [2147483647]
+  expected: false
+  example: false
+- args: [1111111]
+  expected: true
+  example: false

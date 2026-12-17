@@ -1,0 +1,67 @@
+slug: edit-distance
+kind: function
+method: minDistance
+statement: |
+  You may change `word1` one character at a time with three kinds of edits:
+
+  - insert any character anywhere,
+  - delete a character,
+  - replace a character with another.
+
+  Return the fewest edits needed to turn `word1` into `word2`.
+constraints: ['0 <= word1.length, word2.length <= 500', Both words have only lowercase English letters]
+starter: |
+  class Solution:
+      def minDistance(self, word1: str, word2: str) -> int:
+          pass
+solution: |
+  class Solution:
+      def minDistance(self, word1: str, word2: str) -> int:
+          # prev[j] = edits to turn the word1 prefix so far into word2[:j].
+          prev = list(range(len(word2) + 1))
+          for i, a in enumerate(word1, 1):
+              cur = [i] + [0] * len(word2)
+              for j, b in enumerate(word2, 1):
+                  if a == b:
+                      cur[j] = prev[j - 1]
+                  else:
+                      cur[j] = 1 + min(prev[j],      # delete a
+                                       cur[j - 1],   # insert b
+                                       prev[j - 1])  # replace a with b
+              prev = cur
+          return prev[-1]
+tests:
+- args: [horse, ros]
+  expected: 3
+  example: true
+- args: [intention, execution]
+  expected: 5
+  example: true
+- args: ['', '']
+  expected: 0
+  example: false
+- args: ['', abc]
+  expected: 3
+  example: false
+- args: [abc, '']
+  expected: 3
+  example: false
+- args: [same, same]
+  expected: 0
+  example: false
+- args: [a, b]
+  expected: 1
+  example: false
+- args: [ab, ba]
+  expected: 2
+  example: false
+- args: [kitten, sitting]
+  expected: 3
+  example: false
+- args: [zoologicoarchaeologist, zoogeologist]
+  expected: 10
+  example: false
+- args: [baeabbaabcbacdccdccbbccbcedbedddadecdecddadabbebeacedbaadaadecdebbeecabccbcddcdacdbadddacacaadacbdeddaeadaedbedcaeaacddcaecedceaddacedeabcbdeccbecdcaecbcabeaedcbcaccdeeedeadeaabdbbeeeeccdbeeaedebcdeed,
+    accbccbadebaacbadebbcbeacdbdbcebebddddebdadcdbadcdbaeaeddacddecddddeabcddcedeabbbeedadccdcbcdacbcbeccbdebbdeabbddbecddddbcdccdccabdbbeabeccbbdcdbbdcbebeeeceaeacabacdceceecccdedadeb]
+  expected: 114
+  example: false

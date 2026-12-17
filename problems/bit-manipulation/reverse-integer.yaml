@@ -1,0 +1,66 @@
+slug: reverse-integer
+kind: function
+method: reverse
+statement: |
+  Given a signed 32-bit integer `x`, return it with its decimal digits in reverse order,
+  keeping the sign. Leading zeros of the result are dropped (`120` becomes `21`).
+
+  If the reversed number falls outside the signed 32-bit range `[-2^31, 2^31 - 1]`,
+  return `0` instead. Pretend you can't store numbers bigger than 32 bits along the way.
+constraints: [-2^31 <= x <= 2^31 - 1]
+starter: |
+  class Solution:
+      def reverse(self, x: int) -> int:
+          pass
+solution: |
+  class Solution:
+      def reverse(self, x: int) -> int:
+          limit = 2**31 - 1  # the largest allowed size; -2^31 itself can't be a reversal
+          sign = -1 if x < 0 else 1
+          x = abs(x)
+          result = 0
+          while x:
+              digit = x % 10
+              x //= 10
+              # Stop before result * 10 + digit could pass the limit.
+              if result > (limit - digit) // 10:
+                  return 0
+              result = result * 10 + digit
+          return sign * result
+tests:
+- args: [123]
+  expected: 321
+  example: true
+- args: [-123]
+  expected: -321
+  example: true
+- args: [120]
+  expected: 21
+  example: false
+- args: [0]
+  expected: 0
+  example: false
+- args: [5]
+  expected: 5
+  example: false
+- args: [-2147483648]
+  expected: 0
+  example: false
+- args: [2147483647]
+  expected: 0
+  example: false
+- args: [1534236469]
+  expected: 0
+  example: false
+- args: [1463847412]
+  expected: 2147483641
+  example: false
+- args: [-1463847412]
+  expected: -2147483641
+  example: false
+- args: [-2147483412]
+  expected: -2143847412
+  example: false
+- args: [1000000000]
+  expected: 1
+  example: false

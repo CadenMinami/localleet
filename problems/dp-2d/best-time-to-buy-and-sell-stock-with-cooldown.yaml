@@ -1,0 +1,85 @@
+slug: best-time-to-buy-and-sell-stock-with-cooldown
+kind: function
+method: maxProfit
+statement: |
+  `prices[i]` is a stock's price on day `i`. You may make as many trades as you like
+  (buy one share, later sell it), with two rules:
+
+  - You can hold at most one share at a time, so you must sell before buying again.
+  - After selling, you must wait one full day before buying again (a cooldown day).
+
+  Return the most profit you can make.
+constraints: [1 <= prices.length <= 5000, '0 <= prices[i] <= 1000']
+starter: |
+  class Solution:
+      def maxProfit(self, prices: List[int]) -> int:
+          pass
+solution: |
+  class Solution:
+      def maxProfit(self, prices: List[int]) -> int:
+          # Best profit so far when ending the day in each state.
+          holding, cooling, free = -inf, 0, 0
+          for p in prices:
+              holding, cooling, free = (
+                  max(holding, free - p),  # keep the share, or buy today
+                  holding + p,             # sell today, so tomorrow is a cooldown
+                  max(free, cooling),      # no share and allowed to buy tomorrow
+              )
+          return max(cooling, free)
+tests:
+- args:
+  - [1, 2, 3, 0, 2]
+  expected: 3
+  example: true
+- args:
+  - [1]
+  expected: 0
+  example: true
+- args:
+  - [5, 4, 3, 2, 1]
+  expected: 0
+  example: false
+- args:
+  - [1, 2, 3, 4, 5]
+  expected: 4
+  example: false
+- args:
+  - [2, 1, 4]
+  expected: 3
+  example: false
+- args:
+  - [3, 3, 3, 3]
+  expected: 0
+  example: false
+- args:
+  - [1, 4, 2, 7]
+  expected: 6
+  example: false
+- args:
+  - [6, 1, 3, 2, 4, 7]
+  expected: 6
+  example: false
+- args:
+  - [1, 2, 4, 2, 5, 7, 2, 4, 9, 0]
+  expected: 11
+  example: false
+- args:
+  - [485, 275, 673, 541, 682, 358, 146, 390, 11, 383, 494, 280, 658, 829, 471, 707, 885, 615, 233, 571, 1, 677, 639, 148,
+    450, 376, 166, 347, 927, 215, 60, 590, 838, 204, 76, 525, 703, 838, 345, 697, 414, 817, 862, 89, 19, 940, 62, 839, 936,
+    677, 521, 228, 93, 433, 969, 454, 115, 676, 433, 994, 138, 552, 320, 903, 636, 571, 167, 999, 713, 906, 52, 568, 175,
+    519, 835, 85, 410, 622, 428, 684, 610, 480, 488, 623, 393, 554, 31, 656, 743, 84, 990, 196, 999, 806, 679, 267, 364, 963,
+    371, 886, 706, 394, 689, 317, 116, 258, 240, 343, 372, 380, 523, 586, 829, 783, 512, 183, 28, 390, 842, 879, 440, 33,
+    531, 26, 227, 691, 437, 44, 397, 209, 790, 621, 105, 771, 563, 225, 182, 79, 712, 280, 37, 443, 283, 510, 352, 616, 652,
+    743, 53, 526, 470, 377, 213, 347, 288, 466, 487, 713, 981, 876, 492, 245, 978, 171, 475, 946, 562, 372, 186, 193, 784,
+    766, 225, 933, 621, 6, 970, 274, 937, 789, 820, 349, 183, 247, 814, 8, 513, 40, 253, 633, 118, 369, 559, 515, 158, 24,
+    949, 330, 903, 806, 684, 851, 286, 654, 120, 235, 802, 539, 514, 488, 501, 642, 362, 268, 700, 969, 455, 915, 756, 166,
+    459, 298, 631, 894, 47, 284, 337, 966, 882, 527, 655, 712, 455, 721, 811, 219, 751, 291, 533, 261, 29, 699, 3, 710, 27,
+    134, 571, 907, 272, 430, 141, 247, 205, 445, 483, 60, 573, 583, 639, 736, 942, 958, 985, 264, 778, 40, 427, 441, 602,
+    95, 922, 414, 808, 203, 594, 570, 355, 377, 653, 753, 394, 576, 164, 17, 705, 727, 159, 925, 31, 816, 38, 919, 74, 932,
+    425, 547, 204, 808, 949, 388, 811, 100, 727, 361, 193, 319, 277, 956, 812, 705, 703, 554, 503, 637, 625, 127, 217, 547,
+    613, 717, 695, 403, 594, 251, 73, 416, 364, 331, 84, 701, 340, 145, 703, 92, 738, 319, 318, 712, 184, 777, 694, 675, 652,
+    957, 446, 374, 180, 30, 214, 499, 637, 454, 497, 183, 58, 683, 608, 349, 467, 244, 905, 335, 99, 966, 229, 7, 987, 368,
+    375, 286, 869, 206, 704, 442, 303, 225, 528, 940, 150, 513, 924, 714, 340, 166, 512, 475, 398, 621, 512, 863, 722, 255,
+    471, 470, 804, 875, 50, 851, 790, 232]
+  expected: 50449
+  example: false

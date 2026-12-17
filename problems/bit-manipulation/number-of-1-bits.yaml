@@ -1,0 +1,52 @@
+slug: number-of-1-bits
+kind: function
+method: hammingWeight
+statement: |
+  Given a positive integer `n`, return how many `1`s appear in its binary form (this is
+  also called its Hamming weight).
+
+  For example, `11` is `1011` in binary, which has three `1`s.
+constraints: [1 <= n <= 2^31 - 1]
+starter: |
+  class Solution:
+      def hammingWeight(self, n: int) -> int:
+          pass
+solution: |
+  class Solution:
+      def hammingWeight(self, n: int) -> int:
+          count = 0
+          while n:
+              n &= n - 1  # clears the lowest 1 bit
+              count += 1
+          return count
+tests:
+- args: [11]
+  expected: 3
+  example: true
+- args: [128]
+  expected: 1
+  example: true
+- args: [1]
+  expected: 1
+  example: false
+- args: [2147483645]
+  expected: 30
+  example: false
+- args: [2147483647]
+  expected: 31
+  example: false
+- args: [1073741824]
+  expected: 1
+  example: false
+- args: [255]
+  expected: 8
+  example: false
+- args: [1431655765]
+  expected: 16
+  example: false
+- args: [123456789]
+  expected: 16
+  example: false
+- args: [1048577]
+  expected: 2
+  example: false

@@ -1,0 +1,60 @@
+slug: distinct-subsequences
+kind: function
+method: numDistinct
+statement: |
+  Count the ways to delete some characters of `s` (possibly none) so that what is left
+  reads exactly `t`. Two ways are different when they keep a different set of positions
+  of `s`, even if the leftover strings look the same.
+
+  Return that count.
+constraints: ['1 <= s.length, t.length <= 1000', s and t have only English letters, The answer fits in a signed 32-bit integer]
+starter: |
+  class Solution:
+      def numDistinct(self, s: str, t: str) -> int:
+          pass
+solution: |
+  class Solution:
+      def numDistinct(self, s: str, t: str) -> int:
+          # ways[j] = ways to build t[:j] from the part of s seen so far.
+          ways = [1] + [0] * len(t)
+          for ch in s:
+              # Go right to left so each character of s is used at most once per match.
+              for j in range(len(t), 0, -1):
+                  if t[j - 1] == ch:
+                      ways[j] += ways[j - 1]
+          return ways[-1]
+tests:
+- args: [rabbbit, rabbit]
+  expected: 3
+  example: true
+- args: [babgbag, bag]
+  expected: 5
+  example: true
+- args: [a, a]
+  expected: 1
+  example: false
+- args: [a, b]
+  expected: 0
+  example: false
+- args: [abc, abcd]
+  expected: 0
+  example: false
+- args: [aaaaa, aa]
+  expected: 10
+  example: false
+- args: [ABCabc, abc]
+  expected: 1
+  example: false
+- args: [ddd, dd]
+  expected: 3
+  example: false
+- args: [aabdbaabeeadcbbdedacbbeecbabebaeeecaeabaedadcbdbcdaabebdadbbaeabdadeaabbabbecebbebcaddaacccebeaeedababedeacdeaaaeeaecbe,
+    bddabdcae]
+  expected: 10582116
+  example: false
+- args: [yyyyxyxxxyyyyyxxxxxxyxxyyxyxyyxyyxyxyyxyxxxxyxyxyxxyyyyxyxyy, xyxyx]
+  expected: 113040
+  example: false
+- args: [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, aaaaaaaaaaaaaaa]
+  expected: 155117520
+  example: false
