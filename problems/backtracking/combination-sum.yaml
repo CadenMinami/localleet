@@ -1,0 +1,228 @@
+slug: combination-sum
+kind: function
+method: combinationSum
+compare: unordered_nested
+statement: |
+  You are given a list of distinct positive integers `candidates` and a `target`.
+  Return every distinct combination of candidates that adds up to `target`. A
+  candidate may be used as many times as you like.
+
+  Two combinations count as the same if they use each number the same number of
+  times, so `[2, 2, 3]` and `[3, 2, 2]` are one combination. Return each
+  combination once, in any order; the numbers inside each can be in any order
+  too. If no combination works, return an empty list.
+constraints: [1 <= candidates.length <= 30, '2 <= candidates[i] <= 40', All candidates are different, 1 <= target <= 40]
+starter: |
+  class Solution:
+      def combinationSum(self, candidates: List[int], target: int) -> List[List[int]]:
+          pass
+solution: |
+  class Solution:
+      def combinationSum(self, candidates: List[int], target: int) -> List[List[int]]:
+          result = []
+          current = []
+
+          def build(i: int, remaining: int) -> None:
+              if remaining == 0:
+                  result.append(current[:])
+                  return
+              if i == len(candidates) or remaining < 0:
+                  return
+              # Take candidates[i] again (stay at i), or move past it for good.
+              current.append(candidates[i])
+              build(i, remaining - candidates[i])
+              current.pop()
+              build(i + 1, remaining)
+
+          build(0, target)
+          return result
+tests:
+- args:
+  - [2, 3, 6, 7]
+  - 7
+  expected:
+  - [7]
+  - [2, 2, 3]
+  example: true
+- args:
+  - [2, 3, 5]
+  - 8
+  expected:
+  - [3, 5]
+  - [2, 3, 3]
+  - [2, 2, 2, 2]
+  example: true
+- args:
+  - [2]
+  - 1
+  expected: []
+  example: false
+- args:
+  - [1]
+  - 1
+  expected:
+  - [1]
+  example: false
+- args:
+  - [7, 3]
+  - 2
+  expected: []
+  example: false
+- args:
+  - [1]
+  - 4
+  expected:
+  - [1, 1, 1, 1]
+  example: false
+- args:
+  - [5, 10, 25]
+  - 30
+  expected:
+  - [5, 25]
+  - [10, 10, 10]
+  - [5, 5, 10, 10]
+  - [5, 5, 5, 5, 10]
+  - [5, 5, 5, 5, 5, 5]
+  example: false
+- args:
+  - [8, 7, 4, 3]
+  - 11
+  expected:
+  - [3, 8]
+  - [4, 7]
+  - [3, 4, 4]
+  example: false
+- args:
+  - [2, 3, 4, 5, 6, 7, 8]
+  - 20
+  expected:
+  - [4, 8, 8]
+  - [5, 7, 8]
+  - [6, 6, 8]
+  - [6, 7, 7]
+  - [2, 2, 8, 8]
+  - [2, 3, 7, 8]
+  - [2, 4, 6, 8]
+  - [2, 4, 7, 7]
+  - [2, 5, 5, 8]
+  - [2, 5, 6, 7]
+  - [2, 6, 6, 6]
+  - [3, 3, 6, 8]
+  - [3, 3, 7, 7]
+  - [3, 4, 5, 8]
+  - [3, 4, 6, 7]
+  - [3, 5, 5, 7]
+  - [3, 5, 6, 6]
+  - [4, 4, 4, 8]
+  - [4, 4, 5, 7]
+  - [4, 4, 6, 6]
+  - [4, 5, 5, 6]
+  - [5, 5, 5, 5]
+  - [2, 2, 2, 6, 8]
+  - [2, 2, 2, 7, 7]
+  - [2, 2, 3, 5, 8]
+  - [2, 2, 3, 6, 7]
+  - [2, 2, 4, 4, 8]
+  - [2, 2, 4, 5, 7]
+  - [2, 2, 4, 6, 6]
+  - [2, 2, 5, 5, 6]
+  - [2, 3, 3, 4, 8]
+  - [2, 3, 3, 5, 7]
+  - [2, 3, 3, 6, 6]
+  - [2, 3, 4, 4, 7]
+  - [2, 3, 4, 5, 6]
+  - [2, 3, 5, 5, 5]
+  - [2, 4, 4, 4, 6]
+  - [2, 4, 4, 5, 5]
+  - [3, 3, 3, 3, 8]
+  - [3, 3, 3, 4, 7]
+  - [3, 3, 3, 5, 6]
+  - [3, 3, 4, 4, 6]
+  - [3, 3, 4, 5, 5]
+  - [3, 4, 4, 4, 5]
+  - [4, 4, 4, 4, 4]
+  - [2, 2, 2, 2, 4, 8]
+  - [2, 2, 2, 2, 5, 7]
+  - [2, 2, 2, 2, 6, 6]
+  - [2, 2, 2, 3, 3, 8]
+  - [2, 2, 2, 3, 4, 7]
+  - [2, 2, 2, 3, 5, 6]
+  - [2, 2, 2, 4, 4, 6]
+  - [2, 2, 2, 4, 5, 5]
+  - [2, 2, 3, 3, 3, 7]
+  - [2, 2, 3, 3, 4, 6]
+  - [2, 2, 3, 3, 5, 5]
+  - [2, 2, 3, 4, 4, 5]
+  - [2, 2, 4, 4, 4, 4]
+  - [2, 3, 3, 3, 3, 6]
+  - [2, 3, 3, 3, 4, 5]
+  - [2, 3, 3, 4, 4, 4]
+  - [3, 3, 3, 3, 3, 5]
+  - [3, 3, 3, 3, 4, 4]
+  - [2, 2, 2, 2, 2, 2, 8]
+  - [2, 2, 2, 2, 2, 3, 7]
+  - [2, 2, 2, 2, 2, 4, 6]
+  - [2, 2, 2, 2, 2, 5, 5]
+  - [2, 2, 2, 2, 3, 3, 6]
+  - [2, 2, 2, 2, 3, 4, 5]
+  - [2, 2, 2, 2, 4, 4, 4]
+  - [2, 2, 2, 3, 3, 3, 5]
+  - [2, 2, 2, 3, 3, 4, 4]
+  - [2, 2, 3, 3, 3, 3, 4]
+  - [2, 3, 3, 3, 3, 3, 3]
+  - [2, 2, 2, 2, 2, 2, 2, 6]
+  - [2, 2, 2, 2, 2, 2, 3, 5]
+  - [2, 2, 2, 2, 2, 2, 4, 4]
+  - [2, 2, 2, 2, 2, 3, 3, 4]
+  - [2, 2, 2, 2, 3, 3, 3, 3]
+  - [2, 2, 2, 2, 2, 2, 2, 2, 4]
+  - [2, 2, 2, 2, 2, 2, 2, 3, 3]
+  - [2, 2, 2, 2, 2, 2, 2, 2, 2, 2]
+  example: false
+- args:
+  - [3, 5, 7, 11, 13, 17]
+  - 40
+  expected:
+  - [3, 3, 17, 17]
+  - [3, 7, 13, 17]
+  - [3, 11, 13, 13]
+  - [5, 5, 13, 17]
+  - [5, 7, 11, 17]
+  - [5, 11, 11, 13]
+  - [7, 7, 13, 13]
+  - [7, 11, 11, 11]
+  - [3, 3, 3, 3, 11, 17]
+  - [3, 3, 3, 5, 13, 13]
+  - [3, 3, 3, 7, 7, 17]
+  - [3, 3, 3, 7, 11, 13]
+  - [3, 3, 5, 5, 7, 17]
+  - [3, 3, 5, 5, 11, 13]
+  - [3, 3, 5, 7, 11, 11]
+  - [3, 3, 7, 7, 7, 13]
+  - [3, 5, 5, 5, 5, 17]
+  - [3, 5, 5, 5, 11, 11]
+  - [3, 5, 5, 7, 7, 13]
+  - [3, 5, 7, 7, 7, 11]
+  - [5, 5, 5, 5, 7, 13]
+  - [5, 5, 5, 7, 7, 11]
+  - [5, 7, 7, 7, 7, 7]
+  - [3, 3, 3, 3, 3, 3, 5, 17]
+  - [3, 3, 3, 3, 3, 3, 11, 11]
+  - [3, 3, 3, 3, 3, 5, 7, 13]
+  - [3, 3, 3, 3, 3, 7, 7, 11]
+  - [3, 3, 3, 3, 5, 5, 5, 13]
+  - [3, 3, 3, 3, 5, 5, 7, 11]
+  - [3, 3, 3, 3, 7, 7, 7, 7]
+  - [3, 3, 3, 5, 5, 5, 5, 11]
+  - [3, 3, 3, 5, 5, 7, 7, 7]
+  - [3, 3, 5, 5, 5, 5, 7, 7]
+  - [3, 5, 5, 5, 5, 5, 5, 7]
+  - [5, 5, 5, 5, 5, 5, 5, 5]
+  - [3, 3, 3, 3, 3, 3, 3, 3, 3, 13]
+  - [3, 3, 3, 3, 3, 3, 3, 3, 5, 11]
+  - [3, 3, 3, 3, 3, 3, 3, 5, 7, 7]
+  - [3, 3, 3, 3, 3, 3, 5, 5, 5, 7]
+  - [3, 3, 3, 3, 3, 5, 5, 5, 5, 5]
+  - [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 7]
+  - [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5]
+  example: false
