@@ -233,7 +233,7 @@ export function SolveScreen({ slug, renderHints }: Props) {
         </section>
 
         <section class={paneClass('visualize')} aria-label="Visualize">
-          {code === null ? <p class="muted">Loading…</p> : <Visualizer problem={problem} code={code} runner={runner} active={visualizeShown} />}
+          {code === null ? <p class="muted">Loading…</p> : <Visualizer problem={problem} code={code} runner={runner} active={visualizeShown} busy={!!running} />}
         </section>
 
         <section class={paneClass('results')} aria-label="Results" aria-live="polite">

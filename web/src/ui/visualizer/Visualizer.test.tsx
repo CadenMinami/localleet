@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/preact';
 import { Visualizer } from './Visualizer';
-import type { TraceOutcome } from '../../runner/client';
+import { SUPERSEDED, type TraceOptions, type TraceOutcome } from '../../runner/client';
 import type { Frame, Step, TraceResult, Value } from '../../domain/trace';
 import type { Problem } from '../../domain/types';
 
@@ -32,17 +32,42 @@ const threeSteps: TraceResult = {
 
 /** A runner that answers every trace with `outcome`, and remembers what it was asked. */
 function fakeRunner(outcome: TraceOutcome | Promise<TraceOutcome>) {
-  const calls: { code: string; index: number }[] = [];
+  const calls: { code: string; index: number; options?: TraceOptions }[] = [];
   return {
     calls,
-    trace: (c: string, _p: Problem, index: number) => { calls.push({ code: c, index }); return Promise.resolve(outcome); },
+    trace: (c: string, _p: Problem, index: number, options?: TraceOptions) => {
+      calls.push({ code: c, index, options });
+      return Promise.resolve(outcome);
+    },
   };
 }
 
+/** A runner whose replies the test hands out one at a time, in the order asked. */
+function manualRunner() {
+  const calls: { code: string; index: number }[] = [];
+  const replies: ((o: TraceOutcome) => void)[] = [];
+  return {
+    calls,
+    replies,
+    trace: (c: string, _p: Problem, index: number) => {
+      calls.push({ code: c, index });
+      return new Promise<TraceOutcome>((r) => { replies.push(r); });
+    },
+  };
+}
+
+/** Moves fake time on, then lets the player draw what its loop set meanwhile. */
+const tick = async (ms: number) => {
+  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+};
+
+/** Shows the tab and waits out the pause before a recording, so it records once. */
 async function record(result: TraceResult = threeSteps, p: Problem = problem) {
+  vi.useFakeTimers();
   const runner = fakeRunner({ timedOut: false, result });
   const view = render(<Visualizer problem={p} code={code} runner={runner} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  await tick(500);
   return { runner, ...view };
 }
 
@@ -67,14 +92,7 @@ test('the slider jumps to a step', async () => {
   expect(readout()).toBe('Step 3 of 3 · line 5');
 });
 
-/** Moves fake time on, then lets the player draw what its loop set meanwhile. */
-const tick = async (ms: number) => {
-  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
-};
-
 test('the player plays on its own, a beat per step, and starts over after a rest', async () => {
-  vi.useFakeTimers();
   await record();
   expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   await tick(380);
@@ -88,7 +106,6 @@ test('the player plays on its own, a beat per step, and starts over after a rest
 });
 
 test('at 2× Play steps every 190 ms', async () => {
-  vi.useFakeTimers();
   await record();
   fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
   fireEvent.click(screen.getByRole('radio', { name: '2×' }));
@@ -98,7 +115,6 @@ test('at 2× Play steps every 190 ms', async () => {
 });
 
 test('Pause stops the playback', async () => {
-  vi.useFakeTimers();
   await record();
   fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
   await tick(2000);
@@ -123,35 +139,163 @@ test('the code strip highlights the current line', async () => {
   expect(container.querySelector('.vz-code .is-current')?.textContent).toContain('b = 2');
 });
 
-test('the picked example is the one recorded, with the code it was given', async () => {
-  const runner = fakeRunner({ timedOut: false, result: threeSteps });
-  render(<Visualizer problem={problem} code={code} runner={runner} />);
-  fireEvent.click(screen.getByRole('radio', { name: 'Example 2' }));
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
-  expect(runner.calls).toEqual([{ code, index: 1 }]);
-});
-
-test('editing the code does not record again until Watch it run is pressed', async () => {
+test('records 500 ms after the code changes, not before, as a live recording', async () => {
   const { runner, rerender } = await record();
-  rerender(<Visualizer problem={problem} code={`${code}# edited\n`} runner={runner} />);
   expect(runner.calls).toHaveLength(1);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  rerender(<Visualizer problem={problem} code={`${code}# edited\n`} runner={runner} />);
+  await tick(499);
+  expect(runner.calls).toHaveLength(1);
+  await tick(1);
   expect(runner.calls).toHaveLength(2);
   expect(runner.calls[1].code).toContain('# edited');
+  expect(runner.calls[1].options).toEqual({ live: true, timeoutMs: 3000 });
+});
+
+test('typing again restarts the wait, so only the last edit records', async () => {
+  const { runner, rerender } = await record();
+  rerender(<Visualizer problem={problem} code={`${code}#`} runner={runner} />);
+  await tick(300);
+  rerender(<Visualizer problem={problem} code={`${code}# x`} runner={runner} />);
+  await tick(300);
+  expect(runner.calls).toHaveLength(1);
+  await tick(200);
+  expect(runner.calls.map((c) => c.code)).toEqual([code, `${code}# x`]);
+});
+
+test('does not record while busy, and records once busy ends', async () => {
+  vi.useFakeTimers();
+  const runner = fakeRunner({ timedOut: false, result: threeSteps });
+  const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} busy />);
+  await tick(2000);
+  expect(runner.calls).toHaveLength(0);
+  rerender(<Visualizer problem={problem} code={code} runner={runner} busy={false} />);
+  await tick(500);
+  expect(runner.calls).toHaveLength(1);
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
+test('does not record while the tab is out of sight, and records once when it shows', async () => {
+  vi.useFakeTimers();
+  const runner = fakeRunner({ timedOut: false, result: threeSteps });
+  const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} active={false} />);
+  await tick(2000);
+  expect(runner.calls).toHaveLength(0);
+  rerender(<Visualizer problem={problem} code={code} runner={runner} active />);
+  await tick(0);
+  expect(runner.calls).toHaveLength(1);
+  // Hiding and showing it again with the same code records nothing new.
+  rerender(<Visualizer problem={problem} code={code} runner={runner} active={false} />);
+  rerender(<Visualizer problem={problem} code={code} runner={runner} active />);
+  await tick(2000);
+  expect(runner.calls).toHaveLength(1);
+});
+
+test('the same code and example as the last recording does not record again', async () => {
+  const { runner, rerender } = await record();
+  rerender(<Visualizer problem={problem} code={`${code}#`} runner={runner} />);
+  rerender(<Visualizer problem={problem} code={code} runner={runner} />);
+  await tick(2000);
+  expect(runner.calls).toHaveLength(1);
+});
+
+test('keeps the last good recording when the new code fails', async () => {
+  vi.useFakeTimers();
+  const runner = manualRunner();
+  const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} />);
+  await tick(500);
+  await act(async () => { runner.replies[0]({ timedOut: false, result: threeSteps }); });
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+  rerender(<Visualizer problem={problem} code={`${code}    whil`} runner={runner} />);
+  await tick(500);
+  await act(async () => { runner.replies[1]({ timedOut: false, result: { error: 'SyntaxError: ... (line 3)' } }); });
+  expect(screen.getByText(/^Step \d+ of 3/)).toBeTruthy();
+  expect(screen.getByText('Showing your last version that ran. SyntaxError: ... (line 3)')).toBeTruthy();
+  // The next good version replaces it and the note goes away.
+  rerender(<Visualizer problem={problem} code={`${code}# fixed\n`} runner={runner} />);
+  await tick(500);
+  await act(async () => { runner.replies[2]({ timedOut: false, result: { ...threeSteps, steps: threeSteps.steps.slice(0, 2), heap: [{}, {}] } }); });
+  expect(readout()).toBe('Step 1 of 2 · line 3');
+  expect(screen.queryByText(/Showing your last version/)).toBeNull();
+});
+
+test('a timeout keeps the last recording and says why', async () => {
+  vi.useFakeTimers();
+  const runner = manualRunner();
+  const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} />);
+  await tick(500);
+  await act(async () => { runner.replies[0]({ timedOut: false, result: threeSteps }); });
+  rerender(<Visualizer problem={problem} code={`${code}# slow\n`} runner={runner} />);
+  await tick(500);
+  await act(async () => { runner.replies[1]({ timedOut: true }); });
+  expect(screen.getByText(/^Step \d+ of 3/)).toBeTruthy();
+  expect(screen.getByText('Your code took longer than 3 seconds here. Run it to see what happens.')).toBeTruthy();
+});
+
+test('a superseded result changes nothing', async () => {
+  vi.useFakeTimers();
+  const runner = manualRunner();
+  const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} />);
+  await tick(500);
+  await act(async () => { runner.replies[0]({ timedOut: false, result: threeSteps }); });
+  rerender(<Visualizer problem={problem} code={`${code}#`} runner={runner} />);
+  await tick(500);
+  const before = readout();
+  await act(async () => { runner.replies[1]({ timedOut: false, result: SUPERSEDED }); });
+  // The same player carries on where it was, rather than starting over.
+  expect(readout()).toBe(before);
+  expect(screen.queryByText(/superseded/)).toBeNull();
+  expect(screen.queryByText(/Showing your last version/)).toBeNull();
+});
+
+test('a reply from an older request than the newest is ignored', async () => {
+  vi.useFakeTimers();
+  const runner = manualRunner();
+  const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} />);
+  await tick(500);
+  rerender(<Visualizer problem={problem} code={`${code}#`} runner={runner} />);
+  await tick(500);
+  await act(async () => { runner.replies[1]({ timedOut: false, result: threeSteps }); });
+  await act(async () => { runner.replies[0]({ timedOut: false, result: { error: 'old error' } }); });
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+  expect(screen.queryByText(/old error/)).toBeNull();
+});
+
+test('a recording that never answers does not stop the next edit from recording', async () => {
+  vi.useFakeTimers();
+  const runner = manualRunner();
+  const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} />);
+  await tick(500);
+  expect(screen.getByText('Recording…')).toBeTruthy();
+  rerender(<Visualizer problem={problem} code={`${code}#`} runner={runner} />);
+  await tick(500);
+  expect(runner.calls).toHaveLength(2);
+  await act(async () => { runner.replies[1]({ timedOut: false, result: threeSteps }); });
+  expect(screen.queryByText('Recording…')).toBeNull();
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
+test('picking Example 2 records Example 2', async () => {
+  const { runner } = await record();
+  fireEvent.click(screen.getByRole('radio', { name: 'Example 2' }));
+  await tick(500);
+  expect(runner.calls.map((c) => c.index)).toEqual([0, 1]);
+  expect(runner.calls[1].code).toBe(code);
 });
 
 test('while recording it says so', async () => {
+  vi.useFakeTimers();
   const runner = { trace: () => new Promise<TraceOutcome>(() => {}) };
   render(<Visualizer problem={problem} code={code} runner={runner} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  await tick(500);
   expect(screen.getByText('Recording…')).toBeTruthy();
 });
 
-test('a timeout says the recording stopped', async () => {
+test('a timeout with nothing recorded yet says why', async () => {
+  vi.useFakeTimers();
   const runner = fakeRunner({ timedOut: true });
   render(<Visualizer problem={problem} code={code} runner={runner} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
-  expect(screen.getByText('Took longer than 10 seconds, so the recording stopped.')).toBeTruthy();
+  await tick(500);
+  expect(screen.getByText('Your code took longer than 3 seconds here. Run it to see what happens.')).toBeTruthy();
 });
 
 test('a recording cut short for size says so, and the steps still play', async () => {
@@ -191,11 +335,13 @@ test('a design problem from the trace says it is coming later', async () => {
   expect(screen.getByText('Visualizing class problems is coming later.')).toBeTruthy();
 });
 
-test('a design problem says so up front', () => {
+test('a design problem says so up front and records nothing', async () => {
   const runner = fakeRunner({ timedOut: true });
+  vi.useFakeTimers();
   render(<Visualizer problem={{ ...problem, kind: 'design' }} code={code} runner={runner} />);
   expect(screen.getByText('Visualizing class problems is coming later.')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Watch it run' })).toBeNull();
+  await tick(2000);
+  expect(runner.calls).toHaveLength(0);
 });
 
 test('the call stack shows with more than one frame, and tapping one shows it', async () => {
@@ -220,36 +366,6 @@ test('one frame shows no call stack', async () => {
   expect(screen.queryByRole('list', { name: 'Call stack' })).toBeNull();
 });
 
-test('the example picker is locked while recording, so a reply lands under its own example', async () => {
-  let reply: (o: TraceOutcome) => void = () => {};
-  const runner = { trace: () => new Promise<TraceOutcome>((r) => { reply = r; }) };
-  render(<Visualizer problem={problem} code={code} runner={runner} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
-  const second = screen.getByRole('radio', { name: 'Example 2' }) as HTMLInputElement;
-  expect(second.disabled).toBe(true);
-  await act(async () => { reply({ timedOut: false, result: threeSteps }); });
-  expect((screen.getByRole('radio', { name: 'Example 1' }) as HTMLInputElement).checked).toBe(true);
-  expect(readout()).toBe('Step 1 of 3 · line 3');
-});
-
-test('"Watch it run" keeps keyboard focus while recording, and ignores presses until done', async () => {
-  let reply: (o: TraceOutcome) => void = () => {};
-  const calls: number[] = [];
-  const runner = { trace: (_c: string, _p: Problem, i: number) => { calls.push(i); return new Promise<TraceOutcome>((r) => { reply = r; }); } };
-  render(<Visualizer problem={problem} code={code} runner={runner} />);
-  const watch = screen.getByRole('button', { name: 'Watch it run' }) as HTMLButtonElement;
-  watch.focus();
-  await act(async () => { fireEvent.click(watch); });
-  expect(watch.disabled).toBe(false);
-  expect(watch.getAttribute('aria-disabled')).toBe('true');
-  expect(document.activeElement).toBe(watch);
-  await act(async () => { fireEvent.click(watch); });
-  expect(calls).toHaveLength(1);
-  await act(async () => { reply({ timedOut: false, result: threeSteps }); });
-  expect(watch.getAttribute('aria-disabled')).toBe('false');
-  expect(readout()).toBe('Step 1 of 3 · line 3');
-});
-
 test('picking another example clears the old recording', async () => {
   await record();
   fireEvent.click(screen.getByRole('radio', { name: 'Example 2' }));
@@ -258,11 +374,12 @@ test('picking another example clears the old recording', async () => {
 
 test('the trace index counts only example tests, in order', async () => {
   const hiddenFirst: Problem = { ...problem, tests: [{ args: [9], expected: 3, example: false }, ...(problem.tests ?? []).slice(0, 2)] };
+  vi.useFakeTimers();
   const runner = fakeRunner({ timedOut: false, result: threeSteps });
   render(<Visualizer problem={hiddenFirst} code={code} runner={runner} />);
   fireEvent.click(screen.getByRole('radio', { name: 'Example 2' }));
   expect(screen.getByText('n = 2')).toBeTruthy();
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  await tick(500);
   expect(runner.calls[0].index).toBe(1);
 });
 
@@ -287,7 +404,7 @@ test('playback pauses when the tab is hidden', async () => {
   vi.useFakeTimers();
   const runner = fakeRunner({ timedOut: false, result: threeSteps });
   const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} active />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  await tick(500);
   expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   rerender(<Visualizer problem={problem} code={code} runner={runner} active={false} />);
   await tick(2000);
@@ -302,9 +419,10 @@ test('the player points arrows at the sequence the recorded code indexes', async
     steps: [step(5, frame('f', 0, { s: str('Ab'), t: str('ab'), l: num(0), r: num(2) }))],
     heap: [{}],
   };
+  vi.useFakeTimers();
   const runner = fakeRunner({ timedOut: false, result });
   const { container } = render(<Visualizer problem={problem} code={palindrome} runner={runner} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  await tick(500);
   const rows = [...container.querySelectorAll('.vz-array')];
   expect(rows.map((r) => r.querySelector('.vz-label')?.textContent)).toEqual(['t']);
   expect(rows[0].querySelectorAll('.vz-pointer')).toHaveLength(2);
@@ -318,9 +436,10 @@ test('editing the code after recording does not move the arrows', async () => {
     steps: [step(5, frame('f', 0, { s: str('Ab'), t: str('ab'), l: num(0), r: num(2) }))],
     heap: [{}],
   };
+  vi.useFakeTimers();
   const runner = fakeRunner({ timedOut: false, result });
   const { container, rerender } = render(<Visualizer problem={problem} code={recorded} runner={runner} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  await tick(500);
   rerender(<Visualizer problem={problem} code={edited} runner={runner} />);
   const rows = [...container.querySelectorAll('.vz-array')];
   expect(rows.map((r) => r.querySelector('.vz-label')?.textContent)).toEqual(['t']);

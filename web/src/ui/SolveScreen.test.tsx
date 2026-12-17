@@ -329,7 +329,6 @@ test('the Visualize tab records the code as it is in the editor now', async () =
   const code = await screen.findByLabelText('Code');
   fireEvent.input(code, { target: { value: 'class Solution: live edit' } });
   fireEvent.click(screen.getByRole('tab', { name: 'Visualize' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Watch it run' }));
-  expect(await screen.findByText('Took longer than 10 seconds, so the recording stopped.')).toBeTruthy();
+  expect(await screen.findByText('Your code took longer than 3 seconds here. Run it to see what happens.')).toBeTruthy();
   expect(traced).toEqual(['class Solution: live edit']);
 });
