@@ -10,10 +10,10 @@ from tools.schema import load_catalog, load_problem
 AUTHORED = sorted(Path("problems").glob("*/*.yaml"))
 
 
-def test_first_three_units_are_fully_authored() -> None:
+def test_every_catalog_problem_is_authored() -> None:
     cat = load_catalog(Path("problems/catalog.yaml"))
-    want = {p.slug for p in cat.problems if p.unit in ("arrays-hashing", "two-pointers", "stack")}
-    assert want <= {p.stem for p in AUTHORED} and len(want) == 21
+    missing = {p.slug for p in cat.problems} - {p.stem for p in AUTHORED}
+    assert not missing and len(cat.problems) == 150, sorted(missing)
 
 
 def test_each_problem_file_sits_in_its_catalog_unit() -> None:
