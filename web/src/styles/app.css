@@ -60,7 +60,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .primary {
   --chunk-shade: var(--green-shade);
   background: var(--green);
-  color: #ffffff;
+  color: var(--on-bright);
   font-weight: 900;
   letter-spacing: 0.02em;
 }
@@ -75,12 +75,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 .blue {
   --chunk-shade: var(--blue-shade);
   background: var(--blue);
-  color: #ffffff;
+  color: var(--on-bright);
   font-weight: 900;
 }
 .danger {
   --chunk-shade: var(--red-shade);
   background: var(--red);
+  /* White, not --on-bright: dark text only reaches 4.3:1 on this red. */
   color: #ffffff;
   font-weight: 900;
 }
@@ -117,7 +118,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   font-size: var(--text-sm);
   font-weight: 800;
 }
-.nav a.is-current { color: var(--blue-text); background: var(--blue-wash); border-color: var(--blue); }
+.nav a.is-current { color: var(--nav-active-text); background: var(--blue-wash); border-color: var(--blue); }
 .nav-icon { font-size: 1.35rem; line-height: 1; }
 
 .screen { padding: var(--space-5) var(--space-4); max-width: 46rem; margin: 0 auto; }
@@ -506,7 +507,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   border-radius: var(--radius-control);
   background: var(--blue);
   box-shadow: 0 var(--press-depth) 0 var(--blue-shade);
-  color: #ffffff;
+  color: var(--on-bright);
   text-decoration: none;
   font-weight: 800;
 }
@@ -532,8 +533,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   border-radius: var(--radius-control);
   background: var(--tone);
   box-shadow: 0 var(--press-depth) 0 var(--tone-shade);
-  color: #ffffff;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+  color: var(--on-bright);
 }
 .unit-banner h2 { font-size: var(--text-lg); font-weight: 900; }
 .unit-banner p { margin: 0; font-size: var(--text-sm); font-weight: 700; opacity: 0.95; }
@@ -542,7 +542,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* A unit you just finished: the banner (or card) turns gold, and confetti flies
    out from its middle. The burst itself is in motion.css (.anim-burst). */
 .unit-banner, .unit-card { position: relative; }
-.unit-banner.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); color: var(--gold-ink); text-shadow: none; }
+.unit-banner.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); color: var(--gold-ink); }
 .unit-card.is-burst { --tone: var(--gold); --tone-shade: var(--gold-shade); border-color: var(--gold); box-shadow: 0 var(--press-depth) 0 var(--gold-shade); }
 .unit-banner .confetti, .unit-card .confetti { position: absolute; inset: 0; pointer-events: none; }
 .unit-banner .confetti i, .unit-card .confetti i {
@@ -614,11 +614,11 @@ a.node-link:active .node-face { transform: translateY(5px); box-shadow: 0 2px 0 
 .node-title { font-size: var(--text-sm); font-weight: 700; line-height: 1.25; }
 .node-title.is-small { font-size: 0.75rem; color: var(--muted); }
 
-.map-node.done .node-face { --chunk-shade: var(--gold-shade); background: var(--gold); color: #ffffff; }
-.map-node.next .node-face { --chunk-shade: var(--green-shade); background: var(--green); color: #ffffff; width: 80px; height: 72px; font-size: 2rem; }
+.map-node.done .node-face { --chunk-shade: var(--gold-shade); background: var(--gold); color: var(--gold-ink); }
+.map-node.next .node-face { --chunk-shade: var(--green-shade); background: var(--green); color: var(--on-bright); width: 80px; height: 72px; font-size: 2rem; }
 .map-node.next .node-ring { box-shadow: 0 0 0 6px var(--green-wash); }
 .map-node.next .node-title { font-weight: 900; font-size: var(--text-base); }
-.map-node.review .node-face { --chunk-shade: var(--blue-shade); background: var(--blue); color: #ffffff; }
+.map-node.review .node-face { --chunk-shade: var(--blue-shade); background: var(--blue); color: var(--on-bright); }
 .map-node.open .node-face { color: var(--muted); }
 .map-node.locked .node-face { opacity: 0.6; }
 .map-node.locked .node-title { color: var(--muted); }
@@ -948,7 +948,7 @@ select, input[type='date'], input[type='text'], textarea {
   font-weight: 900;
   background: var(--surface);
 }
-.celebration .stat b { display: block; padding: 3px 0; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tone-ink, #ffffff); background: var(--tone); }
+.celebration .stat b { display: block; padding: 3px 0; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tone-ink, var(--on-bright)); background: var(--tone); }
 .celebration .stat span { display: block; padding: var(--space-3) 0; font-size: var(--text-lg); color: var(--tone-text, var(--tone)); }
 .stat-xp { --tone: var(--gold); --tone-text: var(--gold-text); --tone-ink: var(--gold-ink); }
 .stat-streak { --tone: var(--orange); --tone-text: var(--orange-text); }

@@ -158,6 +158,8 @@
 .vz-cell.is-here .vz-cell-val {
   background: var(--blue);
   box-shadow: 0 var(--vz-edge) 0 var(--blue-shade);
+  /* Dark text on the bright blue tile; white measured only 2.4:1 there. */
+  color: var(--on-bright);
   transform: translateY(calc(-1 * var(--vz-lift)));
 }
 
