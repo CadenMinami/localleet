@@ -520,8 +520,9 @@
   }
 
   /* Pointers glide to their new slot. */
+  /* A pointer slide takes 500 ms at 1×, divided by the speed the player sets. */
   .vz-slide {
-    transition: transform 250ms ease-out;
+    transition: transform calc(500ms / var(--vz-speed, 1)) ease-out;
   }
 
   /* Tiles ease between plain, blue and gold, and lift with a little bounce. */

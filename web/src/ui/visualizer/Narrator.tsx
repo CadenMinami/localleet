@@ -1,8 +1,10 @@
 // The duck at the top of the player, saying in a few words what the last step did
 // ("n takes nums[1]"). The bubble is always in the page so screen readers hear each
-// new sentence; when there's nothing to say it just turns invisible.
+// new sentence; when there's nothing to say it just turns invisible. While the player
+// loops on its own the bubble goes silent, so a screen reader isn't talked at forever.
 
-export function Narrator({ say }: { say: string }) {
+/** `live` false turns the announcements off (the bubble stays in the page, just silent). */
+export function Narrator({ say, live = true }: { say: string; live?: boolean }) {
   return (
     <div class="vz-narrator">
       <svg class="vz-duck" viewBox="0 0 48 48" aria-hidden="true">
@@ -13,7 +15,7 @@ export function Narrator({ say }: { say: string }) {
         <circle cx="26" cy="19" r="5.5" fill="#fff" />
         <circle cx="27.5" cy="19.5" r="2.8" fill="#1b2233" />
       </svg>
-      <p class={`vz-say${say ? '' : ' is-empty'}`} aria-live="polite">{say}</p>
+      <p class={`vz-say${say ? '' : ' is-empty'}`} aria-live={live ? 'polite' : 'off'}>{say}</p>
     </div>
   );
 }

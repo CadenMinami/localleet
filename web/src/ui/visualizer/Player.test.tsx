@@ -56,9 +56,10 @@ test('autoplays from the first step to the last, then rests and loops back', asy
 });
 
 test('the duck says what the step just did', async () => {
-  const { container } = render(<Player result={twoSteps} code={code} />);
+  const { container } = render(<Player result={twoSteps} code={code} autoplay={false} />);
   expect(bubble(container)?.textContent).toBe('');
   expect(bubble(container)?.getAttribute('aria-live')).toBe('polite');
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }));
   await tick(380);
   expect(bubble(container)?.textContent).toBe('n takes nums[1]');
 });
@@ -143,4 +144,48 @@ test('at 2× a step takes half as long', async () => {
 test('the code strip can be left out', () => {
   const { container } = render(<Player result={twoSteps} code={code} showCode={false} />);
   expect(container.querySelector('.vz-code')).toBeNull();
+});
+
+test('coming back into sight plays again on its own', async () => {
+  const { rerender } = render(<Player result={twoSteps} code={code} />);
+  rerender(<Player result={twoSteps} code={code} active={false} />);
+  await tick(0);
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  rerender(<Player result={twoSteps} code={code} active />);
+  await tick(0);
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+  await tick(380);
+  expect(readout()).toBe('Step 2 of 2 · line 5');
+});
+
+test('mounted out of sight, it starts playing once it comes into view', async () => {
+  const { rerender } = render(<Player result={twoSteps} code={code} active={false} />);
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+  rerender(<Player result={twoSteps} code={code} active />);
+  await tick(0);
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+});
+
+test('coming back into sight stays paused with reduced motion or autoplay off', async () => {
+  const { rerender } = render(<Player result={twoSteps} code={code} autoplay={false} active={false} />);
+  rerender(<Player result={twoSteps} code={code} autoplay={false} active />);
+  await tick(0);
+  expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+});
+
+test('the stage knows the chosen speed, so pointer slides keep pace', () => {
+  const { container } = render(<Player result={twoSteps} code={code} autoplay={false} />);
+  const stageBox = container.querySelector<HTMLElement>('.vz-stage-box');
+  expect(stageBox?.style.getPropertyValue('--vz-speed')).toBe('1');
+  fireEvent.click(screen.getByRole('radio', { name: '2×' }));
+  expect(stageBox?.style.getPropertyValue('--vz-speed')).toBe('2');
+  fireEvent.click(screen.getByRole('radio', { name: '0.5×' }));
+  expect(stageBox?.style.getPropertyValue('--vz-speed')).toBe('0.5');
+});
+
+test('the duck stays quiet for screen readers while autoplaying, and speaks when paused', async () => {
+  const { container } = render(<Player result={twoSteps} code={code} />);
+  expect(bubble(container)?.getAttribute('aria-live')).toBe('off');
+  fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+  expect(bubble(container)?.getAttribute('aria-live')).toBe('polite');
 });

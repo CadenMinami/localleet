@@ -234,11 +234,18 @@ export function Player({ result, code, active = true, autoplay = true, onLine, s
     };
   }, [playing, active, last, motion]);
 
-  // Out of sight: stop, and stay paused when it comes back.
+  // Out of sight: stop. Back in sight: play again on its own, the same as when it was
+  // first opened (unless autoplay is off or motion is reduced). The ref skips the very
+  // first run, so a player opened in sight keeps the playing state it started with.
+  const seenActive = useRef(active);
   useEffect(() => {
-    if (active) return;
-    halt();
-    setPlaying(false);
+    if (!active) {
+      halt();
+      setPlaying(false);
+    } else if (!seenActive.current) {
+      setPlaying(autoplay && motion && last > 0);
+    }
+    seenActive.current = active;
   }, [active]);
 
   // Unmounting stops any flight still going. A layout cleanup, so it happens straight
@@ -296,7 +303,8 @@ export function Player({ result, code, active = true, autoplay = true, onLine, s
 
   return (
     <div class="vz-player" role="group" aria-label="Player" tabIndex={-1} onKeyDown={onKeyDown}>
-      <Narrator say={say} />
+      {/* Quiet for screen readers while the loop plays (it never ends); speaks when paused or stepping. */}
+      <Narrator say={say} live={!playing} />
 
       <div class="vz-transport">
         {/* aria-disabled, not disabled: a disabled button drops keyboard focus, and the arrow keys with it. */}
@@ -329,7 +337,8 @@ export function Player({ result, code, active = true, autoplay = true, onLine, s
           onPick={(depth) => setPicked({ step: at, depth })} />
       )}
 
-      <div class="vz-stage-box" ref={box}>
+      {/* The chosen speed, for CSS: pointer slides divide their time by it. */}
+      <div class="vz-stage-box" ref={box} style={{ '--vz-speed': String(speed) }}>
         <Stage scene={scene} hidden={hidden} />
       </div>
     </div>
