@@ -1,0 +1,77 @@
+slug: balanced-binary-tree
+kind: function
+method: isBalanced
+params: [tree]
+statement: |
+  You get the `root` of a binary tree. Return `true` if it is height-balanced:
+  at every node, the heights of the left and right subtrees differ by at most one.
+  An empty tree is balanced.
+
+  Checking only at the root isn't enough; every node has to pass.
+constraints: ["0 <= number of nodes <= 5000", "-10^4 <= Node.val <= 10^4"]
+starter: |
+  # Definition for a binary tree node.
+  # class TreeNode:
+  #     def __init__(self, val=0, left=None, right=None):
+  #         self.val = val
+  #         self.left = left
+  #         self.right = right
+
+  class Solution:
+      def isBalanced(self, root: Optional[TreeNode]) -> bool:
+          pass
+solution: |
+  class Solution:
+      def isBalanced(self, root: Optional[TreeNode]) -> bool:
+          # height() returns -1 as soon as any subtree is unbalanced, so each node is visited once.
+          def height(node: Optional[TreeNode]) -> int:
+              if not node:
+                  return 0
+              left = height(node.left)
+              right = height(node.right)
+              if left < 0 or right < 0 or abs(left - right) > 1:
+                  return -1
+              return 1 + max(left, right)
+
+          return height(root) >= 0
+tests:
+- args:
+  - [3, 9, 20, null, null, 15, 7]
+  expected: true
+  example: true
+- args:
+  - [1, 2, 2, 3, 3, null, null, 4, 4]
+  expected: false
+  example: true
+- args:
+  - []
+  expected: true
+  example: false
+- args:
+  - [1]
+  expected: true
+  example: false
+- args:
+  - [1, 2]
+  expected: true
+  example: false
+- args:
+  - [1, null, 2, null, 3]
+  expected: false
+  example: false
+- args:
+  - [1, 2, 2, 3, null, null, 3, 4, null, null, 4]
+  expected: false
+  example: false
+- args:
+  - [1, 2, 3, 4, 5, null, 6, 7]
+  expected: true
+  example: false
+- args:
+  - [1, null, 2, null, 3, null, 4, null, 5, null, 6, null, 7, null, 8, null, 9, null, 10, null, 11, null, 12, null, 13, null, 14, null, 15, null, 16, null, 17, null, 18, null, 19, null, 20, null, 21, null, 22, null, 23, null, 24, null, 25, null, 26, null, 27, null, 28, null, 29, null, 30, null, 31, null, 32, null, 33, null, 34, null, 35, null, 36, null, 37, null, 38, null, 39, null, 40, null, 41, null, 42, null, 43, null, 44, null, 45, null, 46, null, 47, null, 48, null, 49, null, 50, null, 51, null, 52, null, 53, null, 54, null, 55, null, 56, null, 57, null, 58, null, 59, null, 60, null, 61, null, 62, null, 63]
+  expected: false
+  example: false
+- args:
+  - [32, 16, 48, 8, 24, 40, 56, 4, 12, 20, 28, 36, 44, 52, 60]
+  expected: true
+  example: false

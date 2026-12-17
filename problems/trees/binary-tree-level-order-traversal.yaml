@@ -1,0 +1,70 @@
+slug: binary-tree-level-order-traversal
+kind: function
+method: levelOrder
+params: [tree]
+statement: |
+  You get the `root` of a binary tree. Return its values level by level: one list
+  per level, from the root's level downwards, with each level read from left to
+  right.
+constraints: ["0 <= number of nodes <= 2000", "-1000 <= Node.val <= 1000"]
+starter: |
+  # Definition for a binary tree node.
+  # class TreeNode:
+  #     def __init__(self, val=0, left=None, right=None):
+  #         self.val = val
+  #         self.left = left
+  #         self.right = right
+
+  class Solution:
+      def levelOrder(self, root: Optional[TreeNode]) -> List[List[int]]:
+          pass
+solution: |
+  class Solution:
+      def levelOrder(self, root: Optional[TreeNode]) -> List[List[int]]:
+          result = []
+          queue = deque([root] if root else [])
+          while queue:
+              # Everything in the queue right now is one level.
+              level = []
+              for _ in range(len(queue)):
+                  node = queue.popleft()
+                  level.append(node.val)
+                  if node.left:
+                      queue.append(node.left)
+                  if node.right:
+                      queue.append(node.right)
+              result.append(level)
+          return result
+tests:
+- args:
+  - [3, 9, 20, null, null, 15, 7]
+  expected: [[3], [9, 20], [15, 7]]
+  example: true
+- args:
+  - [1]
+  expected: [[1]]
+  example: true
+- args:
+  - []
+  expected: []
+  example: false
+- args:
+  - [1, 2, 3, 4, 5, 6, 7]
+  expected: [[1], [2, 3], [4, 5, 6, 7]]
+  example: false
+- args:
+  - [1, null, 2, null, 3, null, 4]
+  expected: [[1], [2], [3], [4]]
+  example: false
+- args:
+  - [1, 2, 3, null, 4, null, 5]
+  expected: [[1], [2, 3], [4, 5]]
+  example: false
+- args:
+  - [-1, -1, -1, null, -1]
+  expected: [[-1], [-1, -1], [-1]]
+  example: false
+- args:
+  - [-921, 243, 455, -541, -834, 847, 443, 186, 72, 568, 384, 11, 800, -271, null, null, null, -681, -663, null, null, null, null, -92, null, 623, 845, 766, -9, null, null, null, null, null, null, 526, 426, 39, null, -394, -538, null, 338, -611, -909, 877, -126, 600, null, -683, null, 768, 476, null, 965, -852, 695, null, -485, null, -101, -33, -709, 256, null, null, null, 492, null, null, null, -62, null, -170, 658, null, -462, null, -190, null, null, null, null, -987, 886, null, null, null, null, null, null, null, null, null, null, 372, null, -911, 197, -454, null, null, null, null, null, null, null, null, null, 254, 536, -146, -626, 803]
+  expected: [[-921], [243, 455], [-541, -834, 847, 443], [186, 72, 568, 384, 11, 800, -271], [-681, -663, -92, 623, 845, 766, -9], [526, 426, 39, -394, -538, 338], [-611, -909, 877, -126, 600, -683, 768, 476, 965], [-852, 695, -485, -101, -33, -709, 256, 492, -62], [-170, 658, -462, -190, -987, 886], [372, -911, 197, -454], [254, 536], [-146, -626, 803]]
+  example: false

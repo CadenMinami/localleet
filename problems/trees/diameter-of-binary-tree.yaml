@@ -1,0 +1,69 @@
+slug: diameter-of-binary-tree
+kind: function
+method: diameterOfBinaryTree
+params: [tree]
+statement: |
+  You get the `root` of a binary tree. Its diameter is the length of the
+  longest path between any two nodes, counted in edges. That path doesn't have to
+  go through the root. Return the diameter.
+constraints: ["1 <= number of nodes <= 10^4", "-100 <= Node.val <= 100"]
+starter: |
+  # Definition for a binary tree node.
+  # class TreeNode:
+  #     def __init__(self, val=0, left=None, right=None):
+  #         self.val = val
+  #         self.left = left
+  #         self.right = right
+
+  class Solution:
+      def diameterOfBinaryTree(self, root: Optional[TreeNode]) -> int:
+          pass
+solution: |
+  class Solution:
+      def diameterOfBinaryTree(self, root: Optional[TreeNode]) -> int:
+          best = 0
+
+          def height(node: Optional[TreeNode]) -> int:
+              nonlocal best
+              if not node:
+                  return 0
+              left, right = height(node.left), height(node.right)
+              # The longest path that bends at this node uses both heights.
+              best = max(best, left + right)
+              return 1 + max(left, right)
+
+          height(root)
+          return best
+tests:
+- args:
+  - [1, 2, 3, 4, 5]
+  expected: 3
+  example: true
+- args:
+  - [1, 2]
+  expected: 1
+  example: true
+- args:
+  - [1]
+  expected: 0
+  example: false
+- args:
+  - [1, null, 2, null, 3, null, 4, null, 5, null, 6, null, 7]
+  expected: 6
+  example: false
+- args:
+  - [1, 2, null, 3, 4, 5, null, null, 6, 7, null, null, 8]
+  expected: 6
+  example: false
+- args:
+  - [1, 2, 3, null, null, 4, 5, 6, null, null, 7]
+  expected: 4
+  example: false
+- args:
+  - [0, 0, 0, 0, 0, 0, 0]
+  expected: 4
+  example: false
+- args:
+  - [69, 6, -54, 3, 94, 83, 29, -66, -68, null, 62, 17, -67, -98, -50, -23, -93, null, 47, -44, -98, -81, -71, 28, 36, 93, -33, 38, 32, -46, 55, 13, 69, null, -88, -37, 42, 86, -13, -66, -51, -57, -16, null, -3, -75, null, -2, -52, -81, -32, null, 82, 55, 72, -31, -4, -11, -78, 58, 68, -86, -24, null, null, null, 79, null, -48, -23, -23, -28, null, null, -64, -39, -97, 85, -6, 82, -62, null, -11, null, -83, null, -88, -50, -47, -73, null, -52, 73, null, null, null, -79, null, null, 90, 35, 77, -16, -31, 95, -44, -56, -97, -57, null, null, null, null, -16, -71, null, null, -15, 41, -78, null, -49, 12, null, null, null, null, 61, null, 97, null, -34, 66, 31, -96, 87, null, null, null, -88, null, -98, -38, null, null, null, 5, -36, null, null, null, null, null, null, null, null, -59, 23, -94, 38, -78, -93, -13, null, -93, 86, 69, 64, 6, 9, -79, -26, -58, 43, null, -34, 28, null, null, 26, -91, -39, null, null, -83, null, 59, null, 87, null, null, null, -5, null, null, null, null, 93, null, -93, 48, null, null, 80, 99, null, -1, null, -93, 50, null, null, 22, null, null, null, null, null, 56, null, null, -44, 83, 56, null, null, null, null, null, -87, -100, -9, 88, -96, null, -25, -54, -74, null, -41, null, null, -22, -76, null, null, -21, null, 12, null, -65, null, -20, null, null, -81, -27, null, null, -47, null, null, null, -16, null, null, -87, null, -93, 40, -70, 33, -43, null, null, -5, null, null, null, -46, 5, null, null, null, null, null, -29, 57, 84, 12, -38, 67, null, null, null, -63, 5, null, 53, null, null, 73, 14, null, 78, 88, 30, 46, 27, -35, 89, 78, -72, null, null, null, 26, null, null, null, null, 5, 25, 13, -87, 78, null, 67, -12, null, null, null, null, null, -92, -17, -12, -39, null, -47, -11, null, -75, null, null, null, null, -100, null, null, null, null, null, -86, -43, null, null, -31, -43, -16, null, 43, null, null, 60, null, 64, -18, null, null, -52, 62, -76, -27, -41, null, null, null, null, null, null, null, null, null, -20, 14, 50, null, null, null, 57, null, null, 53, null, -89, -28, 45, null, null, null, null, null, null, -71, null, null, null, 39, 93, -59, -94, 99, null, null, null, null, null, null, null, 34, -28, null, 40, null, 75, 91, null, null, null, null, null, null, null, null, null, null, null, null, null, null, -3, -48, null, -16, -65, -7, -63, 64, null, null, null, null, null, 61, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 85, null, 92, -62, null, -94, 36, 47, 72, -35, null, null, null, null, -54, 19, -16, null, null, null, null, null, -19, null, null, -71, null, -82, -38, -30, 10, 37, null, null, 49, null, null, 45, null, null, 31, -75, -100, null, -73, -79, null, -20, null, null, null, -75, 93, null, -30, null, null, null, null, null, 86, -62, -51, -38, 88, -95, null, -69, null, null, null, null, null, null, null, null, null, 40, null, null, -61, null, null, null, 70, null, null, -82, null, null, null, null, null, null, null, 39, null, null, 74, null, -4, -79, null, null, 31, null, -84, null, -15, null, null, null, null, null, null, null, null, null, 60, null, null, null, null, null, null, null, null, null, null, 37]
+  expected: 32
+  example: false

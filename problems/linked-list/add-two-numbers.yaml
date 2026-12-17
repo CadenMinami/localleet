@@ -1,0 +1,89 @@
+slug: add-two-numbers
+kind: function
+method: addTwoNumbers
+params: [linked_list, linked_list]
+returns: linked_list
+statement: |
+  Two non-negative whole numbers are stored as linked lists of digits, one digit
+  per node, with the ones digit first (so `342` is stored as `2 → 4 → 3`). You get
+  their heads, `l1` and `l2`. Return their sum as a new list in the same
+  backwards-digit form.
+
+  Neither number has extra leading zeros, apart from the number `0` itself. The
+  numbers can be far too long for a fixed-size integer, so add digit by digit.
+constraints: ["1 <= number of nodes in each list <= 100", "0 <= Node.val <= 9", "No leading zeros, except the number 0 itself"]
+starter: |
+  # Definition for singly-linked list.
+  # class ListNode:
+  #     def __init__(self, val=0, next=None):
+  #         self.val = val
+  #         self.next = next
+
+  class Solution:
+      def addTwoNumbers(self, l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
+          pass
+solution: |
+  class Solution:
+      def addTwoNumbers(self, l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
+          dummy = tail = ListNode()
+          carry = 0
+          # Keep going while either list has digits left or a carry is pending.
+          while l1 or l2 or carry:
+              total = carry + (l1.val if l1 else 0) + (l2.val if l2 else 0)
+              carry, digit = divmod(total, 10)
+              tail.next = ListNode(digit)
+              tail = tail.next
+              l1 = l1.next if l1 else None
+              l2 = l2.next if l2 else None
+          return dummy.next
+tests:
+- args:
+  - [2, 4, 3]
+  - [5, 6, 4]
+  expected: [7, 0, 8]
+  example: true
+- args:
+  - [0]
+  - [0]
+  expected: [0]
+  example: true
+- args:
+  - [9, 9, 9, 9, 9, 9, 9]
+  - [9, 9, 9, 9]
+  expected: [8, 9, 9, 9, 0, 0, 0, 1]
+  example: false
+- args:
+  - [5]
+  - [5]
+  expected: [0, 1]
+  example: false
+- args:
+  - [1]
+  - [9, 9, 9]
+  expected: [0, 0, 0, 1]
+  example: false
+- args:
+  - [3, 2, 1]
+  - [0]
+  expected: [3, 2, 1]
+  example: false
+- args:
+  - [1, 8]
+  - [0]
+  expected: [1, 8]
+  example: false
+- args:
+  - [9]
+  - [1, 9, 9, 9, 9]
+  expected: [0, 0, 0, 0, 0, 1]
+  example: false
+- args:
+  - [8, 5, 6, 0, 7, 3, 9, 2, 7, 3, 1, 9, 7, 9, 6, 7, 8, 0, 7, 3, 6, 0, 8, 7, 2, 4, 3, 8, 5, 4, 6, 9, 0, 5, 9, 8, 2, 8, 1, 9, 5, 3, 9, 1, 8, 2, 7, 6, 1, 1, 6, 6, 0, 3, 3, 0, 4, 2, 8, 4, 5, 1, 4, 2, 0, 3, 8, 1, 7, 8, 0, 5, 7, 8, 0, 3, 7, 0, 4, 1, 2, 1, 4, 3, 0, 4, 9, 0, 7, 4, 1, 8, 2, 8, 8, 9, 8, 3, 7, 9]
+  - [5, 3, 8, 6, 7, 1, 3, 0, 0, 6, 6, 8, 1, 7, 9, 2, 2, 3, 2, 8, 3, 8, 5, 6, 4, 2, 7, 1, 0, 5, 1, 2, 9, 8, 3, 7, 2, 5, 2, 7, 8, 1, 2, 0, 6, 1, 7, 6, 9, 5, 8, 5, 1, 9, 0, 4, 3, 1, 6, 3, 4, 9, 9, 9, 2, 4, 8, 0, 0, 5, 2, 7, 9, 1, 3, 7, 2, 9, 8, 7, 1, 1, 2, 0, 9, 8, 4, 2, 6, 4, 0, 7, 9, 4, 2, 6, 0, 7, 9, 1]
+  expected: [3, 9, 4, 7, 4, 5, 2, 3, 7, 9, 7, 7, 9, 6, 6, 0, 1, 4, 9, 1, 0, 9, 3, 4, 7, 6, 0, 0, 6, 9, 7, 1, 0, 4, 3, 6, 5, 3, 4, 6, 4, 5, 1, 2, 4, 4, 4, 3, 1, 7, 4, 2, 2, 2, 4, 4, 7, 3, 4, 8, 9, 0, 4, 2, 3, 7, 6, 2, 7, 3, 3, 2, 7, 0, 4, 0, 0, 0, 3, 9, 3, 2, 6, 3, 9, 2, 4, 3, 3, 9, 1, 5, 2, 3, 1, 6, 9, 0, 7, 1, 1]
+  example: false
+- args:
+  - [1, 3, 5, 7, 1, 6, 4, 7, 7, 4, 4, 7, 9, 6, 7, 4, 5, 2, 1, 9, 8, 0, 3, 3, 4, 6, 3, 5, 2, 1, 3, 6, 2, 9, 5, 8, 6, 3, 9, 8, 4, 8, 8, 6, 4, 5, 7, 3, 2, 8, 4, 0, 9, 3, 4, 2, 6, 9, 2, 7, 6, 7, 0, 9, 4, 0, 9, 8, 5, 8, 4, 6, 3, 8, 8, 4, 9, 8, 5, 5, 6, 8, 3, 0, 6, 8, 6, 6, 9, 5, 3, 8, 9, 6, 5, 0, 1, 3, 3, 2]
+  - [7, 9, 6, 7, 2, 6, 8, 3, 5, 0, 8, 1, 1, 1, 3, 6, 1, 7, 9, 5, 8, 1, 6, 3, 5, 4, 0, 1, 1, 5, 2, 7, 6, 1, 1, 3, 8]
+  expected: [8, 2, 2, 5, 4, 2, 3, 1, 3, 5, 2, 9, 0, 8, 0, 1, 7, 9, 0, 5, 7, 2, 9, 6, 9, 0, 4, 6, 3, 6, 5, 3, 9, 0, 7, 1, 5, 4, 9, 8, 4, 8, 8, 6, 4, 5, 7, 3, 2, 8, 4, 0, 9, 3, 4, 2, 6, 9, 2, 7, 6, 7, 0, 9, 4, 0, 9, 8, 5, 8, 4, 6, 3, 8, 8, 4, 9, 8, 5, 5, 6, 8, 3, 0, 6, 8, 6, 6, 9, 5, 3, 8, 9, 6, 5, 0, 1, 3, 3, 2]
+  example: false
