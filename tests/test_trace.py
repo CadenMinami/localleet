@@ -365,3 +365,38 @@ def test_comprehension_values_are_not_returns() -> None:
     code = "class Solution:\n    def f(self, nums):\n        return [x * 2 for x in nums]\n"
     steps = trace_example(code, _one_arg("f"), 0)["steps"]
     assert [s["frames"][-1]["name"] for s in steps if s["event"] == "return"] == ["f"]
+
+
+def test_trace_survives_a_cycle_list() -> None:
+    code = ("class Solution:\n    def hasCycle(self, head):\n        slow = fast = head\n"
+            "        while fast and fast.next:\n            slow, fast = slow.next, fast.next.next\n"
+            "            if slow is fast:\n                return True\n        return False")
+    problem = {"kind": "function", "method": "hasCycle", "compare": "exact", "params": ["cycle_list"],
+               "tests": [{"args": [{"values": [3, 2, 0, -4], "pos": 1}], "expected": True, "example": True}]}
+    out = trace_example(code, problem, 0)
+    assert "error" not in out and out["steps"][-1]["returned"] == {"t": "bool", "v": True}
+    heap = out["heap"][0]
+    assert len(heap) == 4 and any(n["next"] is not None for n in heap.values())
+
+
+def test_trace_survives_random_lists_and_graphs() -> None:
+    random_code = ("class Solution:\n    def copyRandomList(self, head):\n        old = {None: None}\n"
+                   "        n = head\n        while n:\n            old[n] = Node(n.val)\n            n = n.next\n"
+                   "        n = head\n        while n:\n            old[n].next, old[n].random = old[n.next], old[n.random]\n"
+                   "            n = n.next\n        return old[head]")
+    random_problem = {"kind": "function", "method": "copyRandomList", "compare": "exact",
+                      "params": ["random_list"], "returns": "random_list",
+                      "tests": [{"args": [[[1, 1], [2, 1]]], "expected": [[1, 1], [2, 1]], "example": True}]}
+    out = trace_example(random_code, random_problem, 0)
+    assert "error" not in out and out["steps"]
+    graph_code = ("class Solution:\n    def cloneGraph(self, node):\n        seen = {}\n        def go(n):\n"
+                  "            if n in seen: return seen[n]\n            seen[n] = Node(n.val)\n"
+                  "            seen[n].neighbors = [go(x) for x in n.neighbors]\n            return seen[n]\n"
+                  "        return go(node) if node else None")
+    graph_problem = {"kind": "function", "method": "cloneGraph", "compare": "exact",
+                     "params": ["graph"], "returns": "graph",
+                     "tests": [{"args": [[[2], [1]]], "expected": [[2], [1]], "example": True}]}
+    out = trace_example(graph_code, graph_problem, 0)
+    assert "error" not in out and out["steps"]
+    shown = out["steps"][0]["frames"][0]["locals"]["node"]
+    assert shown == {"t": "other", "repr": "Node(1)"}

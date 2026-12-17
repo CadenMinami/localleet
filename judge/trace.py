@@ -322,7 +322,7 @@ def trace_example(user_code: str, problem: dict[str, Any], index: int) -> dict[s
     examples = [t for t in problem["tests"] if t.get("example")]
     if not 0 <= index < len(examples):
         return {"error": f"There is no example {index + 1}"}
-    namespace, load_error = harness._load_solution(user_code, harness.PRELUDE)
+    namespace, load_error = harness._load_solution(user_code, harness.prelude_for(problem))
     if namespace is None:
         return {"error": load_error}
 

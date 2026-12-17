@@ -14,7 +14,7 @@ import traceback
 import typing
 from typing import Any
 
-from judge.compare import outputs_match
+from judge.compare import outputs_match, outputs_match_with_args
 from judge import structures
 
 STDOUT_LIMIT = 10_000
@@ -56,9 +56,35 @@ PRELUDE: dict[str, Any] = {
     "TreeNode": structures.TreeNode,
 }
 
+# Both Copy List with Random Pointer and Clone Graph call their node class `Node`.
+# A problem only ever uses one of them, so the one it gets depends on its value kinds.
+NODE_CLASSES = {"random_list": structures.RandomNode, "graph": structures.GraphNode}
+
 # How test data (plain lists) becomes what the solution receives, and back.
-TO_SOLUTION = {"plain": lambda v: v, "linked_list": structures.list_to_linked, "tree": structures.list_to_tree}
-FROM_SOLUTION = {"plain": lambda v: v, "linked_list": structures.linked_to_list, "tree": structures.tree_to_list}
+# The `node` kind is missing here on purpose: it needs the tree it lives in (see _convert_args).
+TO_SOLUTION: dict[str, Any] = {
+    "plain": lambda v: v, "linked_list": structures.list_to_linked, "tree": structures.list_to_tree,
+    "cycle_list": structures.cycle_list_to_nodes, "random_list": structures.random_list_to_nodes,
+    "graph": structures.adjacency_to_graph,
+}
+FROM_SOLUTION: dict[str, Any] = {
+    "plain": lambda v: v, "linked_list": structures.linked_to_list, "tree": structures.tree_to_list,
+    "random_list": structures.nodes_to_random_list, "graph": structures.graph_to_adjacency,
+    "node": structures.node_value,
+}
+# Kinds whose answer must be brand-new nodes, never ones from the input.
+DEEP_COPY_KINDS = ("random_list", "graph")
+NODE_KINDS = ("linked_list", "cycle_list", "tree", "random_list", "graph")
+
+
+def prelude_for(problem: dict[str, Any]) -> dict[str, Any]:
+    """PRELUDE, plus `Node` when the problem's values are random-pointer lists or graphs."""
+    kinds = [*(problem.get("params") or []), problem.get("returns") or "plain"]
+    names = dict(PRELUDE)
+    for kind in kinds:
+        if kind in NODE_CLASSES:
+            names["Node"] = NODE_CLASSES[kind]
+    return names
 
 
 def show(value: Any) -> str:
@@ -97,28 +123,57 @@ def _load_solution(user_code: str, extra_names: dict[str, Any]) -> tuple[dict[st
     return namespace, None
 
 
+def _convert_args(params: list[str], args: list[Any]) -> list[Any]:
+    """Turn test data into what the solution receives.
+
+    A `node` arg is a value; it becomes the node holding that value in the first tree arg.
+    """
+    converted = [None if kind == "node" else TO_SOLUTION[kind](value) for kind, value in zip(params, args)]
+    if "node" in params:
+        tree = next((c for kind, c in zip(params, converted) if kind == "tree"), None)
+        for i, (kind, value) in enumerate(zip(params, args)):
+            if kind == "node":
+                converted[i] = structures.find_tree_node(tree, value)
+    return converted
+
+
+def _check_new_nodes(kind: str, returned: Any, params: list[str], converted: list[Any]) -> None:
+    """Fail when the answer reuses any node from the input (the problem asks for a copy)."""
+    given = {id(n) for k, c in zip(params, converted) if k in NODE_KINDS for n in structures.all_nodes(k, c)}
+    for node in structures.all_nodes(kind, returned):
+        if id(node) in given:
+            raise ValueError(f"the answer must be a copy, but it reuses the input's node {node.val!r}")
+
+
 def _call_function(namespace: dict[str, Any], problem: dict[str, Any], args: list[Any]) -> Any:
-    solution_class = namespace.get("Solution")
+    class_name = problem.get("class_name") or "Solution"
+    solution_class = namespace.get(class_name)
     if solution_class is None:
-        raise NameError("No class named Solution was defined")
+        raise NameError(f"No class named {class_name} was defined")
     method_name = problem["method"]
     method = getattr(solution_class(), method_name, None)
     if method is None:
-        raise AttributeError(f"Solution has no method {method_name}")
+        raise AttributeError(f"{class_name} has no method {method_name}")
     params = problem.get("params") or ["plain"] * len(args)
-    converted = [TO_SOLUTION[kind](value) for kind, value in zip(params, args)]
+    returns = problem.get("returns") or "plain"
+    converted = _convert_args(params, args)
     returned = method(*converted)
     roundtrip = problem.get("roundtrip")
     if roundtrip:
         # Encode/decode problems: decode on a fresh object, so nothing can be remembered in between.
         if not isinstance(returned, str):
             raise TypeError(f"{method_name} must return a string, got {type(returned).__name__}")
-        return getattr(solution_class(), roundtrip)(returned)
+        decoded = getattr(solution_class(), roundtrip)(returned)
+        # Rebuilding must make new nodes, not hand back the originals kept somewhere.
+        _check_new_nodes(returns, decoded, params, converted)
+        return FROM_SOLUTION[returns](decoded)
     in_place = problem.get("in_place")
     if in_place is not None:
         # The answer is the argument the solution was told to modify.
         return FROM_SOLUTION[params[in_place]](converted[in_place])
-    return FROM_SOLUTION[problem.get("returns") or "plain"](returned)
+    if returns in DEEP_COPY_KINDS:
+        _check_new_nodes(returns, returned, params, converted)
+    return FROM_SOLUTION[returns](returned)
 
 
 def _run_design(namespace: dict[str, Any], problem: dict[str, Any], test: dict[str, Any]) -> list[Any]:
@@ -147,7 +202,15 @@ def _design_outputs_match(actual: list[Any], expected: list[Any], mode: str) -> 
 def _describe_input(problem: dict[str, Any], test: dict[str, Any]) -> str:
     if problem["kind"] == "design":
         return f"{show(test['ops'])}\n{show(test['args'])}"
-    return ", ".join(show(a) for a in test["args"])
+    params = problem.get("params") or []
+    shown = []
+    for i, arg in enumerate(test["args"]):
+        if i < len(params) and params[i] == "cycle_list":
+            # Shown the LeetCode way: the values, then where the tail links back to.
+            shown.append(f"{show(arg['values'])}, pos = {arg.get('pos', -1)}")
+        else:
+            shown.append(show(arg))
+    return ", ".join(shown)
 
 
 def run_tests(user_code: str, problem: dict[str, Any], which: str) -> list[dict[str, Any]]:
@@ -163,7 +226,7 @@ def run_tests(user_code: str, problem: dict[str, Any], which: str) -> list[dict[
 
 def _run_tests(user_code: str, problem: dict[str, Any], which: str) -> list[dict[str, Any]]:
     tests = [t for t in problem["tests"] if which == "all" or t.get("example")]
-    namespace, load_error = _load_solution(user_code, PRELUDE)
+    namespace, load_error = _load_solution(user_code, prelude_for(problem))
     mode = problem.get("compare") or "exact"
     results = []
     for index, test in enumerate(tests):
@@ -183,7 +246,7 @@ def _run_tests(user_code: str, problem: dict[str, Any], which: str) -> list[dict
                 if problem["kind"] == "design":
                     result["passed"] = _design_outputs_match(actual, test["expected"], mode)
                 else:
-                    result["passed"] = outputs_match(actual, test["expected"], mode)
+                    result["passed"] = outputs_match_with_args(actual, test["expected"], mode, test["args"])
             except BaseException as exc:  # noqa: BLE001
                 result["error"] = _describe_error(exc)
             result["stdout"] = buffer.getvalue()
