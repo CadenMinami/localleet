@@ -29,7 +29,9 @@ type View =
   | { kind: 'idle' }
   | { kind: 'recording' }
   | { kind: 'message'; text: string; error?: boolean }
-  | { kind: 'player'; result: TraceSteps; code: string; id: number };
+  // `error` is a failure after the user's code ran (e.g. the judge couldn't convert the
+  // result) that no step shows, so the tab shows it next to the player.
+  | { kind: 'player'; result: TraceSteps; code: string; id: number; error?: string };
 
 export function Visualizer({ problem, code, runner, active = true }: Props) {
   const examples = examplesFor(problem);
@@ -93,6 +95,7 @@ export function Visualizer({ problem, code, runner, active = true }: Props) {
         {view.kind === 'player' && view.result.stopped === 'size' && (
           <p class="muted vz-message">Stopped early: the recording got too big to play back smoothly.</p>
         )}
+        {view.kind === 'player' && view.error && <p class="error-text vz-message">{view.error}</p>}
       </div>
       {view.kind === 'player' && <Player key={view.id} result={view.result} code={view.code} active={active} />}
     </div>
@@ -110,5 +113,8 @@ function toView(outcome: TraceOutcome, code: string, id: number): View {
       ? { kind: 'message', text: error, error: true }
       : { kind: 'message', text: 'Nothing ran, so there is nothing to show.' };
   }
+  // An error the last step already carries is shown by the player when it gets there.
+  const last = result.steps[result.steps.length - 1];
+  if (result.error && last.error === undefined) return { kind: 'player', result, code, id, error: result.error };
   return { kind: 'player', result, code, id };
 }

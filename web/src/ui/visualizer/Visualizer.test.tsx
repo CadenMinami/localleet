@@ -159,6 +159,20 @@ test('hitting the step cap says so, and the steps still play', async () => {
   expect(readout()).toBe('Step 1 of 3 · line 3');
 });
 
+test('an error after the steps (judge-side) shows next to the player', async () => {
+  const { container } = await record({ ...threeSteps, error: 'TypeError: encode must return a string' });
+  expect(screen.getByText('TypeError: encode must return a string')).toBeTruthy();
+  expect(container.querySelector('.vz-message.error-text')).toBeTruthy();
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
+test("an error the last step already shows isn't repeated above the player", async () => {
+  const failing: Step = { ...step(5, frame('f', 0, { n: num(1) })), event: 'exception', error: 'IndexError: list index out of range (line 5)' };
+  const { container } = await record({ ...threeSteps, steps: [...threeSteps.steps.slice(0, 2), failing], error: 'IndexError: list index out of range' });
+  expect(container.querySelector('.vz-message.error-text')).toBeNull();
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
 test('an error before any step shows the error text', async () => {
   await record({ error: 'SyntaxError: invalid syntax (line 2)' });
   expect(screen.getByText('SyntaxError: invalid syntax (line 2)')).toBeTruthy();
