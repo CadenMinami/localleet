@@ -9,3 +9,8 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+
+// Preact runs an unmounted component's effect cleanups shortly after the next
+// paint (about 35 ms later here). Wait that out at the end of each file, so those
+// cleanups run while the fake browser still exists instead of after it is gone.
+afterAll(() => new Promise<void>((resolve) => { setTimeout(resolve, 50); }));

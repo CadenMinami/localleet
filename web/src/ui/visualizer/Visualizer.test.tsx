@@ -445,3 +445,27 @@ test('editing the code after recording does not move the arrows', async () => {
   expect(rows.map((r) => r.querySelector('.vz-label')?.textContent)).toEqual(['t']);
   expect(rows[0].querySelectorAll('.vz-pointer')).toHaveLength(2);
 });
+
+test('showCode={false} hides the code strip, and onLine hears the running line', async () => {
+  vi.useFakeTimers();
+  const lines: (number | null)[] = [];
+  render(<Visualizer problem={problem} code={code} runner={fakeRunner({ timedOut: false, result: threeSteps })}
+    showCode={false} onLine={(l) => lines.push(l)} />);
+  await tick(500);
+  expect(screen.queryByLabelText('Your code')).toBeNull();
+  expect(lines[lines.length - 1]).toBe(3);
+  fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+  expect(lines[lines.length - 1]).toBe(4);
+});
+
+test('lines from a recording of older code are reported as nothing running', async () => {
+  vi.useFakeTimers();
+  const lines: (number | null)[] = [];
+  const runner = fakeRunner({ timedOut: false, result: threeSteps });
+  const { rerender } = render(<Visualizer problem={problem} code={code} runner={runner} onLine={(l) => lines.push(l)} />);
+  await tick(500);
+  // Typed something; the old recording still plays until the new one is ready.
+  rerender(<Visualizer problem={problem} code={code + '# more'} runner={runner} onLine={(l) => lines.push(l)} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Next step' }));
+  expect(lines[lines.length - 1]).toBeNull();
+});

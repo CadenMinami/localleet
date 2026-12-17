@@ -19,9 +19,13 @@ interface Props {
   active?: boolean;
   /** True while Run or Submit is running; recording waits until they finish. */
   busy?: boolean;
+  /** Hears the line the animation is on (null for none), to mark it in the editor. */
+  onLine?: (line: number | null) => void;
+  /** False when the editor beside it marks the line, so the player's own code strip goes. */
+  showCode?: boolean;
 }
 
-export function Visualizer({ problem, code, runner, active = true, busy = false }: Props) {
+export function Visualizer({ problem, code, runner, active = true, busy = false, onLine, showCode = true }: Props) {
   const examples = examplesFor(problem);
   const [example, setExample] = useState(0);
   const name = useId();
@@ -32,6 +36,9 @@ export function Visualizer({ problem, code, runner, active = true, busy = false 
   if (problem.kind === 'design') return <div class="visualizer"><p class="muted">{DESIGN_MESSAGE}</p></div>;
 
   const result = last?.result;
+  // While the old recording plays on after an edit, its line numbers belong to the
+  // old code and could point at the wrong line now, so they are passed on as "none".
+  const reportLine = onLine && ((line: number | null) => onLine(last?.code === code ? line : null));
   // An error after the user's code ran (e.g. the judge couldn't convert the result)
   // that no step shows, so it is shown next to the player. One the last step
   // already carries is shown by the player when it gets there.
@@ -66,7 +73,8 @@ export function Visualizer({ problem, code, runner, active = true, busy = false 
         )}
         {finalError && <p class="error-text vz-message">{finalError}</p>}
       </div>
-      {last && <Player key={last.id} result={last.result} code={last.code} active={active} />}
+      {last && <Player key={last.id} result={last.result} code={last.code} active={active}
+        onLine={reportLine} showCode={showCode} />}
     </div>
   );
 }

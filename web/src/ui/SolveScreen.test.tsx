@@ -2,13 +2,14 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact
 import { SolveScreen } from './SolveScreen';
 import { Services } from '../app/services';
 import { LocalStore } from '../store/db';
-import type { RunOutcome } from '../runner/client';
+import type { RunOutcome, TraceOutcome } from '../runner/client';
 import type { Bundle, Problem, TestResult } from '../domain/types';
 
 // The real editor needs a browser layout engine; a textarea stands in for it here.
 vi.mock('./Editor', () => ({
-  Editor: (props: { value: string; onChange: (v: string) => void }) => (
-    <textarea aria-label="Code" value={props.value} onInput={(e) => props.onChange((e.target as HTMLTextAreaElement).value)} />
+  Editor: (props: { value: string; onChange: (v: string) => void; highlightLine?: number | null }) => (
+    <textarea aria-label="Code" value={props.value} data-highlight={props.highlightLine ?? ''}
+      onInput={(e) => props.onChange((e.target as HTMLTextAreaElement).value)} />
   ),
 }));
 
@@ -41,14 +42,14 @@ async function ready(name: string): Promise<HTMLButtonElement> {
 }
 
 let n = 0;
-function setup(outcome: (which: string) => RunOutcome, slug = 'two-sum') {
+function setup(outcome: (which: string) => RunOutcome, slug = 'two-sum', traceOutcome: TraceOutcome = { timedOut: true }) {
   const store = new LocalStore(`solve-${++n}`);
   const calls: string[] = [];
   const traced: string[] = [];
   const runner = {
     warmUp: async () => {},
     runTests: async (_c: string, _p: Problem, which: 'examples' | 'all') => { calls.push(which); return outcome(which); },
-    trace: async (c: string) => { traced.push(c); return { timedOut: true as const }; },
+    trace: async (c: string) => { traced.push(c); return traceOutcome; },
   };
   const { unmount } = render(
     <Services.Provider value={{ bundle, store, sync: null, runner, today: () => '2026-12-14' }}>
@@ -331,4 +332,69 @@ test('the Visualize tab records the code as it is in the editor now', async () =
   fireEvent.click(screen.getByRole('tab', { name: 'Visualize' }));
   expect(await screen.findByText('Your code took longer than 3 seconds here. Run it to see what happens.')).toBeTruthy();
   expect(traced).toEqual(['class Solution: live edit']);
+});
+
+/** Pretend the screen is at least 900 px wide (the two-column layout). */
+function wideScreen() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-width: 900px)', media: query, addEventListener: () => {}, removeEventListener: () => {},
+  }));
+}
+
+// One step on line 3 of the parentheses starter code.
+const oneStep: TraceOutcome = {
+  timedOut: false,
+  result: { steps: [{ line: 3, event: 'line', frames: [{ name: 'isValid', depth: 0, locals: {} }] }], heap: [{}] },
+};
+
+const pane = (name: string) => screen.getByRole('region', { name });
+const tabNames = () => screen.getAllByRole('tab').map((t) => t.textContent);
+
+test('wide: Visualize takes the left column and the code editor stays', async () => {
+  wideScreen();
+  setup(() => ({ timedOut: true }), 'valid-parentheses');
+  await screen.findByLabelText('Code');
+  fireEvent.click(screen.getByRole('tab', { name: 'Visualize' }));
+  expect(pane('Visualize').classList.contains('is-left-active')).toBe(true);
+  expect(pane('Problem').classList.contains('is-left-active')).toBe(false);
+  expect(pane('Code editor').querySelector('textarea')).toBeTruthy();
+  expect(pane('Code editor').parentElement!.classList.contains('shows-visualize')).toBe(false);
+});
+
+test('wide: the tabs read Problem, Visualize, Hints, then Code', () => {
+  wideScreen();
+  setup(() => ({ timedOut: true }));
+  expect(tabNames()).toEqual(['Problem', 'Visualize', 'Hints', 'Code', 'Results']);
+});
+
+test('wide: Run leaves the left column alone', async () => {
+  wideScreen();
+  setup(() => ({ timedOut: false, results: [pass(0)] }), 'valid-parentheses');
+  fireEvent.click(screen.getByRole('tab', { name: 'Visualize' }));
+  fireEvent.click(await ready('Run'));
+  await screen.findByText(/1 of 1 passed/);
+  expect(pane('Visualize').classList.contains('is-left-active')).toBe(true);
+});
+
+test('wide: the running line shows in the editor, not in a code strip', async () => {
+  wideScreen();
+  setup(() => ({ timedOut: true }), 'valid-parentheses', oneStep);
+  const code = await screen.findByLabelText('Code');
+  fireEvent.click(screen.getByRole('tab', { name: 'Visualize' }));
+  await waitFor(() => expect(code.getAttribute('data-highlight')).toBe('3'), { timeout: 2000 });
+  expect(screen.queryByLabelText('Your code')).toBeNull();
+  // Back to the problem: Visualize is out of sight, so nothing is marked.
+  fireEvent.click(screen.getByRole('tab', { name: 'Problem' }));
+  expect(code.getAttribute('data-highlight')).toBe('');
+});
+
+test('narrow: Visualize is a tab like before, with its own code strip and no editor mark', async () => {
+  setup(() => ({ timedOut: true }), 'valid-parentheses', oneStep);
+  expect(tabNames()).toEqual(['Problem', 'Code', 'Visualize', 'Results', 'Hints']);
+  const code = await screen.findByLabelText('Code');
+  fireEvent.click(screen.getByRole('tab', { name: 'Visualize' }));
+  expect(pane('Visualize').classList.contains('is-active')).toBe(true);
+  expect(pane('Code editor').classList.contains('is-active')).toBe(false);
+  expect(await screen.findByLabelText('Your code', {}, { timeout: 2000 })).toBeTruthy();
+  expect(code.getAttribute('data-highlight')).toBe('');
 });

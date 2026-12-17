@@ -20,11 +20,18 @@ import { Reflection } from './Reflection';
 import { Visualizer } from './visualizer/Visualizer';
 
 type Tab = 'problem' | 'code' | 'visualize' | 'results' | 'hints';
+type LeftTab = 'problem' | 'visualize' | 'hints';
 type RunKind = 'run' | 'submit';
 
 const DRAFT_SAVE_MS = 500;
+const WIDE_QUERY = '(min-width: 900px)';
 const TAB_LABELS: [Tab, string][] = [
   ['problem', 'Problem'], ['code', 'Code'], ['visualize', 'Visualize'], ['results', 'Results'], ['hints', 'Hints'],
+];
+// On a wide screen the left-column tabs come first and Code sits on the right.
+// (Results is hidden there by the CSS: it always sits under the code.)
+const WIDE_TAB_LABELS: [Tab, string][] = [
+  ['problem', 'Problem'], ['visualize', 'Visualize'], ['hints', 'Hints'], ['code', 'Code'], ['results', 'Results'],
 ];
 
 export interface HintSlotProps {
@@ -50,10 +57,13 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
   const [code, setCode] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('problem');
-  // Wide screens show two columns at once. These remember what each one showed
-  // last, so picking a tab for one column leaves the other alone.
-  const [leftTab, setLeftTab] = useState<'problem' | 'hints'>('problem');
-  const [rightTab, setRightTab] = useState<'code' | 'visualize'>('code');
+  // Wide screens show two columns at once: Problem, Visualize or Hints on the left,
+  // and the code with its results always on the right. This remembers what the
+  // left column showed last, so Run (which picks Results) leaves it alone.
+  const [leftTab, setLeftTab] = useState<LeftTab>('problem');
+  const wide = useWide();
+  // The line the Visualize animation is on, to mark in the editor on wide screens.
+  const [runLine, setRunLine] = useState<number | null>(null);
   const [running, setRunning] = useState<RunKind | null>(null);
   const [outcome, setOutcome] = useState<{ kind: RunKind; result: RunOutcome } | null>(null);
   const [pythonError, setPythonError] = useState<string | null>(null);
@@ -95,15 +105,17 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
   const onCodeChange = (next: string) => {
     setCode(next);
+    // The editor drops its mark on any edit; forget the line too, so the same
+    // line number coming back later still marks it again.
+    setRunLine(null);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => void store.putKv(`draft:${slug}`, next), DRAFT_SAVE_MS);
   };
 
-  /** Switch tabs, and remember the choice for its column on wide screens. */
+  /** Switch tabs, and remember the choice for the left column on wide screens. */
   const pick = (name: Tab) => {
     setTab(name);
-    if (name === 'problem' || name === 'hints') setLeftTab(name);
-    else setRightTab(name === 'visualize' ? 'visualize' : 'code');
+    if (name === 'problem' || name === 'visualize' || name === 'hints') setLeftTab(name);
   };
 
   const run = async (kind: RunKind) => {
@@ -185,8 +197,12 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const last = attempts ? lastReflection(attempts, slug, kv) : null;
   const firstFailure = results.find((r) => !r.passed) ?? null;
 
-  // The Visualize pane is in sight when its tab is picked, or on a wide screen when it fills the right column.
-  const visualizeShown = tab === 'visualize' || (rightTab === 'visualize' && isWide());
+  // The Visualize pane is in sight when its tab is picked on a phone, or when it is
+  // the left column on a wide screen.
+  const visualizeShown = wide ? leftTab === 'visualize' : tab === 'visualize';
+  // Beside the editor, the editor itself marks the running line; on a phone the
+  // player keeps its own code strip, since the editor is on another tab.
+  const highlightLine = wide && visualizeShown ? runLine : null;
   const paneClass = (name: Tab) => `pane pane-${name}${tab === name ? ' is-active' : ''}${leftTab === name ? ' is-left-active' : ''}`;
 
   return (
@@ -198,15 +214,15 @@ export function SolveScreen({ slug, renderHints }: Props) {
       </header>
 
       <div class="solve-tabs" role="tablist" aria-label="Sections">
-        {TAB_LABELS.map(([name, label]) => (
-          <button type="button" role="tab" aria-selected={tab === name} class={`tab-${name}${tab === name ? ' is-active' : ''}${name === leftTab ? ' is-left' : ''}${name === rightTab ? ' is-right' : ''}`}
+        {(wide ? WIDE_TAB_LABELS : TAB_LABELS).map(([name, label]) => (
+          <button type="button" role="tab" aria-selected={tab === name} class={`tab-${name}${tab === name ? ' is-active' : ''}${name === leftTab ? ' is-left' : ''}${name === 'code' ? ' is-right' : ''}`}
             onClick={() => pick(name)}>
             {label}
           </button>
         ))}
       </div>
 
-      <div class={`solve-body${rightTab === 'visualize' ? ' shows-visualize' : ''}`}>
+      <div class="solve-body">
         <section class={paneClass('problem')} aria-label="Problem">
           {last && <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating} />}
           <div class="statement"><Markdown text={problem.statement ?? ''} /></div>
@@ -228,12 +244,13 @@ export function SolveScreen({ slug, renderHints }: Props) {
         </section>
 
         <section class={paneClass('code')} aria-label="Code editor">
-          {code === null ? <p class="muted">Loading…</p> : <Editor value={code} onChange={onCodeChange} handle={editor} />}
+          {code === null ? <p class="muted">Loading…</p> : <Editor value={code} onChange={onCodeChange} handle={editor} highlightLine={highlightLine} />}
           <KeyRow editor={editor} />
         </section>
 
         <section class={paneClass('visualize')} aria-label="Visualize">
-          {code === null ? <p class="muted">Loading…</p> : <Visualizer problem={problem} code={code} runner={runner} active={visualizeShown} busy={!!running} />}
+          {code === null ? <p class="muted">Loading…</p> : <Visualizer problem={problem} code={code} runner={runner} active={visualizeShown} busy={!!running}
+            showCode={!wide} onLine={wide ? setRunLine : undefined} />}
         </section>
 
         <section class={paneClass('results')} aria-label="Results" aria-live="polite">
@@ -269,7 +286,20 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
 /** True when the two-column layout is on (matches the 900px breakpoint in app.css). */
 function isWide(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 900px)').matches;
+  return typeof window.matchMedia === 'function' && window.matchMedia(WIDE_QUERY).matches;
+}
+
+/** isWide(), kept up to date as the window is resized or the phone turned. */
+function useWide(): boolean {
+  const [wide, setWide] = useState(isWide);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia(WIDE_QUERY);
+    const update = () => setWide(query.matches);
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, []);
+  return wide;
 }
 
 function Results({ running, outcome, pythonError }: {

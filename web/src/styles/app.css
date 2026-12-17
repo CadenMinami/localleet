@@ -376,10 +376,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 .past pre { background: var(--bg); padding: var(--space-3); border-radius: var(--radius-control); font-size: var(--text-sm); }
 
 @media (min-width: 900px) {
-  /* Code and results are always visible here; the tabs only switch the left column. */
+  /* Code and results are always visible here; the tabs only switch the left column
+     (Problem, Visualize or Hints), so Visualize plays right beside the code. */
   .solve-tabs { padding: 0 var(--space-4); }
   .solve-tabs button { flex: 0 0 auto; padding: 0 var(--space-4); }
-  /* Results always sit under the code, so that tab goes. Code and Visualize switch the right column. */
+  /* Results always sit under the code, so that tab goes, and Code moves to the right. */
   .solve-tabs .tab-results { display: none; }
   .solve-tabs .tab-code { margin-left: auto; }
   .solve-tabs button.is-left, .solve-tabs button.is-right { color: var(--ink); border-bottom-color: var(--green); }
@@ -389,15 +390,11 @@ button:disabled { opacity: 0.5; cursor: default; }
     grid-template-columns: minmax(20rem, 1fr) minmax(24rem, 1.25fr);
     grid-template-rows: 3fr 2fr;
   }
-  .pane-problem, .pane-hints { grid-column: 1; grid-row: 1 / span 2; border-right: 2px solid var(--line); }
-  .pane-problem.is-left-active, .pane-hints.is-left-active { display: block; }
-  .pane-problem:not(.is-left-active), .pane-hints:not(.is-left-active) { display: none; }
+  .pane-problem, .pane-hints, .pane-visualize { grid-column: 1; grid-row: 1 / span 2; border-right: 2px solid var(--line); }
+  .pane-problem.is-left-active, .pane-hints.is-left-active, .pane-visualize.is-left-active { display: block; }
+  .pane-problem:not(.is-left-active), .pane-hints:not(.is-left-active), .pane-visualize:not(.is-left-active) { display: none; }
   .pane-code { display: flex; flex-direction: column; grid-column: 2; grid-row: 1; padding: 0; overflow: hidden; border-bottom: 2px solid var(--line); }
   .pane-results { display: block; grid-column: 2; grid-row: 2; }
-  .pane-visualize { grid-column: 2; grid-row: 1 / span 2; }
-  .shows-visualize .pane-visualize { display: block; }
-  .shows-visualize .pane-code, .shows-visualize .pane-results { display: none; }
-  .solve-body:not(.shows-visualize) .pane-visualize { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

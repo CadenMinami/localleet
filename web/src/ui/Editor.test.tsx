@@ -1,0 +1,51 @@
+import { render } from '@testing-library/preact';
+import { EditorView } from '@codemirror/view';
+import { undoDepth } from '@codemirror/commands';
+import { Editor, type EditorHandle } from './Editor';
+
+// jsdom has no layout, and CodeMirror measures text ranges when the cursor moves;
+// empty measurements are enough for these tests.
+beforeAll(() => {
+  const empty = { length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] } as unknown as DOMRectList;
+  Range.prototype.getClientRects = () => empty;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+});
+
+const code = 'a = 1\nb = 2\nc = 3';
+
+function lines(container: Element): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>('.cm-line')];
+}
+
+function viewOf(container: Element): EditorView {
+  return EditorView.findFromDOM(container.querySelector<HTMLElement>('.cm-editor')!)!;
+}
+
+test('marks the running line, and only that line', () => {
+  const { container } = render(<Editor value={code} onChange={() => {}} highlightLine={2} />);
+  expect(lines(container).map((l) => l.classList.contains('cm-vz-line'))).toEqual([false, true, false]);
+});
+
+test('typing clears the mark', () => {
+  const handle: { current: EditorHandle | null } = { current: null };
+  const { container } = render(<Editor value={code} onChange={() => {}} highlightLine={2} handle={handle} />);
+  handle.current!.insert('x');
+  expect(container.querySelector('.cm-vz-line')).toBeNull();
+});
+
+test('null clears the mark, and marking never moves the cursor or adds an undo step', () => {
+  const { container, rerender } = render(<Editor value={code} onChange={() => {}} highlightLine={null} />);
+  const view = viewOf(container);
+  view.dispatch({ selection: { anchor: 3 } });
+  rerender(<Editor value={code} onChange={() => {}} highlightLine={3} />);
+  expect(lines(container)[2].classList.contains('cm-vz-line')).toBe(true);
+  expect(view.state.selection.main.head).toBe(3);
+  expect(undoDepth(view.state)).toBe(0);
+  rerender(<Editor value={code} onChange={() => {}} highlightLine={null} />);
+  expect(container.querySelector('.cm-vz-line')).toBeNull();
+});
+
+test('a line past the end marks nothing', () => {
+  const { container } = render(<Editor value={code} onChange={() => {}} highlightLine={9} />);
+  expect(container.querySelector('.cm-vz-line')).toBeNull();
+});
