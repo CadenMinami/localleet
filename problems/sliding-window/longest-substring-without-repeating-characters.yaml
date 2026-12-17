@@ -1,0 +1,76 @@
+slug: longest-substring-without-repeating-characters
+kind: function
+method: lengthOfLongestSubstring
+statement: |
+  Given a string `s`, find the longest run of consecutive characters in which no
+  character appears twice, and return its length.
+
+  The run must be contiguous: picking characters from different places doesn't count.
+constraints: [0 <= s.length <= 5 * 10^4, 's holds English letters, digits, symbols and spaces']
+starter: |
+  class Solution:
+      def lengthOfLongestSubstring(self, s: str) -> int:
+          pass
+solution: |
+  class Solution:
+      def lengthOfLongestSubstring(self, s: str) -> int:
+          last_seen = {}  # character -> index where it last appeared
+          start = best = 0
+          for i, ch in enumerate(s):
+              # If ch already appears inside the window, move the start just past it.
+              if last_seen.get(ch, -1) >= start:
+                  start = last_seen[ch] + 1
+              last_seen[ch] = i
+              best = max(best, i - start + 1)
+          return best
+tests:
+- args: [xyzxyzz]
+  expected: 3
+  example: true
+- args: [qqqq]
+  expected: 1
+  example: true
+- args: ['']
+  expected: 0
+  example: false
+- args: [a]
+  expected: 1
+  example: false
+- args: [abba]
+  expected: 2
+  example: false
+- args: [dvdf]
+  expected: 3
+  example: false
+- args: [tmmzuxt]
+  expected: 5
+  example: false
+- args: [a b!c a]
+  expected: 5
+  example: false
+- args: [abcdefg]
+  expected: 7
+  example: false
+- args: ['48E2pqS4epBtLch?4Zl0Z#vofLL?u!ECJbrdas5zRI79jIrUNZqi3yVL4411jCLpj2fnGf?Jeu445UcI7v4biclN!TA!Kfj1KB632pGhRh92TUkJ!OfG
+      Z0ZrhurPWH3 iPf2JWJ4OZ3t7pAjPpEtAyj4oGBaxkWPtrenzz11N4qPNq#YXHCp?QaryskLiV3ESokkJ#1Z1se6!!iVb60I1gHu3w1WydQR!6!w9D8Zj0IGcD08k1WhbheFzatOwTWSubAthbYoSFnAED#ePyGQbY1B8dTf0w7jQLuVraBjkFizKbtLyiddWaV8OqySO3EW!gpFd5y8JGTBMK3AvK?0Rqjq
+      EkDRxtXDqB5Cj7OW1zz16LUvPy?lKVRfP3#SLlBu!UAKR0TuFcDSaIng9YCJ!x?rd7cJYXtT!cw6ttH3Up43?f#HKOZGA47qFVbHsEXcGtFdANG?Ri30cBN3gDegv#8
+      aVzu9P?F3AJjXY9MFE#kQEkk4BMiTzZdLtCGfjLg7gsmn7OVGAXcN l7rit!h7CWeDCFzEZrG1hv00x2NJuYuPOmc9#JFJI9wDILz?mDaYaFH1nKYL0Mzxy4TXbv?ypukKTQC4YFl5TYW87y6kwSQR3w#?ylHABykcLNnQ1!#1k4kE86owEjTxOaYqrrjSR3E43hWvI?RW?Mnqe7qYgepNYXOzH4hNTTOwrclDe!ymE8b#ahx527SCNLgdbgCewLF6r4pm
+      DL#s3YEg?vvt# mPZX!0aKe5#WmsYbI8U8!NxwAQl8?#cQGF#nC17bxS6GcLk9?uu0zgWPE2ut99OHehRJB#1X5fqkOL2!?RTsuV5fHBwIqIvFu#GPppmBRQXNQk5TKdOJUWS
+      mPs0erfkz5zsZbs#B jIQR5Qrqu8vZboq3hxplNA1x?lZUP IPpgMqWFKNUQecAJWPz89WUgYuiHa7gnNOgQW!iE1GMbZ#qc374bP9Z75xFU3n91CwQyPTK7XcZejPyns!bGQ5cd#ve2dzoqTObIH7iD0VplT
+      FZB!g#EvKwhFo4jGg4CJrr18jt5JHL Wd9WXpYiBCfaQQ2BvsoIWxosK97qdifgLFjuVCvuuWH6!yXj0n6sUjyiqsQ#p9dtc?alQJCWHfVuPumK4Cf2Ks#VC
+      2M3jKvg i6P?2 2G3Zt6TS7scXcrdv6B9fuSHkqJgnpW7pf?6tRZxZg7xHORSgUuDI!enCw?rY5?jhQSA10C5Yb3F1lQzxgs3U9GN26FtuBZZ!ONB99KV5
+      vJ5MfUpOyQbJZpmziKTRQsvhYu1cRs3Oyj9PRynC9y?3S0G4f2viJMJvPB8htrHFovkA XrQ?9N3niOdDXNYpwoubtJsmY782Q40Y0VOQGGcXveh4cOcZs0JkBo8
+      ab3TwbZ48oD qg NOGnvM9JFPYI7 o0YiNFUpH0j5jeJzHKu1 iq2S!s6!V81MdREU6cCuv!ucklAJfchGEifacbCh31G5Pvf2lhwsyQBU9kgsw8BlRuaKrR?zisipzC#QKfzfqWEuRmOUW2FgiyvM1iEO9XzDkilbHsgaY7xkhoNDzS9UHC1ikVCXVR?Ji47C1Js8Eo!1uVYf7tHDjJ?l1pBt5a#7vthEwf2FhIcM9vuj!0DoygGn9d9HZCJRk4oElfPvN6viVm
+      0q6haqYufRRVfDN9ni5f8ZeHk74x1cJl1dWlkG6bYDZccT0wCgOL9LCKF kDuvqus8kuqEk9cTZQl1Crc FSO0Ex1ILuw9n7KX QOlUwlCfh0iYw#sIY#00AEmarmRuTsP0z?29Dty
+      xdml9PS JlPX0AyK4HA96aJQCJmQTt0Kr2Bqr9TYqolB?TkgWU?49uaLhualy0W04jvCaMZei#fSgUp5gsrfNEX45D31b3S?w5? 9hOHCyjJw!kjCbMRni
+      H4LgSdf9prkH0CbYhzNT420Bq5aO#0YfIUGQN Du3p#7yN 5HVYtRdL#1psm2cQJXlLtp7qBqejNkbVmmfYaWcFM?jlBBIzHpmiSMzSfGm!37dtLVXBPj2s4IRkbF7ZxTknXA3uIB?8CPHvbOLFaiVSOXu4WqWLOyRE?U8idYUhzYt2MNXGkyxgCAU6BR8prMOnv!O0JD524KLf?UTgldhrpLN
+      S8ecdnH1WHCqxMRpx2G2n3enr?9p8nQm9eOfwbtghsZ6SJGCRuRI1sqK7QmtQzwUNUour1tyCoVqKoSCM9u3W9MedBxToUhemSkq?TVZ7gpB6j07Bo3aaQcP7?Qp3Qm02Zex?F457AEkueG#f5Y!jY2
+      KXm mz6peX92NDgpNKHh#KRgRr!5xTmRKXWghIXgCUX Eg3K04Z?7XgSPGydVGzKdNgft3qj4eHai36kpq6sT5lc!5wvbTG43kM4NGbitrQ2Rzbo3K2p5foEjCmGOIdvcmudcjxDUtwAPaMfZdScwZt6aPSBtLrY
+      I1PgRUkDzYKMGHJGZwp7?4UoizTwi2zp39zS b6rlViH3eHzCSx3O7RFw5zuRchXXSEBUEr8SSLITtuMn0I7HmpxaN47RHe!utYL7Yy77dPAXCJR79K8fpyCLg4dA2qbkBaXJ#NKeGTt9EAxX5nRo9LdpH70g0e8?P!F4k4q6JFAmDtTWuiyMG9Z5krkM7xqku
+      uDQ9QzSO4yG4jAb9dU4!8zFjDay0E8f#U5Jiq6x6J3Bi8nxToXaqpSuvsOQSFNo8gX0g?lHitdA1akR3VW HngO1qObm8OX#1sNKXZvWDshmEppx1rHtZPesuZNM3w9UZV3GW
+      1i7tE0eyWJ vkElhWvaaiswV?xryen36PzhFL5n6nwz50PxIGNnLC bWO9EFrP2gY4lDKubAZRPIg?2CTg3sF0yWX#qiRPAmU6xD7yfWvn9BpQE5CAqyVKJF007lkRkZYMCupyfVz2xu3CquYF4dURZSn4d8FNnwnz#P9XJMx9Eo0a9ksP5Rqhi!SXHpOEi82OsZikzhUCBGYtugzAI71fyyyt']
+  expected: 27
+  example: false
+- args: [efaeebbdfcdbafebbbccfeafeefafdafbfcaaebfacdcaaadbbbddcbcefdeeffbefcdfbcefcefeadceddfbfbadccbdcddaaafeccaffbfdacaaabcaddddeabeafedfafbfdfeededeeefddeeeecebcbeeefacfffccfdeececcadfddecdffddecdabebcccdefabbadcbbfedaaceafbfeefaaeeabebfecebfdebafeafcfdbcecedefdaeaaafebecddcbebfdecdecceafcbeeaeefabaaaaadbdeffbaafacdecddecbaeeeaeacffdceecffcdaebeaabffffaefdfaefdaeffcbdaaebbacaaaeaddfccaaaebdfdffefeabeccaddbbfafdbbaedadfbecddfeabecdbadeabadcfbbccedecacaeaeaadfeeedadbbeeedabedbabccccedaaedebbbfdbeecdccdcdecceacbaceebfbccccdabfacfbadbdbbaabdaaedabbbaefdfaeedbbdfffcaacfadbacdeeedadefbeacdbccfcdefefdeaccbdadbfdcfbfeabdabebceeebdfbadbefcbfcbcbacbddeeafcbaebabfdcaeacbcbdbfdefdbbbfffbdcdabfaaddceddaafffccbacdaedfdbaebdffdaedfbaeeaabebeaefadcafebdebdaaadecbfdcdebdcafbeffecffbbffbaecfecbeeffafdeedcedfecaedbfaadeedecbecdbfedaaeabbfdcbefdfcaafecacbcffdfdfedfcaccffeefbebeabbfefccfaeaccecfeeefeebbbadbfddbafbcbdfaabeeaebedfeceaefbcabcdfeecaacfddfebdaebcfbabfeadbfcfacebededffddfebeebcbcefbaafbaeadddacabbadccbfcfeebdfbecbcbdcdacceecaccbafdbdafabdaefaecacaadfaabdcdcfbfbcbcfadeacebdfbbbbcdeebceafcacceabccfbacfadaacabefaabbcefeffbbdcacfeafddefadbeaddbfdacbafcdbfedaabdbbaadabbdbeaddacdefbdffcceabadedbadacceeccbfaeaceabaffeddbacfdedacabbbfbbefbaedcbbbccfecfeecafedcaedafbbefebbeebebbfeabddffcfefabeceefbacbcffbafcbaccebfccbcbddbfaceeabdefddedfdfdfdadefdaeaebafceeceadbedabbbdeacaffbfaefbdaefbdddbcedebbfaffebeceaaceaafecceecafedfbccbcacdfdbedfabbccbfacbcfacfdbcbadedecbabaefaecedbeaaadddbbadfabebfdacceddbaeebafbbdfaacaddeaccffafaebdfecbdffcedaccaefeaedebeadfdacdaceefbcbefdaedafdaeaaeebbaaedddbfebabebddaeccfbdfacadacffbffdeccdadfaaffcddcbeddddeceaeeddfedbababddfbefaeedfddcbcaddfcdcdcceffbafaebfdfabaaedafcfccfacaaefcdbaeacddcbfdfaefddcaccfbeafdcfbbdededdebffecafdcacededbedcdafecdaceeeeffdacbffbeeaafbefaceedeeddbaedcbfafcdcffaacecddabcbbaacadfadaffabecaeaddcaeadeebddbebbfbcaecbeadbfddffcaffbcdbffaebffdedbecfaaecbddfffadbafcbbeeaafaeacfebebdfdaecfcebcacedaeeaecabaaeaeeffaabbfebaebcedaafdceddaecccefffaceebecbacebcbcddfaaadfadaefcddfdeffddfbfdfaabbefbcabbddecaccadbfbceeddfadadccbfbdbeabaaaeffeabeadfceeaddeedfeeabdfbabdcedebaeabfffbfddeeafdeaaedfccdcfafecdcefddffdaddeacddbeccdebbcbbffebedfbdddeefcbbdbeefcbdaafeabedbcebaffccdcbadabacfdaadebceeacefcedfaacbfefdfdaebbdffffffaeaeaafbbdfdfceebbfdcceecadbefeacdbbbcbffabbbeabecbabbbaacbccdffdaecbbaefcfcebfdcdbdbebdbceadeabbfbcdbfbaedeaadddefcdbefbcdaedfcdedeebeeedfbbefeabcffcdbcbacafebeaaffecbaabcebeeecddfdefefecdaadddeabadeacbebffadbafddceabeaceccffeabccfefaebdcdabcdceccabccaebdfaccdefdbebddcabaabdbcbaedfdaccbecdccbccdcfeddbcdcabfcbeabafcfefbdcafeaaabffbdecbdeacbfddbcaedaebaabfaeefabaaeedeeffcbaeadfaacbceaeadaddccbacaeceaeceaebbcbadebcebfccedddcadafbbebbcedaadcaaceaeeadbccbbddfbcbebcebcecafbccbfccdfcaaeeabbfaaeffecfccbeebeeadceebcafcaadbbecccdffcdbeefdcfafedafcbcabbcfebedafbefeccacefcddafbdfccfedeaccdbdcfaacdcacddcbdacacdcceaaedfecaeaacddcafebafdfedffbbcbaebacfecaeceebbbecadacdaafbbeeebeeedfcfdfcbaeaecbbdffebccfcaddedddbeedbaadfbaeccaaabfdbeda]
+  expected: 6
+  example: false
