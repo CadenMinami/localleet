@@ -2,11 +2,11 @@ slug: binary-search
 kind: function
 method: search
 statement: |
-  You get a list `nums` of distinct integers sorted from smallest to largest, and
-  an integer `target`. Return the position (0-based) where `target` sits in
-  `nums`, or `-1` if it isn't there.
+  Look for `target` in `nums`, a list of distinct integers in increasing order.
+  If it is there, return its 0-based index; if not, return `-1`.
 
-  Your solution should take O(log n) time: halve the range you search on every step.
+  Because the list is sorted you never need to look at every value: cut the part
+  still worth searching in half on each step, for O(log n) time.
 constraints: [1 <= nums.length <= 10^4, '-10^4 < nums[i], target < 10^4', All values in nums are distinct, nums is sorted
     in ascending order]
 starter: |

@@ -56,6 +56,12 @@ tests:
 - args: [aAbBa, Ab]
   expected: Ab
   example: false
+- args: [abAB, AB]
+  expected: AB
+  example: false
+- args: [aBbAb, ab]
+  expected: aBb
+  example: false
 - args: [xxbaxxaxa, aab]
   expected: baxxa
   example: false
