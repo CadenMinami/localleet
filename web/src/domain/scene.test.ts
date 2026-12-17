@@ -1,4 +1,5 @@
 import { buildScene, type SceneItem, type TraceSteps } from './scene';
+import { pointerTargets } from './pointerTargets';
 import type { Frame, Heap, HeapNode, Step, Value } from './trace';
 
 // Small builders so each test reads like the trace it describes.
@@ -267,4 +268,34 @@ describe('which parts changed', () => {
     expect(head?.kind === 'linked' && head.changedNodes).toEqual([2]);
     expect(root?.kind === 'tree' && [...root.changedNodes!].sort()).toEqual([10, 12]);
   });
+});
+
+// Valid Palindrome, cleaned first: s comes before t, but the code indexes t.
+const PALINDROME = `class Solution:
+    def isPalindrome(self, s: str) -> bool:
+        t = ''.join(c.lower() for c in s if c.isalnum())
+        l, r = 0, len(t)
+        while l < r - 1:
+            if t[l] != t[r - 1]:
+                return False
+            l += 1
+            r -= 1
+        return True
+`;
+
+test('pointers go on the sequence the code indexes, even if another one comes first', () => {
+  const s0 = 'Was it a car or a cat I saw?';
+  const t0 = 'wasitacaroracatisaw';
+  const locals = { s: str(s0), t: str(t0), l: num(0), r: num(19) };
+  const s = buildScene(trace([step(5, frame(locals))]), 0, undefined, pointerTargets(PALINDROME));
+  expect(s.items.map((it) => [it.kind, it.name])).toEqual([['scalar', 's'], ['array', 't']]);
+  const t = byName(s.items, 't');
+  expect(t?.kind === 'array' && t.pointers).toEqual([{ name: 'l', index: 0 }, { name: 'r', index: 19 }]);
+});
+
+test('a hinted sequence the pointer does not fit falls back to the usual rule', () => {
+  const s = buildScene(trace([step(1, frame({ a: list(1, 2, 3), b: list(1), i: num(2) }))]), 0, undefined,
+    new Map([['i', ['b']]]));
+  const a = byName(s.items, 'a');
+  expect(a?.kind === 'array' && a.pointers).toEqual([{ name: 'i', index: 2 }]);
 });

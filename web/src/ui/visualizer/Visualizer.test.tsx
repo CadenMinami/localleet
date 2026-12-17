@@ -287,3 +287,18 @@ test('playback pauses when the tab is hidden', async () => {
   expect(readout()).toBe('Step 1 of 3 · line 3');
   expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
 });
+
+test('the player points arrows at the sequence the recorded code indexes', async () => {
+  const str = (v: string): Value => ({ t: 'str', v });
+  const palindrome = 'class Solution:\n    def f(self, s):\n        t = s.lower()\n        l, r = 0, len(t)\n        return t[l] == t[r - 1]\n';
+  const result: TraceResult = {
+    steps: [step(5, frame('f', 0, { s: str('Ab'), t: str('ab'), l: num(0), r: num(2) }))],
+    heap: [{}],
+  };
+  const runner = fakeRunner({ timedOut: false, result });
+  const { container } = render(<Visualizer problem={problem} code={palindrome} runner={runner} />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Watch it run' })); });
+  const rows = [...container.querySelectorAll('.vz-array')];
+  expect(rows.map((r) => r.querySelector('.vz-label')?.textContent)).toEqual(['t']);
+  expect(rows[0].querySelectorAll('.vz-pointer')).toHaveLength(2);
+});

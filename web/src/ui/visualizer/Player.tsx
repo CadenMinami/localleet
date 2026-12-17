@@ -1,9 +1,10 @@
 // Plays back one recording: the step buttons, a slider, a speed choice, the
 // code with the current line lit up, the call stack, and the chalkboard.
 // Left and Right arrow keys step while focus is anywhere inside.
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { prefersReducedMotion } from '../../app/motion';
+import { pointerTargets } from '../../domain/pointerTargets';
 import { buildScene, type TraceSteps } from '../../domain/scene';
 import { Stage } from './Stage';
 
@@ -74,7 +75,9 @@ export function Player({ result, code, active = true }: Props) {
 
   const step = result.steps[at];
   const frameDepth = picked?.step === at ? picked.depth : undefined;
-  const scene = buildScene(result, at, frameDepth);
+  // Read the recorded code (not the live editor) for which sequence each pointer indexes.
+  const hints = useMemo(() => pointerTargets(code), [code]);
+  const scene = buildScene(result, at, frameDepth, hints);
 
   return (
     <div class="vz-player" role="group" aria-label="Player" tabIndex={-1} onKeyDown={onKeyDown}>

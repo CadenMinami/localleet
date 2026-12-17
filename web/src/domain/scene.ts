@@ -1,5 +1,6 @@
 // Turns one recorded step into a "scene": what the stage should draw for one frame.
 // Pure logic, no UI. The Visualize tab renders whatever this returns.
+import { POINTER_NAMES } from './pointerTargets';
 import type { Frame, Heap, HeapNode, Step, TraceResult, Value } from './trace';
 
 /** A trace that actually recorded steps (not a load error or design problem). */
@@ -33,15 +34,15 @@ export interface Scene {
   caption: string;
 }
 
-/** Int variables with these names are drawn as arrows under a list (or string) they index into. */
-const POINTER_NAMES = new Set(['i', 'j', 'k', 'l', 'r', 'left', 'right', 'lo', 'hi', 'mid',
-  'start', 'end', 'p', 'q', 'slow', 'fast', 'idx']);
 const CAPTION_MAX = 4;
 
 type NodeValue = Extract<Value, { t: 'node' }>;
 type Structure = Extract<SceneItem, { kind: 'linked' | 'tree' }>;
 
-export function buildScene(result: TraceSteps, stepIndex: number, frameDepth?: number): Scene {
+/** Pointer name -> sequences the code indexes with it (from pointerTargets), tried first. */
+export type PointerHints = ReadonlyMap<string, readonly string[]>;
+
+export function buildScene(result: TraceSteps, stepIndex: number, frameDepth?: number, hints?: PointerHints): Scene {
   const { steps } = result;
   if (steps.length === 0) return { line: 0, frames: [], shownDepth: 0, items: [], caption: '' };
   const at = Math.min(Math.max(stepIndex, 0), steps.length - 1);
@@ -68,7 +69,7 @@ export function buildScene(result: TraceSteps, stepIndex: number, frameDepth?: n
     line: step.line,
     frames: step.frames.map((f) => ({ name: f.name, depth: f.depth })),
     shownDepth,
-    items: buildItems(locals, heap, changed),
+    items: buildItems(locals, heap, changed, hints),
     caption: caption(step.line, locals, changed),
   };
   if (prevFrame) for (const item of scene.items) if (item.changed) markParts(item, prevFrame.locals[item.name], prevHeap, heap);
@@ -102,7 +103,8 @@ function sameFrame(frames: Frame[], frame: Frame | undefined): Frame | undefined
   return frames.find((f) => f.depth === frame.depth && f.name === frame.name);
 }
 
-function buildItems(locals: Record<string, Value>, heap: Heap, changed: (name: string) => boolean): SceneItem[] {
+function buildItems(locals: Record<string, Value>, heap: Heap, changed: (name: string) => boolean,
+  hints?: PointerHints): SceneItem[] {
   const names = Object.keys(locals);
   const items: SceneItem[] = [];
   const arrays = new Map<string, Extract<SceneItem, { kind: 'array' }>>();
@@ -122,7 +124,11 @@ function buildItems(locals: Record<string, Value>, heap: Heap, changed: (name: s
     const inside = (n: string, kind: 'list' | 'str') => v.v >= 0 && v.v < length(n, kind);
     // (Not on a cut-short value: its last drawn cell isn't its real end.)
     const atEnd = (n: string, kind: 'list' | 'str') => v.v > 0 && v.v === length(n, kind) && !cutShort(locals[n]);
-    const list = names.find((n) => inside(n, 'list')) ?? names.find((n) => inside(n, 'str'))
+    const fits = (n: string, at: typeof inside) => n in locals && (at(n, 'list') || at(n, 'str'));
+    // Sequences the code indexes with this name come first, in the order the code uses them.
+    const hinted = hints?.get(name) ?? [];
+    const list = hinted.find((n) => fits(n, inside)) ?? hinted.find((n) => fits(n, atEnd))
+      ?? names.find((n) => inside(n, 'list')) ?? names.find((n) => inside(n, 'str'))
       ?? names.find((n) => atEnd(n, 'list')) ?? names.find((n) => atEnd(n, 'str'));
     if (list) pointerOf.set(name, list);
   }
