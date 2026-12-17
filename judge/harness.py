@@ -6,6 +6,7 @@ problem (syntax error, missing method, exception) becomes an error on the result
 """
 import sys
 import contextlib
+import importlib
 import copy
 import io
 import json
@@ -19,9 +20,38 @@ from judge import structures
 STDOUT_LIMIT = 10_000
 SOURCE_NAME = "<solution>"
 
+# LeetCode imports the everyday modules before your code runs, so solutions written
+# for it use these without an import line. Each entry is a module and the names
+# taken out of it; the module itself is available too (heapq.heappush, math.gcd).
+PREIMPORTED: dict[str, tuple[str, ...]] = {
+    "collections": ("defaultdict", "deque", "Counter", "OrderedDict"),
+    "heapq": ("heappush", "heappop", "heapify", "heappushpop", "heapreplace", "nlargest", "nsmallest"),
+    "bisect": ("bisect_left", "bisect_right", "insort", "insort_left", "insort_right"),
+    "functools": ("cache", "lru_cache", "reduce", "cmp_to_key"),
+    "itertools": ("accumulate", "combinations", "permutations", "product", "chain", "groupby", "zip_longest", "pairwise"),
+    # Only the names that don't replace a built-in: math's pow would break pow(a, b, mod).
+    "math": ("inf", "gcd", "lcm", "sqrt", "isqrt", "ceil", "floor", "log", "log2", "comb", "factorial"),
+    "string": ("ascii_lowercase", "ascii_uppercase", "ascii_letters", "digits"),
+    "operator": (),
+    "random": (),
+    "re": (),
+    "sys": (),
+}
+
+
+def _preimported() -> dict[str, Any]:
+    names: dict[str, Any] = {}
+    for module_name, wanted in PREIMPORTED.items():
+        module = importlib.import_module(module_name)
+        names[module_name] = module
+        names.update({name: getattr(module, name) for name in wanted})
+    return names
+
+
 # Names a LeetCode-style solution expects to exist without importing them.
 PRELUDE: dict[str, Any] = {
-    **{name: getattr(typing, name) for name in ("List", "Optional", "Dict", "Set", "Tuple", "Deque")},
+    **_preimported(),
+    **{name: getattr(typing, name) for name in ("List", "Optional", "Dict", "Set", "Tuple", "Deque", "DefaultDict", "Any")},
     "ListNode": structures.ListNode,
     "TreeNode": structures.TreeNode,
 }

@@ -68,3 +68,24 @@ def test_recursion_limit_set_by_one_run_does_not_carry_into_the_next() -> None:
               "class Solution:\n    def twoSum(self, nums, target):\n        return [0, 1]\n")
     run_tests(raiser, TWO_SUM, "examples")
     assert sys.getrecursionlimit() == default
+
+
+def test_leetcode_preimported_names_work_without_an_import() -> None:
+    # LeetCode imports the everyday modules for you, so people leave the imports out.
+    code = (
+        "class Solution:\n"
+        "    def twoSum(self, nums, target):\n"
+        "        seen = defaultdict(int)\n"
+        "        best = inf\n"
+        "        heap = [3, 1]; heapify(heap); heapq.heappush(heap, 0)\n"
+        "        q = deque([1]); c = Counter(nums)\n"
+        "        bisect_left([1, 2], 2); math.gcd(4, 6); collections.OrderedDict()\n"
+        "        @cache\n"
+        "        def f(i): return i\n"
+        "        accumulate(nums); f(1); assert pow(2, 3, 5) == 3\n"
+        "        for i, n in enumerate(nums):\n"
+        "            if target - n in seen: return [seen[target - n], i]\n"
+        "            seen[n] = i\n"
+    )
+    assert [r["error"] for r in run_tests(code, TWO_SUM, "all")] == [None, None]
+    assert all(r["passed"] for r in run_tests(code, TWO_SUM, "all"))
