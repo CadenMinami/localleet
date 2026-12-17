@@ -7,6 +7,8 @@ import { dueOverridesFrom, ratingOverridesFrom, reflectionsFrom, useAttempts, us
 import { useServices } from '../app/services';
 import { addDays, reviewState } from '../domain/schedule';
 import { TRIP_TAGS, type Attempt, type Rating, type Reflection as ReflectionNote, type TripTag } from '../domain/types';
+import { runNotesFrom } from '../notes/runNotes';
+import { notesThisTime, RunNoteText } from './LastTime';
 
 const REFLECT_SAVE_MS = 400;
 
@@ -37,15 +39,31 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
   const [note, setNote] = useState<ReflectionNote>(EMPTY_NOTE);
   const [showPast, setShowPast] = useState(false);
   const edited = useRef(false); // set once you change the note, so a late load can't overwrite it
+  const started = useRef(false); // set once the note has its starting value (saved, or pre-ticked)
   const pending = useRef<ReflectionNote | null>(null); // a change not yet written to the store
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Run notes made since the previous attempt at this problem, newest first.
+  const runNotes = kv && attempts ? notesThisTime(attempts, attempt, runNotesFrom([...kv.values()], attempt.problemSlug)) : [];
+
   // If this attempt already has a note (say you came back to it), start from that.
+  // Otherwise start with the tags your failed runs pointed at already ticked. That happens
+  // once: untick one and it stays unticked, and nothing is saved unless you change the note.
+  // Run notes tagged 'other' have no matching tag here, so they tick nothing.
   useEffect(() => {
     if (!kv || edited.current) return;
     const saved = reflectionsFrom(kv)[attempt.id];
-    if (saved) setNote(saved);
-  }, [kv, attempt.id]);
+    if (saved) {
+      setNote(saved);
+      started.current = true;
+      return;
+    }
+    if (started.current || !attempts) return;
+    started.current = true;
+    const fromRuns = new Set<string>(runNotes.map((n) => n.tag));
+    const tags = TRIP_TAGS.map((t) => t.tag).filter((t) => fromRuns.has(t));
+    if (tags.length > 0) setNote({ ...EMPTY_NOTE, tags });
+  }, [kv, attempts, attempt.id]);
 
   // Leaving the screen writes any change still waiting on the timer. A layout effect,
   // because a plain effect is set up after paint and could miss a very quick exit.
@@ -112,6 +130,14 @@ export function Reflection({ attempt, ratingFixed, onContinue }: Props) {
       {!ratingFixed && <p class="reflect-hint">Pre-picked from the hints you used. Tap to change.</p>}
 
       <h2 class="reflect-q">What tripped you up?</h2>
+      {runNotes.length > 0 && (
+        <div class="reflect-runs">
+          <p class="reflect-hint">{runNotes.length === 1 ? '1 run' : `${runNotes.length} runs`} failed this time</p>
+          <ul class="run-notes">
+            {runNotes.map((n) => <li><RunNoteText note={n} /></li>)}
+          </ul>
+        </div>
+      )}
       <div class="trip-tags">
         {TRIP_TAGS.map((t) => (
           <button type="button" class={`trip-tag${note.tags.includes(t.tag) ? ' is-on' : ''}`}

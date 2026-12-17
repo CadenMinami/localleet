@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/preact';
-import { LastTime, lastReflection, latestReflected } from './LastTime';
+import { LastTime, lastReflection, lastSessionNotes, latestReflected } from './LastTime';
 import { kvMap, solve, imported } from '../test/factories';
 
 const attempt = solve({ problemSlug: 'p1', localDay: '2026-12-14', rating: 'easy' });
@@ -78,4 +78,33 @@ test('nothing to show when no real attempt has a note', () => {
   expect(lastReflection([a], 'p1', kv)).toBeNull();
   expect(lastReflection([], 'p1', kv)).toBeNull();
   expect(latestReflected([a], 'p1', null)).toBeNull();
+});
+
+test('last time lists notes from the last session', () => {
+  const older = solve({ problemSlug: 'p1', localDay: '2026-12-10' });
+  const newest = solve({ problemSlug: 'p1', localDay: '2026-12-14' });
+  const imp = { ...imported('p1', '2026-12-20'), createdAt: '2026-12-30T00:00:00.000Z' };
+  const at = (day: string, sec: number) => `${day}T11:00:${String(sec).padStart(2, '0')}.000Z`;
+  const runNote = (note: string, when: string) => ({
+    slug: 'p1', at: when, runKind: 'run' as const, note, tag: 'other' as const, source: 'ai' as const, code: '', failing: null,
+  });
+  // Newest first, as runNotesFrom gives them.
+  const notes = [
+    runNote('after the newest attempt', '2026-12-15T09:00:00.000Z'),
+    runNote('fifth', at('2026-12-14', 5)), runNote('fourth', at('2026-12-14', 4)), runNote('third', at('2026-12-14', 3)),
+    runNote('second', at('2026-12-13', 2)), runNote('first', at('2026-12-13', 1)),
+    runNote('before the older attempt', '2026-12-09T09:00:00.000Z'),
+  ];
+  const session = lastSessionNotes([newest, imp, older], 'p1', notes);
+  expect(session.map((n) => n.note)).toEqual(['fifth', 'fourth', 'third', 'second', 'first']);
+  // With one attempt, the session is everything before it.
+  expect(lastSessionNotes([older], 'p1', notes).map((n) => n.note)).toEqual(['before the older attempt']);
+  expect(lastSessionNotes([], 'p1', notes)).toEqual([]);
+
+  // At most three show, then "+N more"; it shows even with no reflection.
+  render(<LastTime attempt={newest} reflection={null} rating="easy" notes={session} />);
+  expect(screen.getByText('fifth')).toBeTruthy();
+  expect(screen.getByText('third')).toBeTruthy();
+  expect(screen.queryByText('second')).toBeNull();
+  expect(screen.getByText('+2 more')).toBeTruthy();
 });

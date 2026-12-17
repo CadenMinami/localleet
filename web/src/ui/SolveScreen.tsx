@@ -3,19 +3,19 @@
 // Reflection screen lets you change how it felt and note what tripped you up.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { settingsFrom, useAttempts, useKv } from '../app/hooks';
+import { ratingOverridesFrom, settingsFrom, useAttempts, useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import { suggestedRating } from '../domain/schedule';
 import { solvesPerDay, streakState } from '../domain/streak';
 import { attemptXp } from '../domain/xp';
 import type { Attempt, HintLevel, Problem, Rating, TestResult } from '../domain/types';
 import type { RunOutcome } from '../runner/client';
-import { failedRun } from '../notes/runNotes';
+import { failedRun, runNotesFrom } from '../notes/runNotes';
 import { Celebration } from './Celebration';
 import { Editor, type EditorHandle } from './Editor';
 import { Examples } from './Examples';
 import { KeyRow } from './KeyRow';
-import { LastTime, lastReflection } from './LastTime';
+import { LastTime, lastReflection, lastSessionNotes, latestSolve } from './LastTime';
 import { Markdown } from './Markdown';
 import { Reflection } from './Reflection';
 import { Visualizer } from './visualizer/Visualizer';
@@ -219,6 +219,10 @@ export function SolveScreen({ slug, renderHints }: Props) {
   const results = outcome && !outcome.result.timedOut ? outcome.result.results : [];
   // What you wrote after your last real try at this problem, if anything.
   const last = attempts ? lastReflection(attempts, slug, kv) : null;
+  // Notes left by failed runs in your last session on it. With no reflection to show,
+  // the card is dated from the newest attempt instead.
+  const lastNotes = attempts && kv ? lastSessionNotes(attempts, slug, runNotesFrom([...kv.values()], slug)) : [];
+  const newestSolve = attempts ? latestSolve(attempts, slug) : undefined;
   const firstFailure = results.find((r) => !r.passed) ?? null;
 
   // The Visualize pane is in sight when its tab is picked on a phone, or when it is
@@ -248,7 +252,12 @@ export function SolveScreen({ slug, renderHints }: Props) {
 
       <div class="solve-body">
         <section class={paneClass('problem')} aria-label="Problem">
-          {last && <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating} />}
+          {last ? (
+            <LastTime attempt={last.attempt} reflection={last.reflection} rating={last.rating} notes={lastNotes} />
+          ) : newestSolve && lastNotes.length > 0 ? (
+            <LastTime attempt={newestSolve} reflection={null} notes={lastNotes}
+                      rating={ratingOverridesFrom(kv)[newestSolve.id] ?? newestSolve.rating} />
+          ) : null}
           <div class="statement"><Markdown text={problem.statement ?? ''} /></div>
           <Examples problem={problem} />
           {problem.constraints?.length ? (

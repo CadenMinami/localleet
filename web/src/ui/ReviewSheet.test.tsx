@@ -151,3 +151,19 @@ test('a card shows tripped-on tags as chips, and quiet placeholders when empty',
   expect(chips).toEqual(["Didn't see the pattern", 'Edge case']);
   expect(card('p1').textContent).toContain('Nothing noted');
 });
+
+test('the notes show how many run notes a problem has and the latest one', async () => {
+  const store = await seeded('review-runnotes');
+  const runNote = (at: string, note: string) => ({ slug: 'p2', at, runKind: 'run', note, tag: 'edge-case', source: 'ai', code: '', failing: null });
+  await store.putKv('runnote:p2:a', runNote('2026-12-01T10:00:00.000Z', 'older note'));
+  await store.putKv('runnote:p2:b', runNote('2026-12-01T11:00:00.000Z', 'Forgot the empty list.'));
+  renderWith(<ReviewSheet />, { store });
+  await waitFor(() => expect(table().getByText('Forgot the empty list.')).toBeTruthy());
+  expect(cards().getByText('Forgot the empty list.')).toBeTruthy();
+  expect(table().getAllByText('2 run notes')).toHaveLength(1);
+  expect(cards().getAllByText('2 run notes')).toHaveLength(1);
+  expect(table().queryByText('older note')).toBeNull();
+  // The patterns row sits above the table and the cards.
+  const patterns = screen.getByRole('button', { name: 'Edge case · 2' });
+  expect(patterns.compareDocumentPosition(document.querySelector('.review-table')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});

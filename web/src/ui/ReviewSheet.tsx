@@ -8,8 +8,10 @@ import { useServices } from '../app/services';
 import { solveHref } from '../app/router';
 import { groupBySlug } from '../domain/path';
 import { reviewState } from '../domain/schedule';
-import type { HintLevel } from '../domain/types';
-import { latestReflected, latestSolve, tripLabels } from './LastTime';
+import type { HintLevel, RunNote } from '../domain/types';
+import { runNotesFrom } from '../notes/runNotes';
+import { latestReflected, latestSolve, RunNoteText, tripLabels } from './LastTime';
+import { Patterns } from './Patterns';
 
 const HINT_NAMES: Record<HintLevel, string> = { 0: 'None', 1: 'Nudge', 2: 'Approach', 3: 'Outline' };
 const RATING_NAMES = { easy: 'Easy', shaky: 'Shaky', failed: 'Failed' } as const;
@@ -30,6 +32,8 @@ interface Row {
   tripped: string[];
   missed: string;
   notes: string;
+  /** This problem's run notes, newest first. */
+  runNotes: RunNote[];
 }
 
 type SortKey = 'pathOrder' | 'title' | 'unitOrder' | 'difficulty' | 'attempts' | 'lastSolved' | 'lastRating' | 'due';
@@ -58,6 +62,8 @@ export function ReviewSheet() {
   const day = today();
   const overrides = dueOverridesFrom(kv);
   const ratings = ratingOverridesFrom(kv);
+  const allRunNotes = runNotesFrom([...kv.values()]);
+  const titles = new Map(bundle.problems.map((p) => [p.slug, p.title]));
 
   let rows: Row[] = pathOrder.filter((p) => bySlug.has(p.slug)).map((p, i) => {
     const mine = bySlug.get(p.slug)!;
@@ -74,6 +80,7 @@ export function ReviewSheet() {
       due: state.dueDay ?? '',
       tripped: reflection ? tripLabels(reflection) : [], missed: reflection?.missed ?? '',
       notes: String(kv.get(`notes:${p.slug}`)?.value ?? ''),
+      runNotes: allRunNotes.filter((n) => n.slug === p.slug),
     };
   });
   if (unitFilter) rows = rows.filter((r) => pathOrder.find((p) => p.slug === r.slug)?.unit === unitFilter);
@@ -101,6 +108,8 @@ export function ReviewSheet() {
         </label>
         <label class="check"><input type="checkbox" checked={dueOnly} onChange={() => setDueOnly((v) => !v)} /> Due only</label>
       </div>
+
+      <Patterns notes={allRunNotes} titleOf={(slug) => titles.get(slug) ?? slug} />
 
       {rows.length === 0 ? (
         <p class="muted">{attempts.length === 0 ? 'Solve a problem and it shows up here with its next review date.' : 'Nothing matches these filters.'}</p>
@@ -131,6 +140,7 @@ export function ReviewSheet() {
                   <td class="sheet-missed">{r.missed}</td>
                   <td>
                     <NotesCell title={r.title} initial={r.notes} onSave={(text) => saveNotes(r.slug, text)} />
+                    <RunNotesSummary notes={r.runNotes} />
                   </td>
                 </tr>
               ))}
@@ -158,6 +168,7 @@ export function ReviewSheet() {
               <div class="card-field card-notes">
                 <span class="card-label">Notes</span>
                 <NotesCell title={r.title} initial={r.notes} onSave={(text) => saveNotes(r.slug, text)} />
+                <RunNotesSummary notes={r.runNotes} />
               </div>
             </li>
           ))}
@@ -171,6 +182,17 @@ function DueInput({ title, due, onSave }: { title: string; due: string; onSave: 
   return (
     <input type="date" value={due} aria-label={`Next due for ${title}`}
            onChange={(e) => onSave((e.target as HTMLInputElement).value)} />
+  );
+}
+
+/** How many run notes a problem has, and the newest one. Nothing when it has none. */
+function RunNotesSummary({ notes }: { notes: RunNote[] }) {
+  if (notes.length === 0) return null;
+  return (
+    <p class="run-note-summary">
+      <span class="run-note-count">{notes.length === 1 ? '1 run note' : `${notes.length} run notes`}</span>
+      <RunNoteText note={notes[0]} />
+    </p>
   );
 }
 
