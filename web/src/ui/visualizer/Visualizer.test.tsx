@@ -147,6 +147,12 @@ test('a timeout says the recording stopped', async () => {
   expect(screen.getByText('Took longer than 10 seconds, so the recording stopped.')).toBeTruthy();
 });
 
+test('a recording cut short for size says so, and the steps still play', async () => {
+  await record({ ...threeSteps, stopped: 'size' });
+  expect(screen.getByText('Stopped early: the recording got too big to play back smoothly.')).toBeTruthy();
+  expect(readout()).toBe('Step 1 of 3 · line 3');
+});
+
 test('hitting the step cap says so, and the steps still play', async () => {
   await record({ ...threeSteps, stopped: 'cap' } as TraceResult);
   expect(screen.getByText('Stopped after 2000 steps (is there an infinite loop?)')).toBeTruthy();

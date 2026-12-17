@@ -23,7 +23,7 @@ def _leetlocal_run(code, problem_json, which):
     return json.dumps(run_tests(code, json.loads(problem_json), which))
 
 def _leetlocal_trace(code, problem_json, index):
-    return json.dumps(trace_example(code, json.loads(problem_json), index))
+    return json.dumps(trace_example(code, json.loads(problem_json), index), separators=(",", ":"))
 `);
 }
 

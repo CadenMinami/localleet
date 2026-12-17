@@ -90,6 +90,9 @@ export function Visualizer({ problem, code, runner, active = true }: Props) {
         {view.kind === 'player' && view.result.stopped === 'cap' && (
           <p class="muted vz-message">Stopped after 2000 steps (is there an infinite loop?)</p>
         )}
+        {view.kind === 'player' && view.result.stopped === 'size' && (
+          <p class="muted vz-message">Stopped early: the recording got too big to play back smoothly.</p>
+        )}
       </div>
       {view.kind === 'player' && <Player key={view.id} result={view.result} code={view.code} active={active} />}
     </div>

@@ -42,7 +42,9 @@ A **Visualize** tab on the solve screen. It runs Caden's own code on one example
 - **Caps:**
   - at most 2,000 steps per recording;
   - values are snapshotted with containers capped at 64 items and nesting at 4 levels, with "…" past the cap;
-  - node graphs are capped at 64 nodes and are cycle-safe.
+  - node graphs are capped at 64 nodes and are cycle-safe;
+  - one step keeps at most 1500 values across all its frames (innermost frame first); past that, lists are cut short (`more`) and values become "…";
+  - the whole recording keeps at most 200,000 values (about 4 MB of JSON); past that it stops with `stopped: "size"` and shows "Stopped early: the recording got too big to play back smoothly."
 - **Time limit:** recording uses the same 10 s timeout and worker reset as normal runs.
 - **The judge must not change.** Normal Submit/Run behaviour and results are untouched, and tracing is a separate entry point.
 - **Accessibility:**

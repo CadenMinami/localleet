@@ -261,3 +261,72 @@ def test_roundtrip_problem_traces_encode_and_decode() -> None:
     names = [s["frames"][-1]["name"] for s in result["steps"]]
     assert "encode" in names and names[-1] == "decode"
     assert result["steps"][-1]["returned"] == {"t": "list", "items": [{"t": "str", "v": "ab"}, {"t": "str", "v": "c"}]}
+
+
+def _size_and_time(code: str, problem: dict[str, Any]) -> tuple[dict[str, Any], int, float]:
+    import json
+    import time
+    start = time.monotonic()
+    result = trace_example(code, problem, 0)
+    elapsed = time.monotonic() - start
+    # Compact, the way the worker sends it.
+    return result, len(json.dumps(result, allow_nan=False, separators=(",", ":"))), elapsed
+
+
+def test_growing_nested_list_stays_small() -> None:
+    # Each step adds a 100-long row, so the per-container caps alone keep 64x64 values a step.
+    code = "class Solution:\n    def f(self, nums):\n        a = []\n        while True:\n            a.append([0] * 100)\n"
+    result, size, elapsed = _size_and_time(code, _one_arg("f"))
+    assert size < 5_000_000
+    assert elapsed < 3.0
+    assert result["stopped"] in ("cap", "size")
+
+
+GRID_FILL_CODE = """
+class Solution:
+    def f(self, nums):
+        grid = [[1] * 8 for _ in range(8)]
+        seen = set()
+        def dfs(r, c):
+            if r < 0 or c < 0 or r >= 8 or c >= 8 or (r, c) in seen or grid[r][c] == 0:
+                return
+            seen.add((r, c))
+            grid[r][c] = 2
+            dfs(r + 1, c)
+            dfs(r - 1, c)
+            dfs(r, c + 1)
+            dfs(r, c - 1)
+        dfs(0, 0)
+        return len(seen)
+"""
+
+
+def test_grid_flood_fill_with_nested_dfs_stays_small() -> None:
+    # dfs sees grid and seen as closure variables, so every frame on the stack repeats them.
+    result, size, elapsed = _size_and_time(GRID_FILL_CODE, _one_arg("f"))
+    assert size < 5_000_000
+    assert elapsed < 3.0
+    # Early on, the grid is still drawn in full.
+    first = next(s for s in result["steps"] if "grid" in s["frames"][-1]["locals"])
+    grid = first["frames"][-1]["locals"]["grid"]
+    assert len(grid["items"]) == 8 and all(len(row["items"]) == 8 for row in grid["items"])
+
+
+def test_one_step_holds_at_most_the_value_budget() -> None:
+    from judge.trace import STEP_VALUES
+    code = ("class Solution:\n    def f(self, nums):\n        a = [[i] * 64 for i in range(64)]\n"
+            "        b = [[i] * 64 for i in range(64)]\n        return 0\n")
+    step = trace_example(code, _one_arg("f"), 0)["steps"][-1]
+
+    def count(v: Any) -> int:
+        if isinstance(v, dict):
+            return (1 if "t" in v else 0) + sum(count(x) for x in v.values())
+        if isinstance(v, list):
+            return sum(count(x) for x in v)
+        return 0
+    assert count(step) <= STEP_VALUES + 5
+    # What didn't fit in a is counted, not silently dropped; b found the step full and shows "…".
+    local = step["frames"][-1]["locals"]
+    a = local["a"]
+    assert a.get("more", 0) > 0 or any(row.get("more", 0) > 0 for row in a["items"])
+    assert local["b"] == {"t": "other", "repr": "…"}

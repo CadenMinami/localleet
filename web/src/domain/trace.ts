@@ -38,8 +38,13 @@ export interface Step {
   hiddenFrames?: number;
 }
 
-/** A recording (heap[i] belongs to steps[i]), a load error, or a design problem we can't trace. */
+/**
+ * A recording (heap[i] belongs to steps[i]), a load error, or a design problem we can't trace.
+ * `stopped` says the recording ended early: 'cap' after 2000 steps, 'size' once it held
+ * too many values to send over quickly. Past each step's value budget, values arrive as
+ * { t: 'other', repr: '…' } and lists are cut short with `more`.
+ */
 export type TraceResult =
-  | { steps: Step[]; heap: Heap[]; stopped?: 'cap'; error?: string }
+  | { steps: Step[]; heap: Heap[]; stopped?: 'cap' | 'size'; error?: string }
   | { error: string }
   | { unsupported: 'design' };

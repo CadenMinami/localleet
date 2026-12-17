@@ -28,7 +28,7 @@
     - `{"t":"node","kind":"list"|"tree","id":int}`
     - `{"t":"other","repr":str}`
   - Node graphs go once per step in `"heap": {id: {"kind":"list","val":Value,"next":id|null} | {"kind":"tree","val":Value,"left":id|null,"right":id|null}}`.
-  - The result is `{"steps":[...], "heap":[...per step], "stopped"?: "cap", "error"?: str}`.
+  - The result is `{"steps":[...], "heap":[...per step], "stopped"?: "cap" | "size", "error"?: str}`. (`"size"` was added in the fix wave: the recording passed `TOTAL_VALUES`; each step also has a shared `STEP_VALUES` budget.)
 - **Function problems only:** for a design problem, `trace_example` returns `{"unsupported": "design"}`.
 - **Python:** stdlib only, with type hints. **TypeScript:** strict. Comments are short and plain.
 - **Look:**
