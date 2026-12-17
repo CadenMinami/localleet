@@ -1,0 +1,55 @@
+slug: sum-of-two-integers
+kind: function
+method: getSum
+statement: |
+  Return `a + b`, but without using the `+` or `-` operators anywhere. Build the sum out
+  of bit operations instead.
+
+  The judge can only check the answer, so keeping to the rule is up to you.
+constraints: ['-1000 <= a, b <= 1000']
+starter: |
+  class Solution:
+      def getSum(self, a: int, b: int) -> int:
+          pass
+solution: |
+  class Solution:
+      def getSum(self, a: int, b: int) -> int:
+          # Python ints never overflow, so work in 32 bits by masking, and turn
+          # the result back into a negative number at the end if its top bit is set.
+          mask = 0xFFFFFFFF
+          a, b = a & mask, b & mask
+          while b:
+              # XOR adds without carrying; AND finds the carries, shifted one place left.
+              a, b = (a ^ b) & mask, ((a & b) << 1) & mask
+          return a if a <= 0x7FFFFFFF else ~(a ^ mask)
+tests:
+- args: [1, 2]
+  expected: 3
+  example: true
+- args: [2, 3]
+  expected: 5
+  example: true
+- args: [0, 0]
+  expected: 0
+  example: false
+- args: [-1, 1]
+  expected: 0
+  example: false
+- args: [-5, -7]
+  expected: -12
+  example: false
+- args: [-1000, 1000]
+  expected: 0
+  example: false
+- args: [1000, 1000]
+  expected: 2000
+  example: false
+- args: [-1000, -1000]
+  expected: -2000
+  example: false
+- args: [15, -3]
+  expected: 12
+  example: false
+- args: [-12, 4]
+  expected: -8
+  example: false
