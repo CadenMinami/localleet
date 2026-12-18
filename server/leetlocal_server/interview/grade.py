@@ -33,7 +33,7 @@ CODE_REASON = "(Reason removed because it contained code.)"
 CODE_NEXT_TIME = "Talk through your approach before you code it."
 
 # Problem slugs are lowercase words joined by hyphens. Anything else could reach outside problems/.
-_SLUG = re.compile(r"^[a-z0-9-]+$")
+_SLUG = re.compile(r"[a-z0-9-]+")
 
 RUBRIC = """\
 Problem solving:
@@ -84,7 +84,7 @@ class Facts(BaseModel):
     durationSec: float
     firstCodeSec: float | None
     longestSilenceSec: float
-    talkShare: float = Field(ge=0, le=1)  # share of the talking done by the candidate
+    talkShare: float = Field(ge=0, le=1)  # share of the live interview time the candidate spent speaking
     questionsAsked: int
     complexityStated: bool
     ranCode: int = 0
@@ -121,7 +121,8 @@ class Scorecard(BaseModel):
 
 def reference_solution(problems_dir: Path, slug: str) -> str | None:
     """The problem's reference solution, or None for a bad or unknown slug."""
-    if not _SLUG.match(slug):
+    # fullmatch, because a plain match with "$" would let a trailing newline through.
+    if not _SLUG.fullmatch(slug):
         return None
     path = next(problems_dir.glob(f"*/{slug}.yaml"), None)
     if path is None:
@@ -147,7 +148,7 @@ def _facts_in_words(facts: Facts) -> str:
         f"Length: {facts.durationSec / 60:.0f} min",
         f"First code typed: {first_code}",
         f"Longest silence: {facts.longestSilenceSec:.0f} s",
-        f"Candidate's share of the talking: {facts.talkShare * 100:.0f}%",
+        f"Time spent talking: {facts.talkShare * 100:.0f}% of the interview",
         f"Clarifying questions asked: {facts.questionsAsked}",
         f"Stated time/space complexity: {'yes' if facts.complexityStated else 'no'}",
         f"Times they ran the code: {facts.ranCode}",
@@ -237,8 +238,9 @@ def parse_scorecard(reply: str, req: GradeRequest) -> Scorecard | None:
         if score is None or not isinstance(reason, str):
             return None
         quote = entry.get("quote")
-        # Keep a quote only if the candidate really said it.
-        if not isinstance(quote, str) or not _normalise(quote) or _normalise(quote) not in said:
+        # Keep a quote only if the candidate really said it, as whole words: padding both sides
+        # with spaces stops "use" matching inside "because".
+        if not isinstance(quote, str) or not _normalise(quote) or f" {_normalise(quote)} " not in f" {said} ":
             quote = None
         if name == "communication" and not candidate_lines:
             score, quote, reason = 1, None, SILENT_REASON

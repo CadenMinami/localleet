@@ -73,7 +73,7 @@ def test_reference_found_for_two_sum() -> None:
     assert ref is not None and REFERENCE_LINE in ref
 
 
-@pytest.mark.parametrize("slug", ["../etc/passwd", "two-sum/../x", "Two-Sum", "", "*"])
+@pytest.mark.parametrize("slug", ["../etc/passwd", "two-sum/../x", "Two-Sum", "", "*", "two-sum\n"])
 def test_reference_refuses_bad_slugs(slug: str) -> None:
     assert reference_solution(PROBLEMS, slug) is None
 
@@ -174,6 +174,23 @@ def test_quote_matches_ignoring_case_and_punctuation() -> None:
     card = parse_scorecard(reply(areas=areas), req())
     assert card is not None
     assert by_area(card)["problem_solving"].quote == "i'll use a HASH map so it's o(n) time"
+
+
+def test_quote_must_match_whole_words() -> None:
+    # "use" only appears inside "because", so it isn't something the candidate said.
+    said = req(transcript=[{"at": 1.0, "who": "you", "text": "I picked it because it's fast."}])
+    areas = [area("problem_solving", 3, "Fine.", "use"), area("coding", 3, "Fine.", "because it's fast"),
+             area("communication"), area("verification")]
+    card = parse_scorecard(reply(areas=areas), said)
+    assert card is not None
+    assert by_area(card)["problem_solving"].quote is None
+    assert by_area(card)["coding"].quote == "because it's fast"
+
+
+def test_talk_share_is_described_as_time_spent_talking() -> None:
+    user = build_grade_messages(req(), "ref")[1]["content"]
+    assert "Time spent talking: 60% of the interview" in user
+    assert "share of the talking" not in user
 
 
 def test_silent_candidate_gets_communication_1() -> None:
@@ -311,9 +328,37 @@ def test_problems_dir_setting_defaults_to_repo_problems() -> None:
 
 
 def test_slow_model_is_503(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(routes, "GRADE_TIMEOUT", 0.05)
+    monkeypatch.setattr(routes, "GRADE_DEADLINE", 0.05)
     r = post_grade(HangingProvider(), tmp_path)
     assert r.status_code == 503 and r.json() == {"error": "interview_model_unreachable"}
+
+
+class SlowUnreadableProvider:
+    """Takes a while to answer, and every answer is junk."""
+
+    def __init__(self, delay: float) -> None:
+        self.delay = delay
+        self.calls = 0
+
+    async def stream(self, messages: list[ChatMessage]) -> AsyncIterator[str]:
+        self.calls += 1
+        await asyncio.sleep(self.delay)
+        yield "not json"
+
+
+def test_grade_deadline_covers_both_attempts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The first attempt uses most of the deadline, so the retry only gets what's left and runs out.
+    monkeypatch.setattr(routes, "GRADE_DEADLINE", 0.3)
+    provider = SlowUnreadableProvider(0.2)
+    r = post_grade(provider, tmp_path)
+    assert r.status_code == 503 and r.json() == {"error": "interview_model_unreachable"}
+    assert provider.calls == 2
+
+
+def test_grade_deadline_is_150_seconds_overall() -> None:
+    # The browser waits 170 s (interviewClient.ts), so the server must give up first.
+    assert routes.GRADE_DEADLINE == 150
+    assert not hasattr(routes, "GRADE_TIMEOUT")
 
 
 @pytest.mark.parametrize("text", ["", "- just\n- a list\n", "slug: x\n", "solution: ''\n", "solution: 42\n",

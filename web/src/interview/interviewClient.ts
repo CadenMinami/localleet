@@ -7,9 +7,11 @@ import type { AreaScore, InterviewFacts, InterviewLine, InterviewTests, Scorecar
 import type { FetchFn } from '../hints/hintClient';
 import { timeoutSignal } from '../notes/runNotes';
 
-/** How long to wait on each route before giving up. Grading thinks the longest. */
+/** How long to wait on each route before giving up. Grading thinks the longest: the server
+ *  allows 150 s across its retries (GRADE_DEADLINE in server/.../interview/routes.py), so we
+ *  wait a little longer than that and always hear its answer. */
 const TURN_TIMEOUT_MS = 30_000;
-const GRADE_TIMEOUT_MS = 130_000;
+const GRADE_TIMEOUT_MS = 170_000;
 const TRANSCRIBE_TIMEOUT_MS = 20_000;
 const STATUS_TIMEOUT_MS = 5_000;
 

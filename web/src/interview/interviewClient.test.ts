@@ -92,6 +92,16 @@ describe('interviewTurn', () => {
 });
 
 describe('gradeInterview', () => {
+  it('waits 170 s, longer than the server\'s 150 s grading deadline', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    try {
+      await gradeInterview(gradeReq, async () => json(200, card));
+      expect(timeout).toHaveBeenCalledWith(170_000);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   it('returns the scorecard', async () => {
     const fetchFn = vi.fn(async (_url: string, _init?: RequestInit) => json(200, card));
     expect(await gradeInterview(gradeReq, fetchFn)).toEqual(card);

@@ -89,7 +89,7 @@
     "durationSec": 1500,
     "firstCodeSec": 160,
     "longestSilenceSec": 70,
-    "talkShare": 0.78,
+    "talkShare": 0.4,
     "questionsAsked": 1,
     "complexityStated": true,
     "ranCode": 1

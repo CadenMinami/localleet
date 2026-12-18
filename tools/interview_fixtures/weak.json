@@ -44,7 +44,7 @@
     "durationSec": 1500,
     "firstCodeSec": 35,
     "longestSilenceSec": 370,
-    "talkShare": 0.25,
+    "talkShare": 0.15,
     "questionsAsked": 0,
     "complexityStated": false,
     "ranCode": 2

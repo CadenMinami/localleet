@@ -1,5 +1,6 @@
 """Speech to text for interviewer mode: the status and transcribe routes, plus Whisper itself."""
 import importlib.util
+import logging
 import os
 import subprocess
 import wave
@@ -105,6 +106,14 @@ def test_transcribe_failure_is_503(tmp_path: Path) -> None:
     r = post_audio(BrokenTranscriber(), tmp_path, np.zeros(16000, np.float32).tobytes())
     assert r.status_code == 503
     assert r.json() == {"error": "speech_failed"}
+
+
+def test_transcribe_failure_is_logged_without_the_audio(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.ERROR, logger="leetlocal_server.interview.routes"):
+        post_audio(BrokenTranscriber(), tmp_path, np.zeros(16000, np.float32).tobytes())
+    records = [r for r in caplog.records if r.name == "leetlocal_server.interview.routes"]
+    assert [r.getMessage() for r in records] == ["whisper failed"]
+    assert records[0].exc_info is not None
 
 
 def test_whisper_available_false_without_package(monkeypatch: pytest.MonkeyPatch) -> None:

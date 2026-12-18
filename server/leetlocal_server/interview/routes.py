@@ -1,5 +1,7 @@
 """The /api/interview routes: whether speech works, turning audio into text, the interviewer's replies and grading."""
 import asyncio
+import logging
+import time
 
 import numpy as np
 from fastapi import APIRouter, Request
@@ -20,6 +22,7 @@ from leetlocal_server.interview.turn import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 # 30 seconds of 16 kHz mono audio. Longer clips are refused.
 MAX_SAMPLES = 480_000
@@ -27,8 +30,10 @@ MAX_SAMPLES = 480_000
 BYTES_PER_SAMPLE = 4
 # Seconds to wait for a whole interviewer reply. A spoken reply that comes later than this is useless.
 TURN_TIMEOUT: float = 30
-# Seconds to wait for each grading reply. A whole scorecard takes the local model a while.
-GRADE_TIMEOUT: float = 120
+# Seconds allowed for grading in total, across every attempt. A whole scorecard takes the local
+# model a while. The browser waits 170 s (web/src/interview/interviewClient.ts), so this must stay
+# shorter, or the app would give up while the Mac is still working on a retry.
+GRADE_DEADLINE: float = 150
 # How many times to ask for a scorecard before giving up on unreadable replies.
 GRADE_ATTEMPTS = 2
 
@@ -57,7 +62,9 @@ async def transcribe(request: Request) -> dict[str, str] | JSONResponse:
     # rather than failing with a bare 500. Whisper can raise almost anything, so catch it all here.
     try:
         text = await asyncio.to_thread(transcriber.transcribe, audio)
-    except Exception:  # noqa: BLE001
+    except Exception:
+        # Log the error itself for whoever runs the Mac. Never the audio or any text from it.
+        logger.exception("whisper failed")
         return JSONResponse({"error": "speech_failed"}, status_code=503)
     return {"text": drop_hallucination(text)}
 
@@ -90,9 +97,14 @@ async def grade(req: GradeRequest, request: Request) -> dict[str, object] | JSON
         return "".join([piece async for piece in provider.stream(messages)])
 
     # Local models sometimes return broken JSON, so ask once more with the same messages.
+    # Both attempts share one deadline: a retry only gets the time the first one left over.
+    deadline = time.monotonic() + GRADE_DEADLINE
     for _ in range(GRADE_ATTEMPTS):
+        remaining = deadline - time.monotonic()
         try:
-            reply = await asyncio.wait_for(collect(), GRADE_TIMEOUT)
+            if remaining <= 0:
+                raise TimeoutError
+            reply = await asyncio.wait_for(collect(), remaining)
         except (HintUnavailable, TimeoutError):
             return JSONResponse({"error": "interview_model_unreachable"}, status_code=503)
         card = parse_scorecard(reply, req)
