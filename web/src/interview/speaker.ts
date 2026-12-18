@@ -15,12 +15,16 @@ function pickVoice(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
   return us ?? local[0] ?? null;
 }
 
-/** How long a line may take before we stop waiting for its end event: about 90 ms a
- *  character plus a little to start, capped at 20 s. Chrome sometimes never sends the end
+/** How long a line may take, once it starts, before we stop waiting for its end event: about
+ *  90 ms a character plus a little, capped at 20 s. Chrome sometimes never sends the end
  *  event, and the mic stays muted while a line is "speaking", so this must not wait forever. */
 function speakingLimitMs(text: string): number {
   return Math.min(20_000, 1500 + 90 * text.length);
 }
+
+/** Extra time a queued line may wait for its turn. If its start event never comes either,
+ *  we give up this long past its usual limit, counted from when it was queued. */
+const START_GRACE_MS = 30_000;
 
 export class Speaker {
   private readonly synth: SpeechSynthesis | null;
@@ -56,13 +60,22 @@ export class Speaker {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.voice = voice;
       utterance.lang = voice.lang;
+      const limit = speakingLimitMs(text);
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
       const finish = () => {
+        clearTimeout(fallback);
         clearTimeout(watchdog);
         this.waiting.delete(finish);
         resolve();
       };
-      // If the end event never comes, give up waiting after the time limit.
-      const watchdog = setTimeout(finish, speakingLimitMs(text));
+      // A line queued behind another only starts once that one ends, so its time limit
+      // counts from its own start. If the start never comes, the fallback gives up instead.
+      const fallback = setTimeout(finish, START_GRACE_MS + limit);
+      utterance.onstart = () => {
+        clearTimeout(fallback);
+        clearTimeout(watchdog);
+        watchdog = setTimeout(finish, limit);
+      };
       utterance.onend = finish;
       utterance.onerror = finish;
       this.waiting.add(finish);

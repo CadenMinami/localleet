@@ -5,6 +5,7 @@ class FakeUtterance {
   text: string;
   voice: SpeechSynthesisVoice | null = null;
   lang = '';
+  onstart: (() => void) | null = null;
   onend: (() => void) | null = null;
   onerror: (() => void) | null = null;
   constructor(text: string) { this.text = text; }
@@ -96,6 +97,7 @@ describe('Speaker', () => {
     const text = 'x'.repeat(100); // limit: 1500 + 90 x 100 = 10 500 ms
     let finished = false;
     void speaker.say(text, true).then(() => { finished = true; });
+    fake.spoken[0].onstart?.();
     await vi.advanceTimersByTimeAsync(10_400);
     expect(speaker.speaking).toBe(true);
     await vi.advanceTimersByTimeAsync(200);
@@ -108,7 +110,41 @@ describe('Speaker', () => {
     const fake = fakeSynth([voice('Local US', 'en-US', true)]);
     const speaker = new Speaker(fake.synth);
     void speaker.say('x'.repeat(1000), true);
+    fake.spoken[0].onstart?.();
     await vi.advanceTimersByTimeAsync(19_900);
+    expect(speaker.speaking).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(speaker.speaking).toBe(false);
+  });
+
+  it('times a queued line from when it starts, not from when it was queued', async () => {
+    vi.useFakeTimers();
+    const fake = fakeSynth([voice('Local US', 'en-US', true)]);
+    const speaker = new Speaker(fake.synth);
+    // Both lines are queued at once; each has a 10 500 ms limit.
+    void speaker.say('x'.repeat(100), true);
+    let secondDone = false;
+    void speaker.say('y'.repeat(100), true).then(() => { secondDone = true; });
+    fake.spoken[0].onstart?.();
+    await vi.advanceTimersByTimeAsync(10_000);
+    fake.spoken[0].onend?.();
+    fake.spoken[1].onstart?.();
+    // Past the second line's limit counted from when it was queued, it is still speaking.
+    await vi.advanceTimersByTimeAsync(10_400);
+    expect(speaker.speaking).toBe(true);
+    expect(secondDone).toBe(false);
+    // Its own watchdog, counted from its start, ends it.
+    await vi.advanceTimersByTimeAsync(200);
+    expect(speaker.speaking).toBe(false);
+    expect(secondDone).toBe(true);
+  });
+
+  it('still gives up if the start event never comes, 30 s past the usual limit', async () => {
+    vi.useFakeTimers();
+    const fake = fakeSynth([voice('Local US', 'en-US', true)]);
+    const speaker = new Speaker(fake.synth);
+    void speaker.say('x'.repeat(100), true); // fallback: 30 000 + 10 500 ms
+    await vi.advanceTimersByTimeAsync(40_400);
     expect(speaker.speaking).toBe(true);
     await vi.advanceTimersByTimeAsync(200);
     expect(speaker.speaking).toBe(false);
