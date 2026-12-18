@@ -27,10 +27,12 @@ const pass = (i: number): TestResult => ({ index: i, passed: true, input: '[2, 7
 interface Opts {
   status?: Awaited<ReturnType<InterviewDeps['status']>>;
   heard?: string[];
-  turn?: (req: TurnRequest) => string;
+  turn?: (req: TurnRequest) => string | Promise<string>;
   mic?: 'ok' | 'denied' | 'unsupported';
   settings?: Record<string, unknown>;
   outcome?: RunOutcome;
+  /** Stands in for the final run of every test, to hold it open. */
+  runAll?: () => Promise<RunOutcome>;
 }
 
 let n = 0;
@@ -60,6 +62,7 @@ async function setup(opts: Opts = {}) {
     warmUp: async () => {},
     runTests: async (_c: string, _p: Problem, which: 'examples' | 'all') => {
       runs.push(which);
+      if (which === 'all' && opts.runAll) return opts.runAll();
       return opts.outcome ?? { timedOut: false as const, results: [pass(0)] };
     },
     trace: async () => ({ timedOut: true as const }),
@@ -88,6 +91,29 @@ async function startInterview(s: Awaited<ReturnType<typeof setup>>) {
 }
 
 afterEach(() => { location.hash = ''; });
+
+/** A promise plus the function that settles it, to hold a fake reply open. */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => { resolve = r; });
+  return { promise, resolve };
+}
+
+/** Waits for the unmounted screen's cleanups, which Preact runs just after the next paint. */
+async function afterCleanup(s: Awaited<ReturnType<typeof setup>>) {
+  await waitFor(() => expect(s.capture.stop).toHaveBeenCalled());
+}
+
+/** Says "I'm done" and skips all three follow-ups, which ends the interview. */
+async function finishInterview() {
+  fireEvent.click(screen.getByRole('button', { name: "I'm done" }));
+  for (let i = 0; i < 3; i++) fireEvent.click(await screen.findByRole('button', { name: 'Next question' }));
+}
+
+/** The one interview record in the store, if there is one. */
+async function storedRecord(store: LocalStore): Promise<InterviewRecord | undefined> {
+  return (await store.allKv()).find((r) => r.key.startsWith('interview:'))?.value as InterviewRecord | undefined;
+}
 
 test('says how to start the Mac when it cannot be reached', async () => {
   await setup({ status: 'unreachable' });
@@ -222,4 +248,104 @@ test('a lost Mac mid-interview says so and keeps going', async () => {
   await s.speak();
   expect(await screen.findByText("Lost the Mac; your speech isn't being heard.")).toBeTruthy();
   expect(screen.getByRole('timer')).toBeTruthy();
+});
+
+test('broken speech on the Mac mid-interview says so', async () => {
+  const s = await setup({ heard: ['hello', 'unavailable'] });
+  await startInterview(s);
+  await s.speak();
+  expect(await screen.findByText("Speech stopped working on the Mac; your speech isn't being heard.")).toBeTruthy();
+  expect(screen.queryByText("Lost the Mac; your speech isn't being heard.")).toBeNull();
+});
+
+test('an answer that arrives after leaving is never spoken', async () => {
+  const reply = deferred<string>();
+  const s = await setup({ heard: ['hello', 'Can I sort the input?'], turn: () => reply.promise });
+  await startInterview(s);
+  await s.speak();
+  await waitFor(() => expect(s.turns).toHaveLength(1));
+  s.unmount();
+  await afterCleanup(s);
+  await act(async () => { reply.resolve('Sure, go ahead.'); });
+  await new Promise((r) => setTimeout(r, 0));
+  expect(s.speaker.say).not.toHaveBeenCalledWith('Sure, go ahead.', expect.anything());
+});
+
+test('leaving during the final test run still saves everything but stays put', async () => {
+  const run = deferred<RunOutcome>();
+  const s = await setup({ heard: ['hello'], runAll: () => run.promise });
+  await startInterview(s);
+  await finishInterview();
+  await waitFor(() => expect(s.runs).toContain('all'));
+  s.unmount();
+  await afterCleanup(s);
+  await act(async () => { run.resolve({ timedOut: false, results: [pass(0)] }); });
+  await waitFor(async () => expect((await storedRecord(s.store))?.attemptId).toBeTruthy());
+  const [attempt] = await s.store.allAttempts();
+  expect((await storedRecord(s.store))).toMatchObject({ attemptId: attempt.id, tests: { passed: 1, total: 1 } });
+  await new Promise((r) => setTimeout(r, 20));
+  expect(location.hash).toBe('');
+});
+
+test('two quick taps on Try again store one attempt', async () => {
+  const s = await setup({ heard: ['hello'] });
+  vi.spyOn(s.store, 'addAttempt').mockRejectedValueOnce(new Error('disk full'));
+  await startInterview(s);
+  await finishInterview();
+  const retry = await screen.findByRole('button', { name: 'Try again' });
+  fireEvent.click(retry);
+  fireEvent.click(retry);
+  await waitFor(() => expect(location.hash).toMatch(/^#\/report\//));
+  expect(await s.store.allAttempts()).toHaveLength(1);
+});
+
+test('leaving after the record failed to save still keeps the finished record', async () => {
+  const s = await setup({ heard: ['hello'] });
+  const putKv = s.store.putKv.bind(s.store);
+  let failed = false;
+  vi.spyOn(s.store, 'putKv').mockImplementation(async (key, value) => {
+    // Turn down the first finished record (the one with an attempt id), once.
+    if (!failed && key.startsWith('interview:') && (value as InterviewRecord).attemptId) {
+      failed = true;
+      throw new Error('disk full');
+    }
+    return putKv(key, value);
+  });
+  await startInterview(s);
+  await finishInterview();
+  await screen.findByRole('button', { name: 'Try again' });
+  s.unmount();
+  await afterCleanup(s);
+  const [attempt] = await s.store.allAttempts();
+  await waitFor(async () => expect(await storedRecord(s.store)).toMatchObject({
+    attemptId: attempt.id, tests: { passed: 1, total: 1, firstFailure: null }, scorecard: null,
+  }));
+  expect(location.hash).toBe('');
+});
+
+test('a draft is saved as soon as the interview starts', async () => {
+  const s = await setup({ heard: ['hello'] });
+  await startInterview(s);
+  await waitFor(async () => expect(await storedRecord(s.store)).toMatchObject({ slug: 'two-sum', attemptId: '', tests: { total: 0 } }));
+});
+
+test('every 15 seconds the draft catches up with the transcript and code', async () => {
+  // Only intervals are faked, so storage and the test helpers keep their real timers.
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  const s = await setup({ heard: ['hello'] });
+  await startInterview(s);
+  await waitFor(async () => expect(await storedRecord(s.store)).toBeTruthy());
+  fireEvent.click(screen.getByRole('tab', { name: 'Talk' }));
+  fireEvent.input(screen.getByLabelText('Type instead'), { target: { value: 'I will use a hash map' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  fireEvent.input(screen.getByLabelText('Code'), { target: { value: 'class Solution:\n    seen = {}\n' } });
+  await new Promise((r) => setTimeout(r, 20));
+  expect((await storedRecord(s.store))?.transcript).toEqual([]);
+  await act(async () => { vi.advanceTimersByTime(15_000); });
+  await waitFor(async () => {
+    const draft = await storedRecord(s.store);
+    expect(draft?.transcript.map((l) => l.text)).toEqual(['I will use a hash map']);
+    expect(draft?.code).toBe('class Solution:\n    seen = {}\n');
+    expect(draft).toMatchObject({ scorecard: null, attemptId: '', tests: { passed: 0, total: 0, firstFailure: null } });
+  });
 });

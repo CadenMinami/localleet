@@ -124,7 +124,8 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
   const [tab, setTab] = useState<Tab>('problem');
   const [seenLines, setSeenLines] = useState(0);
   const [typed, setTyped] = useState('');
-  const [lost, setLost] = useState(false);
+  // Why speech isn't getting through right now: the Mac can't be reached, or its speech-to-text broke.
+  const [lost, setLost] = useState<'mac' | 'speech' | null>(null);
   const [sending, setSending] = useState(0);
   const [muted, setMuted] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -147,6 +148,10 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
   // without running the tests or storing the attempt twice.
   const finalTests = useRef<{ tests: InterviewTests; passed: boolean; code: string } | null>(null);
   const savedAttempt = useRef<Attempt | null>(null);
+  // Whether the finished record (the one pointing at the attempt) is stored.
+  const recordSaved = useRef(false);
+  // Set while a save runs, so a double tap on Try again can't store two attempts.
+  const savingNow = useRef(false);
   const lastSay = useRef<Promise<void>>(Promise.resolve());
   const runningNow = useRef(false);
 
@@ -168,13 +173,15 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
   }, [checkTry]);
 
   // Leaving the screen lets go of the mic and the voice. An interview left before the
-  // end is kept as a draft, so the history can show it as not finished.
+  // end is kept as a draft, so the history can show it as not finished. One that ended
+  // but whose record failed to save is written as it stands, with its real test results.
   useEffect(() => () => {
     mounted.current = false;
     capture.current?.stop();
     capture.current = null;
     deps?.speaker.cancel();
     saveDraft();
+    saveFinishedOnLeave();
   }, []);
 
   /** One finished sentence from the mic: write it out, then hand it to the mic check or the engine. */
@@ -191,10 +198,10 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
     }
     if (!mounted.current || ended.current) return;
     if (text === 'unreachable' || text === 'unavailable') {
-      setLost(true);
+      setLost(text === 'unavailable' ? 'speech' : 'mac');
       return;
     }
-    setLost(false);
+    setLost(null);
     const clean = text.trim();
     if (!clean) return;
     if (engineRef.current) engineRef.current.heard(clean, durationSec);
@@ -238,11 +245,24 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
     if (draft) void store.putKv(`interview:${draft.id}`, draft).catch(() => {});
   }
 
+  /** On leaving: if the attempt is stored but its record isn't (a save failed), store the record. */
+  function saveFinishedOnLeave() {
+    const done = finalTests.current;
+    const attempt = savedAttempt.current;
+    if (!done || !attempt || recordSaved.current || savingNow.current) return;
+    const record = recordNow(done.tests, attempt.id, done.code);
+    if (record) void store.putKv(`interview:${record.id}`, record).catch(() => {});
+  }
+
   const begin = () => {
     if (!deps || engineRef.current) return;
     const minutes = settingsRef.current.interviewMinutes;
     const e = new InterviewEngine({
-      say: (text) => { lastSay.current = deps.speaker.say(text, settingsRef.current.interviewVoice).catch(() => {}); },
+      say: (text) => {
+        // A reply that lands after you've left the screen stays quiet.
+        if (!mounted.current) return;
+        lastSay.current = deps.speaker.say(text, settingsRef.current.interviewVoice).catch(() => {});
+      },
       askTurn: (mode, question) => deps.turn({
         mode, title: problem.title, statement: problem.statement ?? '', constraints: problem.constraints ?? [],
         code: codeRef.current, transcript: engineRef.current?.transcript ?? [],
@@ -252,6 +272,8 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
     }, { minutes, starter: problem.starter ?? '' });
     session.current = { id: crypto.randomUUID(), startedAt: new Date().toISOString(), minutes };
     engineRef.current = e;
+    // A first draft straight away, so even a tab closed in the first seconds is kept.
+    saveDraft();
     setEngine(e);
     setStage('live');
   };
@@ -325,7 +347,8 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
   async function save() {
     const done = finalTests.current;
     const s = session.current;
-    if (!done || !s) return;
+    if (!done || !s || savingNow.current) return;
+    savingNow.current = true;
     setSaveError(false);
     try {
       if (!savedAttempt.current) {
@@ -339,13 +362,18 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
       }
       const record = recordNow(done.tests, savedAttempt.current.id, done.code);
       if (record) await store.putKv(`interview:${s.id}`, record);
+      recordSaved.current = true;
     } catch {
       if (mounted.current) setSaveError(true);
       return;
+    } finally {
+      savingNow.current = false;
     }
+    // Everything is saved. If you already left, don't drag you to the report.
+    if (!mounted.current) return;
     // Let the interviewer finish its goodbye before the report opens.
     await atMost(lastSay.current, LAST_LINE_WAIT_MS);
-    location.hash = reportHref(s.id);
+    if (mounted.current) location.hash = reportHref(s.id);
   }
 
   const onCodeChange = (next: string) => {
@@ -378,7 +406,9 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
     setTyped('');
   };
 
-  const lostLine = lost ? <p class="interview-lost" role="alert">Lost the Mac; your speech isn't being heard.</p> : null;
+  const lostLine = lost === 'mac' ? <p class="interview-lost" role="alert">Lost the Mac; your speech isn't being heard.</p>
+    : lost === 'speech' ? <p class="interview-lost" role="alert">Speech stopped working on the Mac; your speech isn't being heard.</p>
+    : null;
 
   if (stage === 'checking') {
     return <div class="screen calm interview-gate"><p class="muted">Checking your Mac…</p></div>;
