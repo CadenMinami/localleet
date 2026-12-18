@@ -116,7 +116,8 @@ export class InterviewEngine {
     const live = this._phase === 'live';
     this.addLine('you', clean, typed);
     this.heardLog.push({ ms: now, live, text: clean });
-    if (!typed) this.talkSec += durationSec;
+    // Talk share is about the live interview, so only live speech counts.
+    if (!typed && live) this.talkSec += durationSec;
 
     if (live) {
       this.lastActivityMs = now;
@@ -227,7 +228,8 @@ export class InterviewEngine {
     const at = Math.round(this.elapsedSec() * 10) / 10;
     const line: InterviewLine = { at, who, text };
     if (typed) line.typed = true;
-    this.lines.push(line);
+    // A new array each time, so the screen can tell the transcript changed.
+    this.lines = [...this.lines, line];
   }
 
   /** Says a line out loud and logs it as the interviewer's. */
@@ -269,7 +271,8 @@ export class InterviewEngine {
       this.deps.askTurn('edge_case')
         .catch((): 'unreachable' => 'unreachable')
         .then((reply) => {
-          item.text = reply && reply !== 'unreachable' ? reply : EDGE_FALLBACK;
+          const text = reply.trim();
+          item.text = text && text !== 'unreachable' ? text : EDGE_FALLBACK;
           if (this._phase === 'wrapup' && this.current === index && !this.askedCurrent) this.ask(item.text);
         });
     } else if (item.text !== null) {

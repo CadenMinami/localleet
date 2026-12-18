@@ -13,6 +13,7 @@ interface PendingTurn {
   mode: 'answer' | 'edge_case';
   question?: string;
   resolve: (reply: string | 'unreachable') => void;
+  reject: (err: unknown) => void;
 }
 
 /** Builds an engine with a fake clock, a recording `say` and hand-resolved turns. */
@@ -22,7 +23,7 @@ function setup(minutes = 35, starter = 'def solve():\n    pass') {
   const turns: PendingTurn[] = [];
   const deps: EngineDeps = {
     say: (text) => { said.push(text); },
-    askTurn: (mode, question) => new Promise((resolve) => { turns.push({ mode, question, resolve }); }),
+    askTurn: (mode, question) => new Promise((resolve, reject) => { turns.push({ mode, question, resolve, reject }); }),
     now: () => clock,
   };
   const engine = new InterviewEngine(deps, { minutes, starter });
@@ -144,6 +145,44 @@ describe('heard', () => {
     const { engine, turns } = setup();
     engine.heard("so I think I'll use a hash map", 2);
     expect(turns).toHaveLength(0);
+  });
+
+  it('gives a new transcript array when a line is added', () => {
+    const { engine } = setup();
+    const before = engine.transcript;
+    engine.heard('hello', 1);
+    expect(engine.transcript).not.toBe(before);
+    expect(before).toHaveLength(0);
+  });
+
+  it('drops an answer that arrives after done()', async () => {
+    const { engine, said, turns } = setup();
+    engine.heard('can the array be empty?', 2);
+    engine.done();
+    turns[0].resolve('Yes.');
+    await flush();
+    expect(said).not.toContain('Yes.');
+    expect(engine.transcript.some((l) => l.text === 'Yes.')).toBe(false);
+  });
+
+  it('notifies subscribers when an answer arrives', async () => {
+    const { engine, turns } = setup();
+    engine.heard('can the array be empty?', 2);
+    const fn = vi.fn();
+    engine.subscribe(fn);
+    turns[0].resolve('Yes.');
+    await flush();
+    expect(fn).toHaveBeenCalled();
+  });
+
+  it('treats a rejected answer request as unreachable and can ask again', async () => {
+    const { engine, said, turns } = setup();
+    engine.heard('can the array be empty?', 2);
+    turns[0].reject(new Error('network down'));
+    await flush();
+    expect(said).toEqual([]);
+    engine.heard('are there negatives?', 2);
+    expect(turns).toHaveLength(2);
   });
 
   it('notifies subscribers, and stops after unsubscribe', () => {
@@ -288,6 +327,51 @@ describe('follow-ups', () => {
     expect(said).toEqual([EDGE_FALLBACK]);
   });
 
+  it('uses the fallback for a whitespace-only edge case', async () => {
+    const { engine, said, turns } = setup();
+    engine.heard('linear time overall', 3);
+    engine.done();
+    turns.at(-1)!.resolve('   ');
+    await flush();
+    expect(said).toEqual([EDGE_FALLBACK]);
+  });
+
+  it('falls back when the edge-case request rejects', async () => {
+    const { engine, said, turns } = setup();
+    engine.heard('linear time overall', 3);
+    engine.done();
+    turns.at(-1)!.reject(new Error('network down'));
+    await flush();
+    expect(said).toEqual([EDGE_FALLBACK]);
+  });
+
+  it('next() before the edge case arrives skips it and ignores the late reply', async () => {
+    const { engine, said, turns } = setup();
+    engine.heard('linear time overall', 3);
+    engine.done();
+    expect(engine.followUp).toBe(0);
+    engine.next();
+    expect(engine.followUp).toBe(1);
+    expect(said).toEqual([ASK_TESTS]);
+    turns.at(-1)!.resolve('What about duplicates?');
+    await flush();
+    expect(said).toEqual([ASK_TESTS]);
+    expect(engine.transcript.some((l) => l.text === 'What about duplicates?')).toBe(false);
+  });
+
+  it('never asks in finished', () => {
+    const { engine, turns } = setup();
+    engine.heard('linear time overall', 3);
+    engine.done();
+    engine.next();
+    engine.next();
+    expect(engine.phase).toBe('finished');
+    const asked = turns.length;
+    engine.heard('can I ask one more thing?', 2);
+    expect(turns).toHaveLength(asked);
+    expect(engine.transcript.at(-1)).toMatchObject({ who: 'you', text: 'can I ask one more thing?' });
+  });
+
   it('waits for an answer before the 5 s quiet rule applies', () => {
     const { engine, advance } = setup();
     engine.done();
@@ -363,7 +447,7 @@ describe('facts', () => {
       durationSec: 105,
       firstCodeSec: 40,
       longestSilenceSec: 50, // t=10 -> t=60
-      talkShare: (4 + 6 + 5) / 100,
+      talkShare: (4 + 6) / 100, // the wrap-up answer doesn't count
       questionsAsked: 1,
       complexityStated: true,
       ranCode: 2,
