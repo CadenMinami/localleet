@@ -13,6 +13,7 @@ from leetlocal_server.hints.provider import ChatMessage, HintUnavailable
 from leetlocal_server.interview import routes
 from leetlocal_server.interview.grade import (
     RUBRIC,
+    VOICE_RULE,
     GradeRequest,
     build_grade_messages,
     parse_scorecard,
@@ -96,6 +97,13 @@ def test_messages_hold_rubric_reference_facts_and_transcript() -> None:
     assert "Longest silence: 140 s" in user
     assert "You: Can the array have negative numbers?" in user
     assert "Interviewer: Take it away." in user
+
+
+def test_system_prompt_speaks_to_the_candidate() -> None:
+    system = build_grade_messages(req(), "ref")[0]["content"]
+    assert VOICE_RULE in system
+    assert 'speaking directly to the candidate as "you"' in VOICE_RULE
+    assert "never advice for the interviewer" in VOICE_RULE
 
 
 def test_transcript_is_cut_to_last_30000_chars() -> None:

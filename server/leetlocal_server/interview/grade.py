@@ -58,13 +58,22 @@ Verification:
   4 = tested methodically, found and fixed their own bugs, stated complexity correctly.
 Overall: no_hire, leaning_no, leaning_hire or hire."""
 
+# The scorecard is read by the candidate, so it talks to them rather than about them.
+VOICE_RULE = (
+    'Write every reason and nextTime speaking directly to the candidate as "you" '
+    '(for example "You explained the tradeoffs clearly."), never as "the candidate". '
+    'nextTime is one piece of advice for the candidate to try in their next interview '
+    '(for example "Next time, state the complexity before coding."), never advice for the interviewer.'
+)
+
 GRADER_RULES = (
     "You are a strict, fair interviewer writing up a coding interview. "
     "Score only from the transcript, the final code, the test results and the measured facts. "
     "A reference solution is provided so you can judge correctness and complexity. "
     "Never quote it, describe it line by line, or include any code. "
     "Each area needs a one-sentence reason and a short quote (under 20 words), copied exactly from what "
-    "the candidate said (lines marked You). Use null if they said nothing relevant.\n\n"
+    "the candidate said (lines marked You). Use null if they said nothing relevant. "
+    f"{VOICE_RULE}\n\n"
     f"Rubric:\n{RUBRIC}\n\n"
     'Reply with only JSON in the form {"areas":[{"area":"problem_solving","score":3,"reason":"…","quote":"…"}, '
     '… all four …],"overall":"leaning_hire","nextTime":"one sentence"}.'
