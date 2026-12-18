@@ -1,0 +1,52 @@
+{
+  "slug": "two-sum",
+  "title": "Two Sum",
+  "statement": "Given a list of integers `nums` and an integer `target`, return the indices of\nthe two different positions whose values add up to `target`.\n\nEvery input has exactly one such pair, and you may not use the same position\ntwice. The two indices can be returned in either order.\n",
+  "code": "class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        for i in range(len(nums)):\n            for j in range(i, len(nums)):\n                if nums[i] + nums[j] == target:\n                    return [i, j]\n",
+  "transcript": [
+    {
+      "at": 2,
+      "who": "interviewer",
+      "text": "Here's the problem. Take a minute to read it, and talk me through your thinking as you go."
+    },
+    {
+      "at": 30,
+      "who": "you",
+      "text": "Okay I'll just do two loops."
+    },
+    {
+      "at": 400,
+      "who": "you",
+      "text": "Hmm."
+    },
+    {
+      "at": 700,
+      "who": "you",
+      "text": "I think that works. Done."
+    },
+    {
+      "at": 710,
+      "who": "interviewer",
+      "text": "What happens with an input like 3 and 3 with a target of 6?"
+    },
+    {
+      "at": 760,
+      "who": "you",
+      "text": "It should be fine I think."
+    }
+  ],
+  "tests": {
+    "passed": 5,
+    "total": 8,
+    "firstFailure": "Input: [3, 8, 12, 5], 16\nExpected: [0, 2]\nGot: [1, 1]"
+  },
+  "facts": {
+    "durationSec": 1500,
+    "firstCodeSec": 35,
+    "longestSilenceSec": 370,
+    "talkShare": 0.25,
+    "questionsAsked": 0,
+    "complexityStated": false,
+    "ranCode": 2
+  }
+}

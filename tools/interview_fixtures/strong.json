@@ -1,0 +1,97 @@
+{
+  "slug": "two-sum",
+  "title": "Two Sum",
+  "statement": "Given a list of integers `nums` and an integer `target`, return the indices of\nthe two different positions whose values add up to `target`.\n\nEvery input has exactly one such pair, and you may not use the same position\ntwice. The two indices can be returned in either order.\n",
+  "code": "class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        seen: dict[int, int] = {}\n        for i, n in enumerate(nums):\n            need = target - n\n            if need in seen:\n                return [seen[need], i]\n            seen[n] = i\n        return []\n",
+  "transcript": [
+    {
+      "at": 2,
+      "who": "interviewer",
+      "text": "Here's the problem. Take a minute to read it, and talk me through your thinking as you go."
+    },
+    {
+      "at": 40,
+      "who": "you",
+      "text": "Okay, so I get a list of integers and a target and I return the two indices that add up to the target."
+    },
+    {
+      "at": 55,
+      "who": "you",
+      "text": "Quick question, can the same element be used twice, and is there always exactly one answer?"
+    },
+    {
+      "at": 62,
+      "who": "interviewer",
+      "text": "No, you can't reuse a position, and there's always exactly one valid pair."
+    },
+    {
+      "at": 80,
+      "who": "you",
+      "text": "Got it. The brute force is to check every pair with two loops, which is O(n squared) time and constant space."
+    },
+    {
+      "at": 100,
+      "who": "you",
+      "text": "We can do better. As I walk the list, for each number I need target minus that number, so if I keep a hash map from value to index I can look that up in constant time."
+    },
+    {
+      "at": 120,
+      "who": "you",
+      "text": "That makes it one pass, O(n) time and O(n) extra space for the map. I think that tradeoff is worth it."
+    },
+    {
+      "at": 135,
+      "who": "interviewer",
+      "text": "Sounds good, go ahead."
+    },
+    {
+      "at": 150,
+      "who": "you",
+      "text": "I'll check the map before inserting the current number, so I never pair an element with itself."
+    },
+    {
+      "at": 420,
+      "who": "you",
+      "text": "Let me trace the first example. nums is 3, 8, 12, 5 and target is 13."
+    },
+    {
+      "at": 440,
+      "who": "you",
+      "text": "At 3 I need 10, not there, store 3 at 0. At 8 I need 5, not there, store 8 at 1. At 12 I need 1, store it. At 5 I need 8, which is at index 1, so I return 1 and 3. That matches."
+    },
+    {
+      "at": 470,
+      "who": "you",
+      "text": "Edge cases: duplicates like 3 and 3 with target 6 work because I check before inserting. Negatives are fine too since it's just a lookup."
+    },
+    {
+      "at": 500,
+      "who": "you",
+      "text": "So final complexity is O(n) time and O(n) space. I'm done."
+    },
+    {
+      "at": 510,
+      "who": "interviewer",
+      "text": "What happens with an input of exactly two elements?"
+    },
+    {
+      "at": 525,
+      "who": "you",
+      "text": "With two elements the first goes into the map and the second finds it, so it returns 0 and 1."
+    }
+  ],
+  "tests": {
+    "passed": 8,
+    "total": 8,
+    "firstFailure": null
+  },
+  "facts": {
+    "durationSec": 1500,
+    "firstCodeSec": 160,
+    "longestSilenceSec": 70,
+    "talkShare": 0.78,
+    "questionsAsked": 1,
+    "complexityStated": true,
+    "ranCode": 1
+  }
+}

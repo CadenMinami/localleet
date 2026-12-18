@@ -17,3 +17,5 @@ class Settings:
     hint_model: str = field(default_factory=lambda: _env("HINT_MODEL", "gemma4:26b"))
     web_dist: Path = field(default_factory=lambda: Path(_env("WEB_DIST", str(REPO_ROOT / "web" / "dist"))))
     port: int = field(default_factory=lambda: int(_env("PORT", "8000")))
+    # Where the problem YAML lives. Only the interview grader reads it, for the reference solutions.
+    problems_dir: Path = field(default_factory=lambda: Path(_env("PROBLEMS_DIR", str(REPO_ROOT / "problems"))))

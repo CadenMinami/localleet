@@ -1,0 +1,32 @@
+{
+  "slug": "two-sum",
+  "title": "Two Sum",
+  "statement": "Given a list of integers `nums` and an integer `target`, return the indices of\nthe two different positions whose values add up to `target`.\n\nEvery input has exactly one such pair, and you may not use the same position\ntwice. The two indices can be returned in either order.\n",
+  "code": "class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        for i in range(len(nums)):\n            if nums[i] * 2 == target:\n                return [i, i]\n",
+  "transcript": [
+    {
+      "at": 2,
+      "who": "interviewer",
+      "text": "Here's the problem. Take a minute to read it, and talk me through your thinking as you go."
+    },
+    {
+      "at": 900,
+      "who": "interviewer",
+      "text": "How's it going? Feel free to think out loud."
+    }
+  ],
+  "tests": {
+    "passed": 2,
+    "total": 8,
+    "firstFailure": "Input: [3, 8, 12, 5], 13\nExpected: [1, 3]\nGot: None"
+  },
+  "facts": {
+    "durationSec": 1500,
+    "firstCodeSec": 600,
+    "longestSilenceSec": 890,
+    "talkShare": 0.0,
+    "questionsAsked": 0,
+    "complexityStated": false,
+    "ranCode": 1
+  }
+}

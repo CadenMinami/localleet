@@ -1,11 +1,17 @@
-"""The /api/interview routes: whether speech works, turning audio into text, and the interviewer's replies."""
+"""The /api/interview routes: whether speech works, turning audio into text, the interviewer's replies and grading."""
 import asyncio
 
 import numpy as np
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from leetlocal_server.hints.provider import HintProvider, HintUnavailable
+from leetlocal_server.hints.provider import ChatMessage, HintProvider, HintUnavailable
+from leetlocal_server.interview.grade import (
+    GradeRequest,
+    build_grade_messages,
+    parse_scorecard,
+    reference_solution,
+)
 from leetlocal_server.interview.stt import Transcriber, drop_hallucination
 from leetlocal_server.interview.turn import (
     TurnRequest,
@@ -21,6 +27,10 @@ MAX_SAMPLES = 480_000
 BYTES_PER_SAMPLE = 4
 # Seconds to wait for a whole interviewer reply. A spoken reply that comes later than this is useless.
 TURN_TIMEOUT: float = 30
+# Seconds to wait for each grading reply. A whole scorecard takes the local model a while.
+GRADE_TIMEOUT: float = 120
+# How many times to ask for a scorecard before giving up on unreadable replies.
+GRADE_ATTEMPTS = 2
 
 
 @router.get("/api/interview/status")
@@ -65,3 +75,27 @@ async def turn(req: TurnRequest, request: Request) -> dict[str, str] | JSONRespo
     except (HintUnavailable, TimeoutError):
         return JSONResponse({"error": "interview_model_unreachable"}, status_code=503)
     return {"text": clean_turn_reply(reply, req.mode)}
+
+
+@router.post("/api/interview/grade", response_model=None)
+async def grade(req: GradeRequest, request: Request) -> dict[str, object] | JSONResponse:
+    # The reference solution is read here and only sent to the model, never back to the app.
+    reference = reference_solution(request.app.state.settings.problems_dir, req.slug)
+    if reference is None:
+        return JSONResponse({"error": "unknown_problem"}, status_code=404)
+    provider: HintProvider = request.app.state.hint_provider
+    messages: list[ChatMessage] = build_grade_messages(req, reference)
+
+    async def collect() -> str:
+        return "".join([piece async for piece in provider.stream(messages)])
+
+    # Local models sometimes return broken JSON, so ask once more with the same messages.
+    for _ in range(GRADE_ATTEMPTS):
+        try:
+            reply = await asyncio.wait_for(collect(), GRADE_TIMEOUT)
+        except (HintUnavailable, TimeoutError):
+            return JSONResponse({"error": "interview_model_unreachable"}, status_code=503)
+        card = parse_scorecard(reply, req)
+        if card is not None:
+            return card.model_dump()
+    return JSONResponse({"error": "grade_unreadable"}, status_code=502)
