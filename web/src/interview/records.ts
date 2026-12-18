@@ -34,6 +34,12 @@ export function interviewFrom(v: unknown): InterviewRecord | null {
     isObject(l) && isNumber(l.at) && (l.who === 'you' || l.who === 'interviewer') && isString(l.text));
   return {
     ...(v as unknown as InterviewRecord),
+    // Older or partly written records may lack these; fill them in so nothing reads "NaN".
+    facts: {
+      ...(facts as unknown as InterviewRecord['facts']),
+      firstCodeSec: isNumber(facts.firstCodeSec) ? facts.firstCodeSec : null,
+      complexityStated: typeof facts.complexityStated === 'boolean' ? facts.complexityStated : false,
+    },
     transcript,
     attemptId: isString(v.attemptId) ? v.attemptId : '',
     scorecard: scorecardFrom(v.scorecard),

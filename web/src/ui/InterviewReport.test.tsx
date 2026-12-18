@@ -21,9 +21,10 @@ const scorecard: Scorecard = {
 type GradeResult = Awaited<ReturnType<InterviewDeps['grade']>>;
 
 let n = 0;
-async function setup(record: InterviewRecord | null, results: GradeResult[] = [scorecard]) {
+async function setup(record: unknown, results: (GradeResult | Promise<GradeResult>)[] = [scorecard]) {
   const store = new LocalStore(`report-${++n}`);
-  if (record) await store.putKv(`interview:${record.id}`, record);
+  const id = (record as InterviewRecord | null)?.id ?? 'missing';
+  if (record) await store.putKv(`interview:${id}`, record);
   const requests: GradeRequest[] = [];
   const queue = [...results];
   const interview: InterviewDeps = {
@@ -34,7 +35,7 @@ async function setup(record: InterviewRecord | null, results: GradeResult[] = [s
     startCapture: async () => ({ stop: () => {} }),
     speaker: { speaking: false, say: async () => {}, cancel: () => {} },
   };
-  const view = renderWith(<InterviewReport id={record?.id ?? 'missing'} />, { store, interview });
+  const view = renderWith(<InterviewReport id={id} />, { store, interview });
   return { ...view, requests, interview };
 }
 
@@ -138,4 +139,34 @@ test("when Python couldn't run, the report says so and doesn't grade", async () 
   expect(screen.queryByText('Not finished')).toBeNull();
   await new Promise((r) => setTimeout(r, 50));
   expect(interview.grade).not.toHaveBeenCalled();
+});
+
+test('a scorecard that arrives after leaving is still saved', async () => {
+  let reply!: (r: GradeResult) => void;
+  const pending = new Promise<GradeResult>((r) => { reply = r; });
+  const { store, unmount, interview } = await setup(interviewRecord(), [pending]);
+  await waitFor(() => expect(interview.grade).toHaveBeenCalled());
+  unmount();
+  reply(scorecard);
+  await waitFor(async () => expect((await store.getKv<InterviewRecord>('interview:i1'))?.scorecard).toEqual(scorecard));
+});
+
+test('a write-up that fails to save says so', async () => {
+  let reply!: (r: GradeResult) => void;
+  const pending = new Promise<GradeResult>((r) => { reply = r; });
+  const { store } = await setup(interviewRecord(), [pending]);
+  await screen.findByText('Writing up your interview…');
+  vi.spyOn(store, 'putKv').mockRejectedValue(new Error('disk full'));
+  reply(scorecard);
+  expect(await screen.findByText("Couldn't save this write-up on this device.")).toBeTruthy();
+  // The scorecard itself still shows.
+  expect(screen.getByText('Leaning hire')).toBeTruthy();
+});
+
+test('a stored record missing first code and complexity never shows NaN', async () => {
+  const { firstCodeSec: _a, complexityStated: _b, ...facts } = interviewRecord().facts;
+  await setup({ ...interviewRecord({ scorecard }), facts });
+  expect(await screen.findByText('No code written')).toBeTruthy();
+  expect(screen.getByText('Complexity stated').nextElementSibling?.textContent).toBe('No');
+  expect(document.body.textContent).not.toContain('NaN');
 });

@@ -50,3 +50,12 @@ test('pickRandomInterview gives null with nothing authored', () => {
   expect(pickRandomInterview([problem('q3', 'u2', false)], [], () => 0)).toBeNull();
   expect(pickRandomInterview([], [], () => 0)).toBeNull();
 });
+
+test('interviewFrom fills in a missing first code time and complexity flag', () => {
+  const base = interviewRecord();
+  const rec = interviewFrom({ ...base, facts: { ...base.facts, firstCodeSec: undefined, complexityStated: 'yes' } });
+  expect(rec?.facts.firstCodeSec).toBeNull();
+  expect(rec?.facts.complexityStated).toBe(false);
+  expect(interviewFrom({ ...base, facts: { ...base.facts, firstCodeSec: Number.NaN } })?.facts.firstCodeSec).toBeNull();
+  expect(interviewFrom(base)?.facts).toEqual(base.facts);
+});

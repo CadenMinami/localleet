@@ -57,6 +57,7 @@ function Report({ record }: { record: InterviewRecord }) {
   // The scorecard just graded here shows straight away, before the store catches up.
   const [fresh, setFresh] = useState<Scorecard | null>(null);
   const [grading, setGrading] = useState<Grading>('idle');
+  const [saveFailed, setSaveFailed] = useState(false);
   const scorecard = record.scorecard ?? fresh;
   // Grading takes a while and costs the Mac real work, so it starts at most once per
   // open, however many times this re-renders (the save itself causes one).
@@ -72,14 +73,20 @@ function Report({ record }: { record: InterviewRecord }) {
           transcript: record.transcript, tests: record.tests, facts: record.facts,
         })
       : 'unreachable';
-    if (!mounted.current) return;
     if (result === 'unreachable' || result === 'unreadable') {
-      setGrading(result);
+      if (mounted.current) setGrading(result);
       return;
     }
-    setFresh(result);
-    setGrading('idle');
-    await store.putKv(`interview:${record.id}`, { ...record, scorecard: result }).catch(() => {});
+    if (mounted.current) {
+      setFresh(result);
+      setGrading('idle');
+    }
+    // Saved even if you've already left: the Mac did the work, so keep what it wrote.
+    try {
+      await store.putKv(`interview:${record.id}`, { ...record, scorecard: result });
+    } catch {
+      if (mounted.current) setSaveFailed(true);
+    }
   };
 
   useEffect(() => {
@@ -108,7 +115,10 @@ function Report({ record }: { record: InterviewRecord }) {
           <p>This interview stopped before the tests ran, so it wasn’t graded.</p>
         </section>
       ) : scorecard ? (
-        <ScorecardView scorecard={scorecard} />
+        <>
+          {saveFailed ? <p class="error-text" role="alert">Couldn't save this write-up on this device.</p> : null}
+          <ScorecardView scorecard={scorecard} />
+        </>
       ) : grading === 'unreachable' || grading === 'unreadable' ? (
         <section class="report-card report-note" role="status">
           <p>{GRADE_ERROR[grading]}</p>
