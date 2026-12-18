@@ -121,9 +121,56 @@ export interface TestResult {
   error: string | null;
 }
 
+/** One line said in a mock interview. `at` is seconds since the interview started;
+ *  `typed` marks a line the candidate typed instead of saying. */
+export interface InterviewLine { at: number; who: 'you' | 'interviewer'; text: string; typed?: boolean }
+
+/** Plain measurements of an interview, worked out on the device and sent with the grade request. */
+export interface InterviewFacts {
+  durationSec: number;
+  firstCodeSec: number | null;
+  longestSilenceSec: number;
+  talkShare: number;
+  questionsAsked: number;
+  complexityStated: boolean;
+  ranCode: number;
+}
+
+export type AreaName = 'problem_solving' | 'coding' | 'communication' | 'verification';
+export interface AreaScore { area: AreaName; score: 1 | 2 | 3 | 4; reason: string; quote: string | null }
+export type Overall = 'no_hire' | 'leaning_no' | 'leaning_hire' | 'hire';
+export interface Scorecard { areas: AreaScore[]; overall: Overall; nextTime: string }
+export interface InterviewTests { passed: number; total: number; firstFailure: string | null }
+
+/** Stored as kv `interview:<id>`. */
+export interface InterviewRecord {
+  id: string;
+  slug: string;
+  startedAt: string;
+  minutes: number;
+  transcript: InterviewLine[];
+  code: string;
+  tests: InterviewTests;
+  facts: InterviewFacts;
+  scorecard: Scorecard | null;
+  attemptId: string;
+}
+
 export interface Settings {
   dailyGoal: number;
   importDone: boolean;
+  /** How long a mock interview lasts. */
+  interviewMinutes: 25 | 35 | 45;
+  /** Whether the interviewer speaks its lines out loud. */
+  interviewVoice: boolean;
+  /** Whether a "Run examples" button shows during a mock interview. */
+  interviewRun: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dailyGoal: 1, importDone: false };
+export const DEFAULT_SETTINGS: Settings = {
+  dailyGoal: 1,
+  importDone: false,
+  interviewMinutes: 35,
+  interviewVoice: true,
+  interviewRun: false,
+};
