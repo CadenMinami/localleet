@@ -46,3 +46,15 @@ test('white on the failed-confirm red reaches 4.5:1', () => {
   expect(fill).toBe('#d42a2a');
   expect(contrast('#ffffff', fill!)).toBeGreaterThanOrEqual(4.5);
 });
+
+test('coloured text reaches 4.5:1 on its own wash and on white in light mode', () => {
+  // Selected chips, tags, banners and the Path/Cards switch put coloured text on the matching wash.
+  for (const tone of ['green', 'blue', 'red']) {
+    const text = token(lightTokens, `${tone}-text`);
+    expect(contrast(text, token(lightTokens, `${tone}-wash`)), `--${tone}-text on --${tone}-wash`).toBeGreaterThanOrEqual(4.5);
+  }
+  // Orange has no wash; it is small text on the page (the streak, a low clock, a "No hire" badge).
+  for (const tone of ['green', 'blue', 'red', 'orange', 'gold', 'purple']) {
+    expect(contrast(token(lightTokens, `${tone}-text`), token(lightTokens, 'surface')), `--${tone}-text on white`).toBeGreaterThanOrEqual(4.5);
+  }
+});

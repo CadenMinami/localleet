@@ -44,13 +44,14 @@
   /* Cream, behind the "Last time" note on a problem you've done before. */
   --cream-wash: #fff7d6;
   /* Bright green and blue are too faint for small text on white, so text uses
-     these darker versions. In dark mode the bright ones read fine. */
-  --green-text: #3a8200;
-  --blue-text: #0a78ad;
-  --red-text: #d42a2a;
+     these darker versions. In dark mode the bright ones read fine. Each is dark
+     enough to read on its own wash above too (at least 4.6:1), not just on white. */
+  --green-text: #357700;
+  --blue-text: #096e9f;
+  --red-text: #c92626;
   /* Same idea for the gold, orange and purple used as text (XP, streak, level). */
   --gold-text: #9c6b00;
-  --orange-text: #cc6d00;
+  --orange-text: #b35f00;
   --purple-text: #9b55d6;
   /* The label of the page you're on in the nav. It sits on the blue wash, where
      --blue-text is a little faint, so it gets a deeper blue (6.1:1). */
