@@ -1,5 +1,5 @@
 // Small builders for test data.
-import type { Attempt, Bundle, Difficulty, KvRecord, Problem } from '../domain/types';
+import type { Attempt, Bundle, Difficulty, InterviewRecord, KvRecord, Problem } from '../domain/types';
 
 let counter = 0;
 
@@ -33,4 +33,19 @@ export function smallBundle(): Bundle {
 /** A kv snapshot from plain key/value pairs, all with the same update time. */
 export function kvMap(record: Record<string, unknown>): Map<string, KvRecord> {
   return new Map(Object.entries(record).map(([key, value]) => [key, { key, value, updatedAt: '2026-12-14T12:00:00.000Z' }]));
+}
+
+/** A finished, not yet graded mock interview on p1. */
+export function interviewRecord(extra: Partial<InterviewRecord> = {}): InterviewRecord {
+  return {
+    id: 'i1', slug: 'p1', startedAt: '2026-12-15T18:00:00.000Z', minutes: 35,
+    transcript: [
+      { at: 5, who: 'interviewer', text: 'Walk me through your idea.' },
+      { at: 20, who: 'you', text: 'I will use a hash map.' },
+    ],
+    code: 'class Solution:\n    pass\n',
+    tests: { passed: 4, total: 5, firstFailure: 'Input [3, 3], 6' },
+    facts: { durationSec: 1880, firstCodeSec: 192, longestSilenceSec: 75, talkShare: 0.42, questionsAsked: 2, complexityStated: true, ranCode: 0 },
+    scorecard: null, attemptId: 'a1', ...extra,
+  };
 }

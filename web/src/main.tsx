@@ -32,6 +32,7 @@ import { ImportChecklist } from './ui/ImportChecklist';
 import { ReviewSheet } from './ui/ReviewSheet';
 import { SettingsScreen } from './ui/SettingsScreen';
 import { ProblemsScreen } from './ui/ProblemsScreen';
+import { InterviewHistory } from './ui/InterviewHistory';
 
 async function start(): Promise<void> {
   const root = document.getElementById('app')!;
@@ -65,6 +66,7 @@ async function start(): Promise<void> {
         review: () => <ReviewSheet />,
         settings: () => <SettingsScreen />,
         hints: (props) => <HintPanel {...props} />,
+        interviews: () => <InterviewHistory />,
         import: () => <ImportChecklist onDone={() => { location.hash = '#/'; }} />,
       }} />
     </Services.Provider>,

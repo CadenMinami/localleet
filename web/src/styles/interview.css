@@ -1,7 +1,7 @@
 /* ---------- mock interview ----------
    Built on the calm solve layout (.screen.solve.calm, .pane, .action-bar). This file
    only adds what an interview has that solving doesn't: the clock, the mic dot, the
-   Talk pane, and the mic check card. */
+   Talk pane, and the mic check card. The report, history and ways in are at the end. */
 
 /* On a phone the interview takes the whole screen, like solving does. */
 @media (max-width: 767px) {
@@ -125,6 +125,98 @@
   .interview .pane.pane-talk { display: flex; flex-direction: column; padding: 0; overflow: hidden; grid-column: 1; grid-row: 2; border-right: 2px solid var(--line); }
   .interview .pane.pane-code { display: flex; flex-direction: column; padding: 0; overflow: hidden; grid-column: 2; grid-row: 1 / span 2; border-bottom: none; }
 }
+
+/* ---------- ways in ---------- */
+
+/* "Mock interview" in the solve header: small and quiet, and only the short word on a
+   phone, so the problem title keeps most of the row. */
+.head-link {
+  flex: none;
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.head-link-long { display: none; }
+@media (min-width: 480px) {
+  .head-link-short { display: none; }
+  .head-link-long { display: inline; }
+}
+
+/* Problems: "Random interview" and "Past interviews" above the filters. */
+.interview-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.interview-row a { min-height: var(--tap); display: inline-flex; align-items: center; font-weight: 700; }
+
+/* ---------- report and history ---------- */
+
+.report-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.report-head h1 { margin: 0; overflow-wrap: anywhere; }
+.report-head p { margin: 0; font-size: var(--text-sm); }
+
+.interview-report { display: grid; gap: var(--space-4); align-content: start; }
+.interview-report .report-head { margin-bottom: 0; }
+/* Flat cards in the calm look, like "Last time". */
+.report-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  min-width: 0;
+}
+.report-card h2 { margin: 0; }
+.report-card p { margin: 0; }
+.report-note { background: var(--cream-wash); border-color: transparent; justify-items: start; }
+
+.report-overall-label { font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
+.report-overall { font-size: var(--text-xl); font-weight: 700; }
+/* Green for a hire, orange for a no; red stays for failing tests. */
+.overall-hire, .overall-leaning_hire { color: var(--green-text); }
+.overall-leaning_no, .overall-no_hire { color: var(--orange-text); }
+
+.report-areas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.report-areas li { display: grid; gap: var(--space-1); padding-top: var(--space-3); border-top: 2px solid var(--line); }
+.report-area-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.report-area-head h3 { margin: 0; font-size: var(--text-base); font-weight: 700; }
+.report-score { font-family: var(--font-code); font-variant-numeric: tabular-nums; font-weight: 500; }
+.report-areas blockquote {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--line-ink);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  font-style: italic;
+}
+.report-next { padding: var(--space-2) var(--space-3); border-radius: var(--radius-small); background: var(--blue-wash); font-weight: 600; }
+
+/* The facts sit two to a row on a phone. */
+.report-facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.report-facts div { display: grid; gap: 2px; }
+.report-facts dt { font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
+.report-facts dd { margin: 0; font-family: var(--font-code); font-variant-numeric: tabular-nums; }
+@media (min-width: 640px) { .report-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.report-transcript summary { display: flex; align-items: center; min-height: var(--tap); font-weight: 700; cursor: pointer; }
+.report-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+
+.report-code {
+  margin: 0;
+  padding: var(--space-3);
+  overflow-x: auto;
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  font-family: var(--font-code);
+  font-size: var(--code-size);
+}
+
+/* History rows reuse the problem list; these colour the verdict tag. */
+.verdict-hire, .verdict-leaning_hire { border-color: var(--green); color: var(--green-text); }
+.verdict-leaning_no, .verdict-no_hire { border-color: var(--orange); color: var(--orange-text); }
+.verdict-unfinished { border-style: dashed; }
 
 @media (prefers-reduced-motion: reduce) {
   .mic-dot.is-sending { animation: none; }

@@ -3,6 +3,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useRoute, type Route } from '../app/router';
+import { InterviewReport } from './InterviewReport';
 import { InterviewScreen } from './InterviewScreen';
 import { SolveScreen, type HintSlotProps } from './SolveScreen';
 
@@ -19,6 +20,7 @@ export interface ScreenSlots {
   review: () => ComponentChildren;
   settings: () => ComponentChildren;
   import: () => ComponentChildren;
+  interviews: () => ComponentChildren;
   hints?: (props: HintSlotProps) => ComponentChildren;
 }
 
@@ -38,7 +40,7 @@ export function App({ screens }: { screens: ScreenSlots }) {
       <main class="main">
         {route.name === 'solve' ? <SolveScreen key={route.slug} slug={route.slug} renderHints={screens.hints} />
           : route.name === 'interview' ? <InterviewScreen key={route.slug} slug={route.slug} />
-          : route.name === 'report' || route.name === 'interviews' ? <ComingSoon />
+          : route.name === 'report' ? <InterviewReport key={route.id} id={route.id} />
           : screens[route.name]()}
       </main>
     </div>
@@ -51,14 +53,4 @@ function navFor(name: Route['name']): Route['name'] {
   if (name === 'import') return 'settings';
   if (name === 'interview' || name === 'interviews' || name === 'report') return 'problems';
   return name;
-}
-
-/** Stands in for the interview report and history until they're built. */
-function ComingSoon() {
-  return (
-    <div class="screen empty-state">
-      <p>Report coming soon.</p>
-      <a href="#/problems">Back to problems</a>
-    </div>
-  );
 }

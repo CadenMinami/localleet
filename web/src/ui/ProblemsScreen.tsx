@@ -3,7 +3,9 @@
 import { useState } from 'preact/hooks';
 import { useServices } from '../app/services';
 import { useProgress } from '../app/progress';
-import { solveHref } from '../app/router';
+import { useKv } from '../app/hooks';
+import { interviewHref, solveHref } from '../app/router';
+import { interviewsFrom, pickRandomInterview } from '../interview/records';
 import { groupBySlug, isSolved } from '../domain/path';
 
 type Status = 'new' | 'solved' | 'due' | 'unwritten';
@@ -11,10 +13,11 @@ type Status = 'new' | 'solved' | 'due' | 'unwritten';
 export function ProblemsScreen() {
   const { bundle } = useServices();
   const progress = useProgress();
+  const kv = useKv();
   const [unit, setUnit] = useState('');
   const [difficulty, setDifficulty] = useState('');
   const [status, setStatus] = useState('');
-  if (!progress) return <div class="screen"><p class="muted">Loading…</p></div>;
+  if (!progress || !kv) return <div class="screen"><p class="muted">Loading…</p></div>;
 
   const bySlug = groupBySlug(progress.attempts);
   const due = new Set(progress.path.dueToday);
@@ -32,6 +35,17 @@ export function ProblemsScreen() {
   return (
     <div class="screen problems-screen">
       <h1>Problems</h1>
+      <div class="interview-row">
+        <button type="button" class="secondary" disabled={!bundle.problems.some((p) => p.authored)}
+                onClick={() => {
+                  // Picked on the tap, so each tap can land somewhere new.
+                  const pick = pickRandomInterview(bundle.problems, interviewsFrom([...kv.values()]));
+                  if (pick) location.hash = interviewHref(pick.slug);
+                }}>
+          Random interview
+        </button>
+        <a class="quiet" href="#/interviews">Past interviews</a>
+      </div>
       <div class="filters">
         <label>Unit
           <select value={unit} onChange={(e) => setUnit((e.target as HTMLSelectElement).value)}>

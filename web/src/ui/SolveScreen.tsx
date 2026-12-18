@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ratingOverridesFrom, settingsFrom, useAttempts, useKv } from '../app/hooks';
+import { interviewHref } from '../app/router';
 import { useServices } from '../app/services';
 import { suggestedRating } from '../domain/schedule';
 import { solvesPerDay, streakState } from '../domain/streak';
@@ -240,6 +241,11 @@ export function SolveScreen({ slug, renderHints }: Props) {
         <a class="back" href="#/" aria-label="Back to the path">‹</a>
         <h1>{problem.title}</h1>
         <span class={`difficulty difficulty-${problem.difficulty}`}>{problem.difficulty}</span>
+        {/* Short on a phone so the title keeps its room; the full words on wider screens. */}
+        <a class="head-link quiet" href={interviewHref(problem.slug)} aria-label="Mock interview">
+          <span class="head-link-short" aria-hidden="true">Interview</span>
+          <span class="head-link-long" aria-hidden="true">Mock interview</span>
+        </a>
       </header>
 
       <div class="solve-tabs" role="tablist" aria-label="Sections">

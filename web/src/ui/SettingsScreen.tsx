@@ -1,10 +1,13 @@
 // Settings: sync with the Mac, the daily goal, which hint model the Mac uses,
-// and reopening the "already done" checklist.
+// reopening the "already done" checklist, and how mock interviews run.
 
 import { useEffect, useState } from 'preact/hooks';
 import { settingsFrom, useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import type { SyncStatus } from '../store/syncClient';
+import type { Settings } from '../domain/types';
+
+const INTERVIEW_MINUTES: Settings['interviewMinutes'][] = [25, 35, 45];
 
 type FetchFn = (url: string) => Promise<Response>;
 
@@ -26,6 +29,12 @@ export function SettingsScreen({ fetchFn = (url) => fetch(url) }: { fetchFn?: Fe
 
   if (!kv) return <div class="screen"><p class="muted">Loading…</p></div>;
   const settings = settingsFrom(kv);
+  // Builds on what's in storage right now, not on what this screen last read, so two
+  // quick changes in a row don't undo each other.
+  const save = async (change: Partial<Settings>) => {
+    const stored = await store.getKv<Partial<Settings>>('settings');
+    await store.putKv('settings', { ...settingsFrom(null), ...(stored ?? {}), ...change });
+  };
 
   return (
     <div class="screen settings-screen">
@@ -49,11 +58,31 @@ export function SettingsScreen({ fetchFn = (url) => fetch(url) }: { fetchFn?: Fe
         <h2>Practice</h2>
         <label class="row">Daily goal
           <select value={String(settings.dailyGoal)}
-                  onChange={(e) => void store.putKv('settings', { ...settings, dailyGoal: Number((e.target as HTMLSelectElement).value) })}>
+                  onChange={(e) => void save({ dailyGoal: Number((e.target as HTMLSelectElement).value) })}>
             {[1, 2, 3, 4, 5].map((n) => <option value={String(n)}>{n} {n === 1 ? 'problem' : 'problems'} a day</option>)}
           </select>
         </label>
         <a class="button secondary" href="#/import">Mark problems you’ve already done</a>
+      </section>
+
+      <section>
+        <h2>Interviews</h2>
+        <label class="row">Interview length
+          <select value={String(settings.interviewMinutes)}
+                  onChange={(e) => void save({ interviewMinutes: Number((e.target as HTMLSelectElement).value) as Settings['interviewMinutes'] })}>
+            {INTERVIEW_MINUTES.map((n) => <option value={String(n)}>{n} minutes</option>)}
+          </select>
+        </label>
+        <label class="check">
+          <input type="checkbox" checked={settings.interviewVoice}
+                 onChange={(e) => void save({ interviewVoice: (e.target as HTMLInputElement).checked })} />
+          Interviewer speaks out loud
+        </label>
+        <label class="check">
+          <input type="checkbox" checked={settings.interviewRun}
+                 onChange={(e) => void save({ interviewRun: (e.target as HTMLInputElement).checked })} />
+          Allow running code during interviews
+        </label>
       </section>
 
       <section>

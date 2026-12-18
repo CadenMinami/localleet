@@ -216,6 +216,11 @@ test('a draft is saved and comes back when the problem is reopened', async () =>
   await waitFor(async () => expect(await store.getKv('draft:two-sum')).toBe('class Solution: draft'), { timeout: 2000 });
 });
 
+test('the header links to a mock interview on this problem', async () => {
+  setup(() => ({ timedOut: true }));
+  expect((await screen.findByRole('link', { name: 'Mock interview' })).getAttribute('href')).toBe('#/interview/two-sum');
+});
+
 test('the statement renders with formatting and links to the original', async () => {
   setup(() => ({ timedOut: true }));
   expect((await screen.findByText('two')).tagName).toBe('STRONG');
