@@ -1,11 +1,17 @@
-"""The /api/interview routes. For now: whether speech works, and turning audio into text."""
+"""The /api/interview routes: whether speech works, turning audio into text, and the interviewer's replies."""
 import asyncio
 
 import numpy as np
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from leetlocal_server.hints.provider import HintProvider, HintUnavailable
 from leetlocal_server.interview.stt import Transcriber, drop_hallucination
+from leetlocal_server.interview.turn import (
+    TurnRequest,
+    build_turn_messages,
+    clean_turn_reply,
+)
 
 router = APIRouter()
 
@@ -13,6 +19,8 @@ router = APIRouter()
 MAX_SAMPLES = 480_000
 # Each float32 sample is 4 bytes.
 BYTES_PER_SAMPLE = 4
+# Seconds to wait for a whole interviewer reply. A spoken reply that comes later than this is useless.
+TURN_TIMEOUT: float = 30
 
 
 @router.get("/api/interview/status")
@@ -35,5 +43,25 @@ async def transcribe(request: Request) -> dict[str, str] | JSONResponse:
     # frombuffer gives a read-only view of the bytes; copy so Whisper gets a normal array.
     audio = np.frombuffer(body, dtype="<f4").copy()
     # Whisper is slow and blocking, so run it off the event loop. The audio lives only in memory.
-    text = await asyncio.to_thread(transcriber.transcribe, audio)
+    # If Whisper itself breaks (no cached model while offline, an MLX error), say so clearly
+    # rather than failing with a bare 500. Whisper can raise almost anything, so catch it all here.
+    try:
+        text = await asyncio.to_thread(transcriber.transcribe, audio)
+    except Exception:  # noqa: BLE001
+        return JSONResponse({"error": "speech_failed"}, status_code=503)
     return {"text": drop_hallucination(text)}
+
+
+@router.post("/api/interview/turn", response_model=None)
+async def turn(req: TurnRequest, request: Request) -> dict[str, str] | JSONResponse:
+    provider: HintProvider = request.app.state.hint_provider
+    # The reply is a sentence or two, so wait for all of it. An unreachable or slow model is a 503,
+    # and the app carries on with the interview without the interviewer's line.
+    async def collect() -> str:
+        return "".join([piece async for piece in provider.stream(build_turn_messages(req))])
+
+    try:
+        reply = await asyncio.wait_for(collect(), TURN_TIMEOUT)
+    except (HintUnavailable, TimeoutError):
+        return JSONResponse({"error": "interview_model_unreachable"}, status_code=503)
+    return {"text": clean_turn_reply(reply, req.mode)}

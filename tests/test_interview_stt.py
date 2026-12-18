@@ -94,6 +94,19 @@ def test_hallucination_dropped(tmp_path: Path) -> None:
     assert r.json() == {"text": ""}
 
 
+class BrokenTranscriber(FakeTranscriber):
+    """Says it's available, then fails, like Whisper with no cached model and no internet."""
+
+    def transcribe(self, audio: np.ndarray) -> str:
+        raise RuntimeError("model download failed")
+
+
+def test_transcribe_failure_is_503(tmp_path: Path) -> None:
+    r = post_audio(BrokenTranscriber(), tmp_path, np.zeros(16000, np.float32).tobytes())
+    assert r.status_code == 503
+    assert r.json() == {"error": "speech_failed"}
+
+
 def test_whisper_available_false_without_package(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a, **k: None)
     assert WhisperTranscriber().available() is False
