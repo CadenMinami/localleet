@@ -30,7 +30,11 @@ class OllamaProvider:
                 async for line in response.aiter_lines():
                     if not line.strip():
                         continue
-                    content = json.loads(line).get("message", {}).get("content", "")
+                    # A garbled line means the reply can't be trusted, so treat it like no reply.
+                    try:
+                        content = json.loads(line).get("message", {}).get("content", "")
+                    except json.JSONDecodeError as exc:
+                        raise HintUnavailable(f"Ollama sent a line that isn't JSON: {exc}") from exc
                     if content:
                         yield content
         except httpx.HTTPError as exc:

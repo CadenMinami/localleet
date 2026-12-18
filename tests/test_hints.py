@@ -124,3 +124,12 @@ async def test_ollama_provider_unreachable_or_missing_model_raises_hint_unavaila
         [c async for c in _ollama(refused).stream([])]
     with pytest.raises(HintUnavailable):
         [c async for c in _ollama(lambda r: httpx.Response(404, json={"error": "model not found"})).stream([])]
+
+
+async def test_ollama_provider_bad_json_line_raises_hint_unavailable() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        good = json.dumps({"message": {"role": "assistant", "content": "Hi"}, "done": False})
+        return httpx.Response(200, content=good + "\n{not json\n")
+
+    with pytest.raises(HintUnavailable):
+        [c async for c in _ollama(handler).stream([])]
