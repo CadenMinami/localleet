@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Literal, cast, get_args
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from leetlocal_server.hints.provider import ChatMessage
 from leetlocal_server.hints.run_note import _shorten, looks_like_code  # pyright: ignore[reportPrivateUsage]
@@ -84,7 +84,7 @@ class Facts(BaseModel):
     durationSec: float
     firstCodeSec: float | None
     longestSilenceSec: float
-    talkShare: float  # share of the talking done by the candidate, 0 to 1
+    talkShare: float = Field(ge=0, le=1)  # share of the talking done by the candidate
     questionsAsked: int
     complexityStated: bool
     ranCode: int = 0
@@ -126,8 +126,15 @@ def reference_solution(problems_dir: Path, slug: str) -> str | None:
     path = next(problems_dir.glob(f"*/{slug}.yaml"), None)
     if path is None:
         return None
-    solution = yaml.safe_load(path.read_text()).get("solution")
-    return solution if isinstance(solution, str) else None
+    # A broken or half-written problem file means "no reference", not a server crash.
+    try:
+        data: Any = yaml.safe_load(path.read_text())
+    except yaml.YAMLError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    solution: Any = cast(dict[str, Any], data).get("solution")
+    return solution if isinstance(solution, str) and solution.strip() else None
 
 
 def _speaker(who: str) -> str:

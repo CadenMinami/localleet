@@ -314,3 +314,18 @@ def test_slow_model_is_503(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(routes, "GRADE_TIMEOUT", 0.05)
     r = post_grade(HangingProvider(), tmp_path)
     assert r.status_code == 503 and r.json() == {"error": "interview_model_unreachable"}
+
+
+@pytest.mark.parametrize("text", ["", "- just\n- a list\n", "slug: x\n", "solution: ''\n", "solution: 42\n",
+                                  "solution: [unclosed\n"])
+def test_reference_is_none_for_broken_yaml(tmp_path: Path, text: str) -> None:
+    (tmp_path / "unit").mkdir()
+    (tmp_path / "unit" / "broken.yaml").write_text(text)
+    assert reference_solution(tmp_path, "broken") is None
+
+
+@pytest.mark.parametrize("share", [-0.1, 1.5])
+def test_talk_share_out_of_range_is_422(tmp_path: Path, share: float) -> None:
+    provider = ScriptedProvider([reply()])
+    r = post_grade(provider, tmp_path, facts={**BODY["facts"], "talkShare": share})
+    assert r.status_code == 422 and provider.seen == []
