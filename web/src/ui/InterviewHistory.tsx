@@ -3,13 +3,15 @@
 import { useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import { reportHref } from '../app/router';
-import { OVERALL_WORD, interviewsFrom, isGradable, isUnfinished } from '../interview/records';
+import { OVERALL_WORD, interviewsFrom, isGradable, isPythonUnavailable, isUnfinished } from '../interview/records';
 import type { InterviewRecord } from '../domain/types';
 import { dateOf } from './InterviewReport';
 
 /** The verdict tag on a row: the overall word once graded, or why there isn't one. */
 function verdictOf(record: InterviewRecord): string {
   if (isUnfinished(record)) return 'Not finished';
+  // Python never ran, so there was nothing to test or grade.
+  if (isPythonUnavailable(record)) return 'Not tested';
   return record.scorecard ? OVERALL_WORD[record.scorecard.overall] : 'Not graded';
 }
 

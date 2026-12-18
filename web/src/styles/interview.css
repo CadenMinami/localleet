@@ -200,12 +200,29 @@
 .report-facts dd { margin: 0; font-family: var(--font-code); font-variant-numeric: tabular-nums; }
 @media (min-width: 640px) { .report-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
-.report-transcript summary { display: flex; align-items: center; min-height: var(--tap); font-weight: 700; cursor: pointer; }
+/* The summary is a full-height tap target. display: flex hides the browser's own marker,
+   so it draws a chevron that turns when open, plus a "Show" / "Hide" word on the right. */
+.report-transcript summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); font-weight: 700; cursor: pointer; list-style: none; }
+.report-transcript summary::-webkit-details-marker { display: none; }
+.report-transcript summary::before {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease;
+}
+.report-transcript[open] summary::before { transform: rotate(45deg); }
+.report-toggle { margin-left: auto; font-size: var(--text-sm); font-weight: 600; color: var(--blue-text); }
 .report-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 
+/* Code keeps its line breaks and never wraps, since wrapping breaks Python's indentation;
+   long lines scroll sideways instead. */
 .report-code {
   margin: 0;
   padding: var(--space-3);
+  white-space: pre;
   overflow-x: auto;
   border-radius: var(--radius-small);
   background: var(--bg);
@@ -218,6 +235,10 @@
 .verdict-leaning_no, .verdict-no_hire { border-color: var(--orange); color: var(--orange-text); }
 .verdict-unfinished { border-style: dashed; }
 
+/* "Interviewer is thinking…" sits just above the type-instead row while the edge case loads. */
+.interview-thinking { margin: 0; padding: 0 var(--space-4) var(--space-2); font-size: var(--text-sm); font-style: italic; }
+
 @media (prefers-reduced-motion: reduce) {
   .mic-dot.is-sending { animation: none; }
+  .report-transcript summary::before { transition: none; }
 }

@@ -135,25 +135,37 @@ function Report({ record }: { record: InterviewRecord }) {
         <Facts record={record} facts={record.facts} />
       </section>
 
-      <details class="report-card report-transcript">
-        <summary>Transcript</summary>
-        {record.transcript.length === 0 ? <p class="muted">Nothing was said.</p> : (
-          <ol class="report-lines">
-            {record.transcript.map((line) => (
-              <li class={`line line-${line.who}`}>
-                <span class="line-who">{line.who === 'you' ? 'You' : 'Interviewer'}, {minSec(line.at)}{line.typed ? ', typed' : ''}</span>
-                <p>{line.text}</p>
-              </li>
-            ))}
-          </ol>
-        )}
-      </details>
+      <TranscriptCard record={record} />
 
       <section class="report-card">
         <h2>Your code</h2>
         <pre class="report-code">{record.code}</pre>
       </section>
     </div>
+  );
+}
+
+/** The whole conversation, folded away until asked for. The summary says Show or Hide so it
+ *  reads as something to tap, not a heading. */
+function TranscriptCard({ record }: { record: InterviewRecord }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details class="report-card report-transcript" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>
+        <span>Transcript</span>
+        <span class="report-toggle">{open ? 'Hide' : 'Show'}</span>
+      </summary>
+      {record.transcript.length === 0 ? <p class="muted">Nothing was said.</p> : (
+        <ol class="report-lines">
+          {record.transcript.map((line) => (
+            <li class={`line line-${line.who}`}>
+              <span class="line-who">{line.who === 'you' ? 'You' : 'Interviewer'}, {minSec(line.at)}{line.typed ? ', typed' : ''}</span>
+              <p>{line.text}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </details>
   );
 }
 

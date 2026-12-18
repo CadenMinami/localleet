@@ -1,4 +1,6 @@
-import { fireEvent, screen, waitFor } from '@testing-library/preact';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { act, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { InterviewReport } from './InterviewReport';
 import type { InterviewDeps } from '../app/services';
 import type { GradeRequest } from '../interview/interviewClient';
@@ -124,6 +126,28 @@ test('the transcript is collapsed and the code is read-only', async () => {
   expect((summary.closest('details') as HTMLDetailsElement).open).toBe(false);
   expect(screen.getByText('Walk me through your idea.')).toBeTruthy();
   expect(document.querySelector('pre')?.textContent).toBe('class Solution:\n    pass\n');
+});
+
+test('the transcript summary says Show, then Hide once opened', async () => {
+  await setup(interviewRecord({ scorecard }));
+  const details = (await screen.findByText('Transcript')).closest('details') as HTMLDetailsElement;
+  const summary = details.querySelector('summary') as HTMLElement;
+  expect(summary.textContent).toContain('Show');
+  details.open = true;
+  await act(async () => { details.dispatchEvent(new Event('toggle')); });
+  expect(summary.textContent).toContain('Hide');
+  expect(summary.textContent).not.toContain('Show');
+});
+
+test('the transcript has a visible marker and the code keeps its indentation', () => {
+  const css = readFileSync(join(__dirname, '../styles/interview.css'), 'utf8');
+  const rule = (selector: string) => css.match(new RegExp(`${selector.replace(/[.[\]:]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
+  // Long lines scroll sideways instead of wrapping, which would break Python's indentation.
+  expect(rule('.report-code')).toMatch(/white-space:\s*pre;/);
+  expect(rule('.report-code')).toMatch(/overflow-x:\s*auto;/);
+  expect(rule('.report-code')).toMatch(/font-size:\s*var\(--code-size\);/);
+  // The summary draws its own chevron, since display: flex hides the browser's.
+  expect(rule('.report-transcript summary::before')).toMatch(/content:/);
 });
 
 test('an unknown id says so and links to past interviews', async () => {
