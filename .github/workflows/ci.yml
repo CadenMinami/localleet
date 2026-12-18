@@ -1,0 +1,45 @@
+# Runs every check on GitHub's machines, so a broken push or pull request
+# shows a red cross instead of waiting for someone to run the tests by hand.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch cancels the older run, which is now out of date.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Python 3.11 is the oldest version the README supports.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Python venv and web dependencies. Speech-to-text is left out:
+      # it only runs on Apple silicon, and its one test skips itself.
+      - name: Install
+        run: make setup
+
+      - name: Python lint, types and tests
+        run: make check
+
+      # Packs the problems and builds the app, which also type-checks the web code.
+      - name: Build
+        run: make build
+
+      - name: Web tests
+        run: make web-test
