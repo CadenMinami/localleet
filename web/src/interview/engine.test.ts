@@ -306,6 +306,23 @@ describe('follow-ups', () => {
     expect(engine.transcript.at(-1)).toMatchObject({ who: 'interviewer', text: THANKS });
   });
 
+  it('says it is thinking only while the edge case is being fetched', async () => {
+    const { engine, turns } = setup();
+    expect(engine.thinking).toBe(false);
+    engine.done();
+    // The complexity question is asked straight away, so nothing to wait for.
+    expect(engine.thinking).toBe(false);
+    engine.next();
+    expect(engine.thinking).toBe(true);
+    turns.at(-1)!.resolve('Any duplicates?');
+    await flush();
+    expect(engine.thinking).toBe(false);
+    engine.next();
+    engine.next();
+    expect(engine.phase).toBe('finished');
+    expect(engine.thinking).toBe(false);
+  });
+
   it('skips the complexity question when it was already stated', async () => {
     const { engine, said, turns } = setup();
     engine.heard('this is O(n) with a hash map', 3);

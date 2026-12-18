@@ -101,6 +101,8 @@ export class InterviewEngine {
   get transcript(): InterviewLine[] { return this.lines; }
   get remainingSec(): number { return Math.max(0, this.totalSec - this.elapsedSec()); }
   get followUp(): number | null { return this.current; }
+  /** True while a wrap-up question is chosen but not said yet: the edge case is still loading. */
+  get thinking(): boolean { return this._phase === 'wrapup' && this.current !== null && !this.askedCurrent; }
 
   /** Calls `fn` whenever the state changes. Returns a function that stops it. */
   subscribe(fn: () => void): () => void {

@@ -36,6 +36,8 @@ const MUTED_POLL_MS = 250;
 const LOW_SEC = 300;
 /** How long to let the interviewer finish its last line before opening the report. */
 const LAST_LINE_WAIT_MS = 6000;
+/** How long the end waits for speech that is still being written out on the Mac. */
+const LAST_SPEECH_WAIT_MS = 10_000;
 /** A record that hasn't been tested yet. History reads `total: 0` as "Not finished". */
 const NO_TESTS: InterviewTests = { passed: 0, total: 0, firstFailure: null };
 
@@ -43,6 +45,12 @@ const MIC_LABEL: Record<MicState, string> = {
   listening: 'Mic: listening',
   muted: 'Mic: muted while the interviewer talks',
   sending: 'Mic: sending what you said',
+};
+
+/** Why the mic check heard nothing back, when the Mac's speech-to-text didn't answer. */
+const MIC_CHECK_LOST: Record<'mac' | 'speech', string> = {
+  speech: 'Speech-to-text failed on the Mac. The Whisper model may still need to download: run the server once while online.',
+  mac: 'Lost the Mac. Is the server running?',
 };
 
 const MIC_ERROR: Record<'denied' | 'unsupported', string> = {
@@ -148,8 +156,13 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
   const transcriptEnd = useRef<HTMLLIElement | null>(null);
   // The record's fixed parts, set when the interview starts.
   const session = useRef<{ id: string; startedAt: string; minutes: number } | null>(null);
-  // Set once the interview has ended, so drafts and late speech stop.
+  // Set once the interview has ended, so drafts stop.
   const ended = useRef(false);
+  // Set once the finished record is built. Speech still being written out when the interview
+  // ends keeps reaching the transcript until then, so your last answer isn't lost.
+  const recordBuilt = useRef(false);
+  // Transcriptions still on their way back from the Mac, so the end can wait for them.
+  const pending = useRef(new Set<Promise<unknown>>());
   // The final test results and the stored attempt, kept so a failed save can be retried
   // without running the tests or storing the attempt twice.
   /** The final run. `counted` is false when Python never ran, so no attempt is stored. */
@@ -193,17 +206,21 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
 
   /** One finished sentence from the mic: write it out, then hand it to the mic check or the engine. */
   const onSegment = async (audio: Float32Array, durationSec: number) => {
-    if (!deps || ended.current) return;
+    // Once you've left, no audio goes to the Mac at all.
+    if (!deps || !mounted.current || recordBuilt.current) return;
     setSending((n) => n + 1);
     let text: string;
+    const request = deps.transcribe(audio);
+    pending.current.add(request);
     try {
-      text = await deps.transcribe(audio);
+      text = await request;
     } catch {
       text = 'unreachable';
     } finally {
+      pending.current.delete(request);
       setSending((n) => n - 1);
     }
-    if (!mounted.current || ended.current) return;
+    if (!mounted.current || recordBuilt.current) return;
     if (text === 'unreachable' || text === 'unavailable') {
       setLost(text === 'unavailable' ? 'speech' : 'mac');
       return;
@@ -337,8 +354,11 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
     ended.current = true;
     setFinishing(true);
     setConfirmLeave(false);
+    // Stopping the mic hands over whatever you were still saying. Give it, and anything
+    // else still being written out, a moment to reach the transcript.
     capture.current?.stop();
     capture.current = null;
+    await atMost(Promise.allSettled([...pending.current]).then(() => {}), LAST_SPEECH_WAIT_MS);
     const finalCode = codeRef.current;
     // Python failing to load is the device's fault, not yours, so check it loads first.
     const pythonLoads = () => runner.warmUp().then(() => true, () => false);
@@ -356,6 +376,7 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
     }
     const passed = tests.total > 0 && tests.passed === tests.total && tests.firstFailure === null;
     finalTests.current = { tests, passed, code: finalCode, counted: tests !== PYTHON_DOWN };
+    recordBuilt.current = true;
     await save();
   }
 
@@ -456,7 +477,7 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
           {micError && <p class="error-text" role="alert">{MIC_ERROR[micError]}</p>}
           {heardText ? <p class="mic-heard">I heard: {heardText}</p>
             : micOn ? <p class="muted">Listening… say something.</p> : null}
-          {lostLine}
+          {lost && <p class="interview-lost" role="alert">{MIC_CHECK_LOST[lost]}</p>}
           <div class="gate-actions">
             <button type="button" class="secondary" disabled={micStarting || micOn} onClick={() => void startMic()}>Start mic check</button>
             {(micOn || heardText) && (
@@ -518,6 +539,7 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
               </li>
             ))}
           </ol>
+          {engine.thinking && <p class="interview-thinking muted" role="status">Interviewer is thinking…</p>}
           <form class="type-instead" onSubmit={sendTyped}>
             <label for="type-instead" class="visually-hidden">Type instead</label>
             <input id="type-instead" type="text" placeholder="Type instead" autocomplete="off" value={typed}

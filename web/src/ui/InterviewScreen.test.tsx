@@ -35,6 +35,10 @@ interface Opts {
   runAll?: () => Promise<RunOutcome>;
   /** Stands in for loading Python. */
   warmUp?: () => Promise<void>;
+  /** Replaces the queued `heard` answers, to hold a transcription open. */
+  transcribe?: () => Promise<string>;
+  /** Makes stopping the mic hand over one last sentence, as the real capture does. */
+  stopFlushes?: boolean;
 }
 
 let n = 0;
@@ -46,11 +50,16 @@ async function setup(opts: Opts = {}) {
   const runs: string[] = [];
   const spoken: string[] = [];
   let onSegment: ((audio: Float32Array, durationSec: number) => void) | null = null;
-  const capture = { stop: vi.fn() };
+  const capture = { stop: vi.fn(() => { if (opts.stopFlushes) onSegment?.(new Float32Array(16000), 1); }) };
+  const transcribeCalls = { count: 0 };
   const speaker = { speaking: false, say: vi.fn(async (text: string) => { spoken.push(text); }), cancel: vi.fn() };
   const interview: InterviewDeps = {
     status: async () => opts.status ?? { speech: true, model: 'm' },
-    transcribe: async () => heard.shift() ?? '',
+    transcribe: async () => {
+      transcribeCalls.count += 1;
+      if (opts.transcribe && heard.length === 0) return opts.transcribe();
+      return heard.shift() ?? '';
+    },
     turn: async (req) => { turns.push(req); return opts.turn ? opts.turn(req) : 'unreachable'; },
     grade: async () => 'unreachable',
     startCapture: async (fn) => {
@@ -78,7 +87,7 @@ async function setup(opts: Opts = {}) {
   const speak = async () => {
     await act(async () => { onSegment?.(new Float32Array(16000), 1); });
   };
-  return { store, turns, runs, spoken, capture, speaker, speak, ...view };
+  return { store, turns, runs, spoken, capture, speaker, speak, transcribeCalls, ...view };
 }
 
 /** Run the mic check (hearing the first queued line) and start the interview. */
@@ -387,4 +396,66 @@ test('a crash in your own code still counts when Python is fine', async () => {
   await waitFor(() => expect(location.hash).toMatch(/^#\/report\//));
   expect((await s.store.allAttempts())[0]).toMatchObject({ passed: false, rating: 'failed' });
   expect((await storedRecord(s.store))?.tests.total).toBe(1);
+});
+
+test('speech still being written out when the interview ends makes it into the record', async () => {
+  // One sentence is mid-transcription when the last follow-up is skipped, and stopping the
+  // mic hands over one more. Both finish only after the third "Next question" tap.
+  const late = [deferred<string>(), deferred<string>()];
+  let next = 0;
+  const s = await setup({ heard: ['hello'], transcribe: () => late[next++].promise, stopFlushes: true });
+  await startInterview(s);
+  await s.speak();
+  await finishInterview();
+  await waitFor(() => expect(s.capture.stop).toHaveBeenCalled());
+  await act(async () => {
+    late[0].resolve('I think the empty case returns nothing.');
+    late[1].resolve('And I would test duplicates.');
+  });
+  await waitFor(() => expect(location.hash).toMatch(/^#\/report\//));
+  const texts = (await storedRecord(s.store))?.transcript.map((l) => l.text) ?? [];
+  expect(texts).toContain('I think the empty case returns nothing.');
+  expect(texts).toContain('And I would test duplicates.');
+});
+
+test('audio that arrives after leaving is never sent to the Mac', async () => {
+  const s = await setup({ heard: ['hello'] });
+  await startInterview(s);
+  s.unmount();
+  await afterCleanup(s);
+  const before = s.transcribeCalls.count;
+  await s.speak();
+  expect(s.transcribeCalls.count).toBe(before);
+});
+
+test('broken speech-to-text during the mic check says why', async () => {
+  const s = await setup({ heard: ['unavailable'] });
+  fireEvent.click(await screen.findByRole('button', { name: 'Start mic check' }));
+  await waitFor(() => expect(screen.getByText('Listening… say something.')).toBeTruthy());
+  await s.speak();
+  expect(await screen.findByText('Speech-to-text failed on the Mac. The Whisper model may still need to download: run the server once while online.')).toBeTruthy();
+  expect(screen.getByText('Listening… say something.')).toBeTruthy();
+});
+
+test('losing the Mac during the mic check says so', async () => {
+  const s = await setup({ heard: ['unreachable'] });
+  fireEvent.click(await screen.findByRole('button', { name: 'Start mic check' }));
+  await waitFor(() => expect(screen.getByText('Listening… say something.')).toBeTruthy());
+  await s.speak();
+  expect(await screen.findByText('Lost the Mac. Is the server running?')).toBeTruthy();
+});
+
+test('Talk shows the interviewer thinking while the edge case loads', async () => {
+  const edge = deferred<string>();
+  const s = await setup({ heard: ['hello'], turn: (req) => (req.mode === 'edge_case' ? edge.promise : 'ok') });
+  await startInterview(s);
+  fireEvent.click(screen.getByRole('button', { name: "I'm done" }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Talk' }));
+  await screen.findByText("What's the time and space complexity of your solution?");
+  expect(screen.queryByText('Interviewer is thinking…')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
+  expect(await screen.findByText('Interviewer is thinking…')).toBeTruthy();
+  await act(async () => { edge.resolve('What if both numbers are equal?'); });
+  expect(await screen.findByText('What if both numbers are equal?')).toBeTruthy();
+  expect(screen.queryByText('Interviewer is thinking…')).toBeNull();
 });
