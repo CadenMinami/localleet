@@ -3,7 +3,7 @@
 import { useKv } from '../app/hooks';
 import { useServices } from '../app/services';
 import { reportHref } from '../app/router';
-import { OVERALL_WORD, interviewsFrom, isUnfinished } from '../interview/records';
+import { OVERALL_WORD, interviewsFrom, isGradable, isUnfinished } from '../interview/records';
 import type { InterviewRecord } from '../domain/types';
 import { dateOf } from './InterviewReport';
 
@@ -33,7 +33,7 @@ export function InterviewHistory() {
               <a href={reportHref(r.id)}>
                 <span class="problem-title">{titleOf.get(r.slug) ?? r.slug}</span>
                 <span class="problem-meta">
-                  {dateOf(r.startedAt)}{isUnfinished(r) ? '' : `, ${r.tests.passed}/${r.tests.total} tests`}
+                  {dateOf(r.startedAt)}{!isGradable(r) ? '' : `, ${r.tests.passed}/${r.tests.total} tests`}
                 </span>
                 <span class={`status verdict-${r.scorecard?.overall ?? (isUnfinished(r) ? 'unfinished' : 'ungraded')}`}>{verdictOf(r)}</span>
               </a>

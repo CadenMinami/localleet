@@ -130,3 +130,12 @@ test('an unknown id says so and links to past interviews', async () => {
   expect(await screen.findByText("There's no interview with that id.")).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Past interviews' }).getAttribute('href')).toBe('#/interviews');
 });
+
+test("when Python couldn't run, the report says so and doesn't grade", async () => {
+  const rec = interviewRecord({ tests: { passed: 0, total: 0, firstFailure: "Python couldn't run the tests on this device." }, attemptId: '' });
+  const { interview } = await setup(rec);
+  expect(await screen.findByText("Python couldn't run the tests on this device, so this interview wasn't graded or counted. Reload the app and try again.")).toBeTruthy();
+  expect(screen.queryByText('Not finished')).toBeNull();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(interview.grade).not.toHaveBeenCalled();
+});

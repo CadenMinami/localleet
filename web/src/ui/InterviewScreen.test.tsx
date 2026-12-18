@@ -33,6 +33,8 @@ interface Opts {
   outcome?: RunOutcome;
   /** Stands in for the final run of every test, to hold it open. */
   runAll?: () => Promise<RunOutcome>;
+  /** Stands in for loading Python. */
+  warmUp?: () => Promise<void>;
 }
 
 let n = 0;
@@ -59,7 +61,7 @@ async function setup(opts: Opts = {}) {
     speaker,
   };
   const runner = {
-    warmUp: async () => {},
+    warmUp: opts.warmUp ?? (async () => {}),
     runTests: async (_c: string, _p: Problem, which: 'examples' | 'all') => {
       runs.push(which);
       if (which === 'all' && opts.runAll) return opts.runAll();
@@ -348,4 +350,41 @@ test('every 15 seconds the draft catches up with the transcript and code', async
     expect(draft?.code).toBe('class Solution:\n    seen = {}\n');
     expect(draft).toMatchObject({ scorecard: null, attemptId: '', tests: { passed: 0, total: 0, firstFailure: null } });
   });
+});
+
+test("when Python can't load, the interview is saved but not counted", async () => {
+  const s = await setup({ heard: ['hello'], warmUp: async () => { throw new Error('Failed to fetch dynamically imported module pyodide.asm.mjs'); } });
+  await startInterview(s);
+  await finishInterview();
+  await waitFor(() => expect(location.hash).toMatch(/^#\/report\//));
+  expect(await s.store.allAttempts()).toHaveLength(0);
+  expect(s.runs).not.toContain('all');
+  expect(await storedRecord(s.store)).toMatchObject({
+    attemptId: '', scorecard: null,
+    tests: { passed: 0, total: 0, firstFailure: "Python couldn't run the tests on this device." },
+  });
+});
+
+test('a crash from Python failing to load mid-run is not counted either', async () => {
+  // Python seems fine at first, then the final run crashes loading it, and it won't load again.
+  let warmUps = 0;
+  const s = await setup({
+    heard: ['hello'],
+    outcome: { timedOut: false, results: [], crashed: 'TypeError: Failed to fetch dynamically imported module: /pyodide/pyodide.asm.mjs' },
+    warmUp: async () => { if (++warmUps > 2) throw new Error('Failed to fetch'); },
+  });
+  await startInterview(s);
+  await finishInterview();
+  await waitFor(() => expect(location.hash).toMatch(/^#\/report\//));
+  expect(await s.store.allAttempts()).toHaveLength(0);
+  expect((await storedRecord(s.store))?.tests).toEqual({ passed: 0, total: 0, firstFailure: "Python couldn't run the tests on this device." });
+});
+
+test('a crash in your own code still counts when Python is fine', async () => {
+  const s = await setup({ heard: ['hello'], outcome: { timedOut: false, results: [], crashed: 'pyodide: RecursionError' } });
+  await startInterview(s);
+  await finishInterview();
+  await waitFor(() => expect(location.hash).toMatch(/^#\/report\//));
+  expect((await s.store.allAttempts())[0]).toMatchObject({ passed: false, rating: 'failed' });
+  expect((await storedRecord(s.store))?.tests.total).toBe(1);
 });

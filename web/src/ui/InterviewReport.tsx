@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useKv } from '../app/hooks';
 import { useServices } from '../app/services';
-import { OVERALL_WORD, interviewFrom, isUnfinished } from '../interview/records';
+import { OVERALL_WORD, interviewFrom, isGradable, isPythonUnavailable, isUnfinished } from '../interview/records';
 import type { AreaName, InterviewFacts, InterviewRecord, Scorecard } from '../domain/types';
 
 type Grading = 'idle' | 'grading' | 'unreachable' | 'unreadable';
@@ -51,6 +51,8 @@ function Report({ record }: { record: InterviewRecord }) {
   const problem = bundle.problems.find((p) => p.slug === record.slug);
   const title = problem?.title ?? record.slug;
   const unfinished = isUnfinished(record);
+  const noPython = isPythonUnavailable(record);
+  const gradable = isGradable(record);
 
   // The scorecard just graded here shows straight away, before the store catches up.
   const [fresh, setFresh] = useState<Scorecard | null>(null);
@@ -81,10 +83,10 @@ function Report({ record }: { record: InterviewRecord }) {
   };
 
   useEffect(() => {
-    if (askedOnOpen.current || record.scorecard || unfinished) return;
+    if (askedOnOpen.current || record.scorecard || !gradable) return;
     askedOnOpen.current = true;
     void grade();
-  }, [record.scorecard, unfinished]);
+  }, [record.scorecard, gradable]);
 
   return (
     <div class="screen calm interview-report">
@@ -96,7 +98,11 @@ function Report({ record }: { record: InterviewRecord }) {
         </div>
       </header>
 
-      {unfinished ? (
+      {noPython ? (
+        <section class="report-card report-note">
+          <p>Python couldn't run the tests on this device, so this interview wasn't graded or counted. Reload the app and try again.</p>
+        </section>
+      ) : unfinished ? (
         <section class="report-card report-note">
           <h2>Not finished</h2>
           <p>This interview stopped before the tests ran, so it wasn’t graded.</p>
@@ -165,7 +171,7 @@ function ScorecardView({ scorecard }: { scorecard: Scorecard }) {
 
 function Facts({ record, facts }: { record: InterviewRecord; facts: InterviewFacts }) {
   const rows: [string, string][] = [
-    ['Tests passed', isUnfinished(record) ? 'Not run' : `${record.tests.passed}/${record.tests.total}`],
+    ['Tests passed', !isGradable(record) ? 'Not run' : `${record.tests.passed}/${record.tests.total}`],
     ['Time used', `${minSec(facts.durationSec)} of ${minSec(record.minutes * 60)}`],
     ['First code', facts.firstCodeSec === null ? 'No code written' : minSec(facts.firstCodeSec)],
     ['Longest silence', minSec(facts.longestSilenceSec)],

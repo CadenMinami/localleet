@@ -32,3 +32,14 @@ test('empty history says so', async () => {
   renderWith(<InterviewHistory />);
   expect(await screen.findByText('No interviews yet.')).toBeTruthy();
 });
+
+test("an interview Python couldn't test shows as Not graded", async () => {
+  const store = new LocalStore('history-python');
+  await store.putKv('interview:py', interviewRecord({
+    id: 'py', tests: { passed: 0, total: 0, firstFailure: "Python couldn't run the tests on this device." }, attemptId: '',
+  }));
+  renderWith(<InterviewHistory />, { store });
+  const [row] = await screen.findAllByRole('link', { name: /p1/ });
+  expect(row.textContent).toContain('Not graded');
+  expect(row.textContent).not.toContain('Not finished');
+});

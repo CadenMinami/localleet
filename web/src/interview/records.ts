@@ -70,5 +70,16 @@ export const OVERALL_WORD: Record<Overall, string> = {
   hire: 'Hire',
 };
 
-/** A record still marked with no tests is a draft saved mid-interview (a closed or reloaded tab). */
-export const isUnfinished = (record: InterviewRecord): boolean => record.tests.total === 0;
+/** Stored as the first failure when Python never loaded on the device, so no test could run. */
+export const PYTHON_UNAVAILABLE = "Python couldn't run the tests on this device.";
+
+/** Python didn't load, so the interview ended but couldn't be tested, graded or counted. */
+export const isPythonUnavailable = (record: InterviewRecord): boolean =>
+  record.tests.total === 0 && record.tests.firstFailure === PYTHON_UNAVAILABLE;
+
+/** A record still marked with no tests is a draft saved mid-interview (a closed or reloaded
+ *  tab), unless it ended because Python couldn't run. */
+export const isUnfinished = (record: InterviewRecord): boolean => record.tests.total === 0 && !isPythonUnavailable(record);
+
+/** Only an interview whose tests actually ran can be graded. */
+export const isGradable = (record: InterviewRecord): boolean => record.tests.total > 0;

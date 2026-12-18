@@ -13,6 +13,7 @@ import { reportHref } from '../app/router';
 import { useServices, type InterviewDeps } from '../app/services';
 import { InterviewEngine } from '../interview/engine';
 import { MicError } from '../interview/capture';
+import { PYTHON_UNAVAILABLE } from '../interview/records';
 import type { Attempt, InterviewRecord, InterviewTests, Problem, Settings } from '../domain/types';
 import type { RunOutcome } from '../runner/client';
 import { Editor, type EditorHandle } from './Editor';
@@ -61,6 +62,11 @@ export function testsFrom(result: RunOutcome, problem: Problem): InterviewTests 
     firstFailure: failed ? describeFailure(failed) : null,
   };
 }
+
+/** A crash that reads like Python itself failed to load, not like the user's code. */
+const LOAD_FAILURE = /Failed to fetch|pyodide|couldn't start/i;
+/** What gets stored when Python never ran: nothing was tested, so nothing counts. */
+const PYTHON_DOWN: InterviewTests = { passed: 0, total: 0, firstFailure: PYTHON_UNAVAILABLE };
 
 /** Seconds as m:ss, rounded up so a fresh 35-minute interview reads 35:00. */
 function clock(sec: number): string {
@@ -146,7 +152,8 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
   const ended = useRef(false);
   // The final test results and the stored attempt, kept so a failed save can be retried
   // without running the tests or storing the attempt twice.
-  const finalTests = useRef<{ tests: InterviewTests; passed: boolean; code: string } | null>(null);
+  /** The final run. `counted` is false when Python never ran, so no attempt is stored. */
+  const finalTests = useRef<{ tests: InterviewTests; passed: boolean; code: string; counted: boolean } | null>(null);
   const savedAttempt = useRef<Attempt | null>(null);
   // Whether the finished record (the one pointing at the attempt) is stored.
   const recordSaved = useRef(false);
@@ -245,12 +252,13 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
     if (draft) void store.putKv(`interview:${draft.id}`, draft).catch(() => {});
   }
 
-  /** On leaving: if the attempt is stored but its record isn't (a save failed), store the record. */
+  /** On leaving: if the finished record wasn't stored (a save failed), store it. That needs the
+   *  attempt it points at, unless Python never ran, in which case there is no attempt. */
   function saveFinishedOnLeave() {
     const done = finalTests.current;
     const attempt = savedAttempt.current;
-    if (!done || !attempt || recordSaved.current || savingNow.current) return;
-    const record = recordNow(done.tests, attempt.id, done.code);
+    if (!done || (done.counted && !attempt) || recordSaved.current || savingNow.current) return;
+    const record = recordNow(done.tests, attempt?.id ?? '', done.code);
     if (record) void store.putKv(`interview:${record.id}`, record).catch(() => {});
   }
 
@@ -332,14 +340,22 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
     capture.current?.stop();
     capture.current = null;
     const finalCode = codeRef.current;
-    let tests: InterviewTests;
-    try {
-      tests = testsFrom(await runner.runTests(finalCode, problem, 'all'), problem);
-    } catch (err) {
-      tests = { passed: 0, total: problem.tests?.length ?? 0, firstFailure: String(err) };
+    // Python failing to load is the device's fault, not yours, so check it loads first.
+    const pythonLoads = () => runner.warmUp().then(() => true, () => false);
+    let tests: InterviewTests = PYTHON_DOWN;
+    if (await pythonLoads()) {
+      try {
+        const outcome = await runner.runTests(finalCode, problem, 'all');
+        // A crash that looks like Python failing to load only counts as that if Python
+        // really won't load now; otherwise it's a crash in your code like any other.
+        const loadCrash = !outcome.timedOut && !!outcome.crashed && LOAD_FAILURE.test(outcome.crashed) && !(await pythonLoads());
+        tests = loadCrash ? PYTHON_DOWN : testsFrom(outcome, problem);
+      } catch (err) {
+        tests = { passed: 0, total: problem.tests?.length ?? 0, firstFailure: String(err) };
+      }
     }
     const passed = tests.total > 0 && tests.passed === tests.total && tests.firstFailure === null;
-    finalTests.current = { tests, passed, code: finalCode };
+    finalTests.current = { tests, passed, code: finalCode, counted: tests !== PYTHON_DOWN };
     await save();
   }
 
@@ -351,7 +367,7 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
     savingNow.current = true;
     setSaveError(false);
     try {
-      if (!savedAttempt.current) {
+      if (done.counted && !savedAttempt.current) {
         const attempt: Attempt = {
           id: crypto.randomUUID(), problemSlug: problem.slug, deviceId: await store.deviceId(),
           createdAt: new Date().toISOString(), localDay: today(), kind: 'solve', passed: done.passed,
@@ -360,7 +376,7 @@ function Interview({ problem, deps }: { problem: Problem; deps: InterviewDeps | 
         await store.addAttempt(attempt);
         savedAttempt.current = attempt;
       }
-      const record = recordNow(done.tests, savedAttempt.current.id, done.code);
+      const record = recordNow(done.tests, savedAttempt.current?.id ?? '', done.code);
       if (record) await store.putKv(`interview:${s.id}`, record);
       recordSaved.current = true;
     } catch {
