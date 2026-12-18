@@ -16,6 +16,7 @@
 - **Reflections after every attempt.** Rate how it felt (pre-picked from the hints you used), tick what tripped you up, and note what you missed and the key idea. Next time you open the problem, a **Last time** card shows what you wrote.
 - **Mistake notes.** Every failed Run or Submit leaves a one- or two-sentence note on what went wrong, tagged by kind of mistake. See [See which mistakes you repeat](#see-which-mistakes-you-repeat).
 - **Code you can read.** The editor's colours come from the app's palette in light and dark mode, and long lines wrap instead of running off a phone screen. The screens where you think (Solve, Hints, Reflection, Review) use a calm, flat look; the path and celebrations keep the game look.
+- **Mock interviews.** Solve a problem out loud against a clock while your Mac listens, then get a graded report that quotes what you said. See [Do a mock interview](#do-a-mock-interview).
 - **Watch your code run.** The **Visualize** tab steps through your code on one of the examples. See [Watch your code run](#watch-your-code-run).
 - **Worked examples.** Each problem shows its examples as Input and Output, the way LeetCode does.
 - **Review sheet.** Every problem you solve comes back for another go. A problem you found shaky returns in 3 days. One you found easy returns in a week, then twice as long each time after that. On a phone each problem is a card; from 768 px wide it's a table. Either way you can change the due date and the notes.
@@ -57,6 +58,39 @@ Notes sync like the rest of your work. Each one is its own record, so two device
 
 Design detail: [docs/superpowers/specs/2026-12-17-run-notes-design.md](docs/superpowers/specs/2026-12-17-run-notes-design.md) and, for the calmer Solve, Hints, Reflection and Review screens, [docs/superpowers/specs/2026-12-17-calm-solve-design.md](docs/superpowers/specs/2026-12-17-calm-solve-design.md).
 
+## Do a mock interview
+
+A real interview has no Run button and no hints: you talk, you write code, and someone listens. This mode practises that.
+
+Start one from **Mock interview** at the top of any problem, or **Random interview** on the Problems screen.
+
+- **Mic check first.** Say a sentence. The app shows what it heard, so you know the mic works before the clock starts.
+- **The clock.** 25, 35 or 45 minutes (35 by default; change it in Settings). You get a warning with five minutes left.
+- **The interviewer mostly listens.** Ask a question out loud, such as "Can the input be empty?", and it answers. If you go quiet for 90 seconds it asks what you're thinking, at most three times. It never gives hints. Its replies are read aloud by a voice on your device, which you can turn off in Settings. If speaking is awkward, type in the **Type instead** box.
+- **No Run button, by default.** You can turn it on in Settings.
+- **Follow-ups.** Press **I'm done** and it asks about time and space complexity (skipped if you already said it), one edge case, and how you'd test the code.
+- **The report.** Your code runs against every test. Then the model on your Mac grades four things from 1 to 4: problem solving, coding, communication and verification. Each grade comes with a sentence of feedback and, where it can, a quote of what you actually said. The overall result is one of No hire, Leaning no, Leaning hire or Hire. Code that fails a test can't score above Leaning hire.
+- **What was measured.** Tests passed, time used, time to first code, longest silence, share of the time you spent talking, questions asked, and whether you stated the complexity. These are counted by the app, not judged by the model.
+- **History.** **Past interviews** on the Problems screen lists every one, with its report, transcript and code. A finished interview also counts as an attempt on that problem.
+
+It needs the Mac: speech is turned into text by [Whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper) running there, on Apple silicon only. With the Mac out of reach, the screen says "Mock interviews need your Mac" and the rest of the app carries on. Your audio is sent to the Mac a sentence at a time, turned into text, and thrown away. It is never saved, and nothing leaves your own devices. The browser only allows the microphone on `localhost` or over HTTPS, so on a phone you need the Tailscale setup below.
+
+Speech needs one extra install, and the first interview downloads the Whisper model (about 1.6 GB):
+
+```sh
+.venv/bin/pip install -e '.[speech]'
+```
+
+To check the grader against three scripted interviews (strong, weak and silent), with Ollama running:
+
+```sh
+.venv/bin/python -m tools.eval_interview
+```
+
+It passes when the strong interview scores above the weak one, the weak one above the silent one, and the strong one comes out as a hire.
+
+Design detail: [docs/superpowers/specs/2026-12-17-interviewer-mode-design.md](docs/superpowers/specs/2026-12-17-interviewer-mode-design.md).
+
 ## Quickstart (on the Mac)
 
 You need Python 3.11 or later, Node 20.19 or later, and [Ollama](https://ollama.com) with a model pulled.
@@ -97,15 +131,17 @@ phone / laptop (browser app)                     Mac
 ┌───────────────────────────────┐              ┌──────────────────────────────┐
 │ problems + Python (Pyodide)    │  /api/sync   │ FastAPI server               │
 │ your attempts in IndexedDB     │◀────────────▶│ SQLite: everyone's attempts  │
-│ streak, XP, path, review sheet │  /api/hint   │ Ollama model: hints and      │
-│   computed from attempts       │─────────────▶│   run notes                  │
-│                                │ /api/run-note│                              │
+│ streak, XP, path, review sheet │  /api/hint   │ Ollama model: hints, run     │
+│   computed from attempts       │─────────────▶│   notes, interview grades    │
+│                                │ /api/run-note│ Whisper: speech to text      │
+│                                │─────────────▶│                              │
+│                                │/api/interview│                              │
 │                                │─────────────▶│                              │
 └───────────────────────────────┘              └──────────────────────────────┘
 ```
 
 - Each solve, import, or give-up is saved as an **attempt**: an append-only record. A sync sends this device's new attempts and receives everyone else's. Two devices can never overwrite each other's history.
-- Drafts, notes, run notes, and settings sync by newest edit wins.
+- Drafts, notes, run notes, interviews, and settings sync by newest edit wins.
 - Streak, XP, due dates, and path progress are computed from attempts, never stored. So every device that has the same attempts shows the same thing.
 - If the Mac can't be reached, nothing is lost. The device keeps your work and retries every 30 seconds, whenever the network returns, and whenever you reopen the app.
 
@@ -115,11 +151,11 @@ Design detail: [docs/superpowers/specs/2026-12-13-leetlocal-design.md](docs/supe
 
 | Path | What's there |
 |---|---|
-| `problems/` | `catalog.yaml` (all 150, in path order) and one YAML file per authored problem |
+| `problems/` | `catalog.yaml` (all 150, in path order) and one YAML file per problem |
 | `judge/` | The code checker. The same Python runs in your browser (Pyodide) and in the tests |
-| `server/leetlocal_server/` | FastAPI app: sync, hints, run notes, and serving the built web app |
-| `tools/` | Problem schema, bundle builder, hint-model comparison |
-| `web/src/` | The app (Preact + TypeScript): `domain/` rules, `store/` storage + sync, `runner/` Python worker, `notes/` run notes, `ui/` screens |
+| `server/leetlocal_server/` | FastAPI app: sync, hints, run notes, mock interviews (`interview/`), and serving the built web app |
+| `tools/` | Problem schema, bundle builder, and the hint and interview-grader checks |
+| `web/src/` | The app (Preact + TypeScript): `domain/` rules, `store/` storage + sync, `runner/` Python worker, `notes/` run notes, `interview/` mic capture and the interview rules, `ui/` screens |
 | `tests/` | Python tests |
 
 ## Common tasks
@@ -128,6 +164,7 @@ Design detail: [docs/superpowers/specs/2026-12-13-leetlocal-design.md](docs/supe
 
 ```sh
 make test      # pytest, then the TypeScript check and the web tests
+make check     # quicker, Python only: lint, types, tests
 ```
 
 ### Work on the app with live reload
@@ -138,9 +175,9 @@ make dev       # server on :8000 with reload, app on http://localhost:5173
 
 ### Add a problem
 
-21 of the 150 problems are written so far: Arrays & Hashing, Two Pointers, and Stack. The rest show on the path as "coming soon".
+All 150 problems are written. To add one of your own or fix one:
 
-1. Create `problems/<unit>/<slug>.yaml`. The unit and slug must match `problems/catalog.yaml`. Copy a neighbour such as `problems/two-pointers/valid-palindrome.yaml`. The fields are defined in `tools/schema.py` (`Problem`).
+1. Create or edit `problems/<unit>/<slug>.yaml`. The unit and slug must match `problems/catalog.yaml`. Copy a neighbour such as `problems/two-pointers/valid-palindrome.yaml`. The fields are defined in `tools/schema.py` (`Problem`).
 2. Give it at least 8 tests, at least 2 of them marked `example: true`. Examples are what **Run** checks; **Submit** checks them all.
 3. Run `make test`. For every problem file, the tests check that:
    - the reference `solution` passes every test;
