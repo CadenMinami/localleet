@@ -12,12 +12,18 @@ from leetlocal_server.config import Settings
 from leetlocal_server.hints import routes as hint_routes
 from leetlocal_server.hints.ollama import OllamaProvider
 from leetlocal_server.hints.provider import HintProvider
+from leetlocal_server.interview import routes as interview_routes
+from leetlocal_server.interview.stt import Transcriber, WhisperTranscriber
 from leetlocal_server.static import static_router
 from leetlocal_server.storage import Store
 
 
-def create_app(settings: Settings, hint_provider: HintProvider | None = None) -> FastAPI:
-    """hint_provider defaults to Ollama; tests pass a fake."""
+def create_app(
+    settings: Settings,
+    hint_provider: HintProvider | None = None,
+    transcriber: Transcriber | None = None,
+) -> FastAPI:
+    """hint_provider defaults to Ollama and transcriber to Whisper; tests pass fakes."""
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.store = Store(settings.db_path)
@@ -27,6 +33,7 @@ def create_app(settings: Settings, hint_provider: HintProvider | None = None) ->
     app = FastAPI(title="leetlocal", lifespan=lifespan)
     app.state.settings = settings
     app.state.hint_provider = hint_provider or OllamaProvider(settings.ollama_url, settings.hint_model)
+    app.state.transcriber = transcriber or WhisperTranscriber()
 
     @app.get("/api/health")
     def health() -> dict[str, bool]:
@@ -34,6 +41,7 @@ def create_app(settings: Settings, hint_provider: HintProvider | None = None) ->
 
     app.include_router(sync.router)
     app.include_router(hint_routes.router)
+    app.include_router(interview_routes.router)
     # Last, so it only answers paths the API didn't claim.
     app.include_router(static_router(settings.web_dist))
     return app
