@@ -3,7 +3,7 @@
 // reply we can't use) comes back as a plain word, never an exception, so the screen can say
 // what went wrong and the rest of the app keeps working.
 
-import type { InterviewFacts, InterviewLine, InterviewTests, Scorecard } from '../domain/types';
+import type { AreaScore, InterviewFacts, InterviewLine, InterviewTests, Scorecard } from '../domain/types';
 import type { FetchFn } from '../hints/hintClient';
 import { timeoutSignal } from '../notes/runNotes';
 
@@ -55,6 +55,10 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+function errorOf(body: unknown): unknown {
+  return (body as { error?: unknown } | null)?.error;
+}
+
 function textOf(body: unknown): string | null {
   const text = (body as { text?: unknown } | null)?.text;
   return typeof text === 'string' ? text : null;
@@ -98,8 +102,10 @@ export async function transcribe(
   if (!response) return 'unreachable';
   if (response.ok) return textOf(await readJson(response)) ?? 'unreachable';
   if (response.status === 503) {
-    const error = ((await readJson(response)) as { error?: unknown } | null)?.error;
-    if (error === 'speech_unavailable') return 'unavailable';
+    // Not installed, or installed but crashed on this audio: either way the Mac answered,
+    // and speech-to-text isn't working there, which is different from "can't reach the Mac".
+    const error = errorOf(await readJson(response));
+    if (error === 'speech_unavailable' || error === 'speech_failed') return 'unavailable';
   }
   // A 400 (bad audio) or 413 (too long) can't happen with audio from our own segmenter, so
   // there is nothing more useful to tell the user than "the Mac didn't take it".
@@ -124,11 +130,33 @@ export async function gradeInterview(
 ): Promise<Scorecard | 'unreachable' | 'unreadable'> {
   const response = await tryFetch(fetchFn, '/api/interview/grade', postJson(req, GRADE_TIMEOUT_MS));
   if (!response) return 'unreachable';
-  if (response.status === 502) return 'unreadable';
-  // A 404 (unknown problem) only happens if the bundle and the Mac disagree; like a 503 (model
-  // down), the user can only try again later, so it reads as "couldn't reach the Mac".
-  if (!response.ok) return 'unreachable';
-  const card = (await readJson(response)) as Scorecard | null;
-  if (!card || !Array.isArray(card.areas) || typeof card.overall !== 'string') return 'unreadable';
-  return card;
+  if (!response.ok) {
+    // Only our own server's 502 means "the model answered but made no sense". A bare 502 from
+    // something in between (a proxy page, say) is just the Mac not being reachable.
+    if (response.status === 502 && errorOf(await readJson(response)) === 'grade_unreadable') return 'unreadable';
+    // A 404 (unknown problem) only happens if the bundle and the Mac disagree; like a 503 (model
+    // down), the user can only try again later, so it reads as "couldn't reach the Mac".
+    return 'unreachable';
+  }
+  const card = await readJson(response);
+  return isScorecard(card) ? card : 'unreadable';
+}
+
+const AREAS: readonly string[] = ['problem_solving', 'coding', 'communication', 'verification'];
+const OVERALLS: readonly string[] = ['no_hire', 'leaning_no', 'leaning_hire', 'hire'];
+
+/** True when the body really has the Scorecard shape (the server already cleaned the values). */
+function isScorecard(body: unknown): body is Scorecard {
+  const card = body as Partial<Scorecard> | null;
+  if (!card || typeof card !== 'object') return false;
+  if (typeof card.overall !== 'string' || !OVERALLS.includes(card.overall)) return false;
+  if (typeof card.nextTime !== 'string' || !Array.isArray(card.areas)) return false;
+  return card.areas.every((a: unknown) => {
+    const area = a as Partial<AreaScore> | null;
+    return !!area && typeof area === 'object'
+      && typeof area.area === 'string' && AREAS.includes(area.area)
+      && (area.score === 1 || area.score === 2 || area.score === 3 || area.score === 4)
+      && typeof area.reason === 'string'
+      && (area.quote === null || typeof area.quote === 'string');
+  });
 }

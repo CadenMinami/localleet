@@ -53,29 +53,36 @@ export async function startCapture(
   const stream = await openMic();
   const stopTracks = () => stream.getTracks().forEach((t) => t.stop());
 
-  // Runs at the device's own rate; asking for 16 kHz here isn't supported everywhere.
-  const context = new AudioContext();
+  let context: AudioContext | null = null;
   let node: AudioWorkletNode;
   try {
+    // Runs at the device's own rate; asking for 16 kHz here isn't supported everywhere.
+    context = new AudioContext();
+    // Some browsers (Safari especially) start an audio context paused until told to run.
+    await context.resume();
     await context.audioWorklet.addModule('/interview-capture-worklet.js');
     node = new AudioWorkletNode(context, 'interview-capture');
   } catch {
+    // Anything failing here must still let go of the microphone.
     stopTracks();
-    void context.close();
+    void context?.close();
     throw new MicError('unsupported', 'The audio processor could not start.');
   }
+  const ctx = context;
 
   const segmenter = new Segmenter({ sampleRate: TARGET_RATE });
   const emit = (audio: Float32Array) => onSegment(audio, audio.length / TARGET_RATE);
 
-  let chunk = new Float32Array(CHUNK_SAMPLES);
+  // Blocks are always 128 samples, and CHUNK_SAMPLES is a multiple of 128, so a block never
+  // overflows the chunk: it is sent on as soon as it is exactly full.
+  const chunk = new Float32Array(CHUNK_SAMPLES);
   let filled = 0;
   // Whether the last block was muted. A chunk that mixes muted and unmuted audio is treated
   // as muted, so the interviewer's voice can't slip through at the edges.
   let chunkMuted = false;
 
   const feedChunk = () => {
-    const small = downsample(chunk.subarray(0, filled), context.sampleRate, TARGET_RATE);
+    const small = downsample(chunk.subarray(0, filled), ctx.sampleRate, TARGET_RATE);
     for (const segment of segmenter.push(small, chunkMuted)) emit(segment);
     filled = 0;
     chunkMuted = false;
@@ -84,23 +91,18 @@ export async function startCapture(
   node.port.onmessage = (event: MessageEvent<Float32Array>) => {
     const block = event.data;
     if (isMuted()) chunkMuted = true;
-    if (filled + block.length > chunk.length) {
-      const bigger = new Float32Array(filled + block.length);
-      bigger.set(chunk.subarray(0, filled));
-      chunk = bigger;
-    }
     chunk.set(block, filled);
     filled += block.length;
     if (filled >= CHUNK_SAMPLES) feedChunk();
   };
 
-  const source = context.createMediaStreamSource(stream);
+  const source = ctx.createMediaStreamSource(stream);
   // The worklet only runs while connected to the speakers, so route it through a silent gain.
-  const silent = context.createGain();
+  const silent = ctx.createGain();
   silent.gain.value = 0;
   source.connect(node);
   node.connect(silent);
-  silent.connect(context.destination);
+  silent.connect(ctx.destination);
 
   let stopped = false;
   return {
@@ -115,7 +117,7 @@ export async function startCapture(
       node.disconnect();
       silent.disconnect();
       stopTracks();
-      void context.close();
+      void ctx.close();
     },
   };
 }

@@ -35,6 +35,8 @@ export const DEFAULT_SEGMENTER_OPTIONS: SegmenterOptions = {
 const WINDOW_MS = 20;
 /** The noise floor creeps up by this much per window, so it can follow a room getting louder. */
 const FLOOR_RISE = 1.01;
+/** A floor of exactly zero (digital silence) could never rise by multiplying, so it rises from at least this. */
+const FLOOR_MIN = 1e-4;
 /** A window must be this many times louder than the noise floor to count as voiced. */
 const FLOOR_FACTOR = 3;
 
@@ -138,9 +140,11 @@ export class Segmenter {
     const threshold = Math.max(this.opts.startRms, FLOOR_FACTOR * this.noiseFloor);
     const voiced = level >= threshold;
     // The floor follows the quietest recent window, creeping up slowly between quiet spells.
-    // Real speech dips between words, which pulls it back down; a steady hum doesn't, so the
-    // floor climbs to meet it and the hum stops counting as voiced.
-    this.noiseFloor = Math.min(level, this.noiseFloor * FLOOR_RISE);
+    // Real speech dips between syllables, which pulls it back down; a steady hum doesn't, so
+    // the floor climbs to meet it and the hum stops counting as voiced.
+    // The limit: any sound that stays perfectly steady for a few seconds slowly becomes
+    // "background" too. That is what we want for hum, and speech is never that steady.
+    this.noiseFloor = Math.min(level, Math.max(this.noiseFloor, FLOOR_MIN) * FLOOR_RISE);
 
     if (!this.segment) {
       if (!voiced) {

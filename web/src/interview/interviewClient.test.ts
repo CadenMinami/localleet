@@ -63,6 +63,11 @@ describe('transcribe', () => {
     expect(await transcribe(new Float32Array(10), throwing)).toBe('unreachable');
   });
 
+  it('says unavailable when Whisper fails on the Mac', async () => {
+    const fetchFn = async () => json(503, { error: 'speech_failed' });
+    expect(await transcribe(new Float32Array(10), fetchFn)).toBe('unavailable');
+  });
+
   it('treats a 413 as unreachable', async () => {
     expect(await transcribe(new Float32Array(10), async () => json(413, { error: 'audio_too_long' }))).toBe('unreachable');
   });
@@ -97,6 +102,18 @@ describe('gradeInterview', () => {
 
   it('says unreadable on a 502', async () => {
     expect(await gradeInterview(gradeReq, async () => json(502, { error: 'grade_unreadable' }))).toBe('unreadable');
+  });
+
+  it('is unreachable on a bare 502 that did not come from our server', async () => {
+    const html = async () => new Response('<html>Bad Gateway</html>', { status: 502, headers: { 'Content-Type': 'text/html' } });
+    expect(await gradeInterview(gradeReq, html)).toBe('unreachable');
+  });
+
+  it('says unreadable when a 200 does not hold a scorecard', async () => {
+    expect(await gradeInterview(gradeReq, async () => json(200, {}))).toBe('unreadable');
+    expect(await gradeInterview(gradeReq, async () => new Response('not json', { status: 200 }))).toBe('unreadable');
+    const badArea = { ...card, areas: [{ area: 'coding', score: 'high', reason: 'x', quote: null }] };
+    expect(await gradeInterview(gradeReq, async () => json(200, badArea))).toBe('unreadable');
   });
 
   it('is unreachable on a 503, a 404 or a throw', async () => {

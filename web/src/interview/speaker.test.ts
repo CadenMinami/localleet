@@ -14,14 +14,24 @@ function voice(name: string, lang: string, localService: boolean): SpeechSynthes
   return { name, lang, localService, default: false, voiceURI: name } as SpeechSynthesisVoice;
 }
 
+/** A stand-in for speechSynthesis. `voices` can be swapped later, then announced with `voicesChanged`. */
 function fakeSynth(voices: SpeechSynthesisVoice[]) {
   const spoken: FakeUtterance[] = [];
+  const events = new EventTarget();
+  const state = { voices };
   const synth = {
-    getVoices: () => voices,
+    getVoices: vi.fn(() => state.voices),
     speak: vi.fn((u: FakeUtterance) => { spoken.push(u); }),
     cancel: vi.fn(),
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
   };
-  return { synth: synth as unknown as SpeechSynthesis, spoken, speak: synth.speak, cancel: synth.cancel };
+  return {
+    synth: synth as unknown as SpeechSynthesis, spoken, speak: synth.speak, cancel: synth.cancel,
+    getVoices: synth.getVoices,
+    setVoices(next: SpeechSynthesisVoice[]) { state.voices = next; },
+    voicesChanged() { events.dispatchEvent(new Event('voiceschanged')); },
+  };
 }
 
 beforeEach(() => { vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance); });
@@ -77,5 +87,46 @@ describe('Speaker', () => {
     await done;
     expect(fake.cancel).toHaveBeenCalled();
     expect(speaker.speaking).toBe(false);
+  });
+
+  it('stops counting as speaking after a time limit when the end event never comes', async () => {
+    vi.useFakeTimers();
+    const fake = fakeSynth([voice('Local US', 'en-US', true)]);
+    const speaker = new Speaker(fake.synth);
+    const text = 'x'.repeat(100); // limit: 1500 + 90 x 100 = 10 500 ms
+    let finished = false;
+    void speaker.say(text, true).then(() => { finished = true; });
+    await vi.advanceTimersByTimeAsync(10_400);
+    expect(speaker.speaking).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(speaker.speaking).toBe(false);
+    expect(finished).toBe(true);
+  });
+
+  it('caps the time limit at 20 s for a very long line', async () => {
+    vi.useFakeTimers();
+    const fake = fakeSynth([voice('Local US', 'en-US', true)]);
+    const speaker = new Speaker(fake.synth);
+    void speaker.say('x'.repeat(1000), true);
+    await vi.advanceTimersByTimeAsync(19_900);
+    expect(speaker.speaking).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(speaker.speaking).toBe(false);
+  });
+
+  it('loads voices when the browser announces them, before the first line', async () => {
+    // Chrome's list starts empty and fills in later, with a voiceschanged event.
+    const fake = fakeSynth([]);
+    const speaker = new Speaker(fake.synth);
+    expect(fake.getVoices).toHaveBeenCalled();
+    fake.setVoices([voice('Local US', 'en-US', true)]);
+    fake.voicesChanged();
+    // The chosen voice is remembered, so it is used even if the list is briefly empty again.
+    fake.setVoices([]);
+    const done = speaker.say('Hello.', true);
+    expect(fake.speak).toHaveBeenCalledTimes(1);
+    expect(fake.spoken[0].voice?.name).toBe('Local US');
+    fake.spoken[0].onend?.();
+    await done;
   });
 });
