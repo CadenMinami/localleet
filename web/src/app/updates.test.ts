@@ -21,3 +21,13 @@ test('a new version waits while a problem is open, then reloads on leaving it', 
   window.dispatchEvent(new HashChangeEvent('hashchange'));
   expect(reload).toHaveBeenCalledTimes(1);
 });
+
+test('a new version waits during a mock interview too', () => {
+  location.hash = '#/interview/two-sum';
+  const reload = vi.fn();
+  reloadWhenSafe(reload);
+  expect(reload).not.toHaveBeenCalled();
+  location.hash = '#/report/abc';
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  expect(reload).toHaveBeenCalledTimes(1);
+});

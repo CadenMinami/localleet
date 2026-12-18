@@ -14,12 +14,17 @@ import './styles/tokens.css';
 import './styles/app.css';
 import './styles/motion.css';
 import './styles/visualizer.css';
+import './styles/interview.css';
 import { Services, localToday } from './app/services';
 import type { Bundle } from './domain/types';
 import { createBrowserRunner } from './runner/client';
 import { LocalStore } from './store/db';
 import { SyncClient } from './store/syncClient';
 import { RunNoter } from './notes/runNotes';
+import { startCapture } from './interview/capture';
+import { gradeInterview, interviewStatus, interviewTurn, transcribe } from './interview/interviewClient';
+import { Speaker } from './interview/speaker';
+import type { InterviewDeps } from './app/services';
 import { App } from './ui/App';
 import { HintPanel } from './ui/HintPanel';
 import { Home } from './ui/Home';
@@ -43,8 +48,17 @@ async function start(): Promise<void> {
   const runNoter = new RunNoter(store);
   void sync.startAutoSync();
   void runner.warmUp().catch(() => undefined);
+  // One voice for the whole app, so a line from one interview can't overlap the next.
+  const interview: InterviewDeps = {
+    status: () => interviewStatus(),
+    transcribe: (audio) => transcribe(audio),
+    turn: (req) => interviewTurn(req),
+    grade: (req) => gradeInterview(req),
+    startCapture,
+    speaker: new Speaker(window.speechSynthesis ?? null),
+  };
   render(
-    <Services.Provider value={{ bundle, store, sync, runner, runNoter, today: () => localToday() }}>
+    <Services.Provider value={{ bundle, store, sync, runner, runNoter, interview, today: () => localToday() }}>
       <App screens={{
         path: () => <Home />,
         problems: () => <ProblemsScreen />,

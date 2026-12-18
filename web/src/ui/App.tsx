@@ -3,6 +3,7 @@
 
 import type { ComponentChildren } from 'preact';
 import { useRoute, type Route } from '../app/router';
+import { InterviewScreen } from './InterviewScreen';
 import { SolveScreen, type HintSlotProps } from './SolveScreen';
 
 const NAV: { name: Route['name']; href: string; label: string; icon: string }[] = [
@@ -23,7 +24,7 @@ export interface ScreenSlots {
 
 export function App({ screens }: { screens: ScreenSlots }) {
   const route = useRoute();
-  const current = route.name === 'solve' ? 'path' : route.name === 'import' ? 'settings' : route.name;
+  const current = navFor(route.name);
   return (
     <div class={`app route-${route.name}`}>
       <nav class="nav" aria-label="Main">
@@ -36,8 +37,28 @@ export function App({ screens }: { screens: ScreenSlots }) {
       </nav>
       <main class="main">
         {route.name === 'solve' ? <SolveScreen key={route.slug} slug={route.slug} renderHints={screens.hints} />
+          : route.name === 'interview' ? <InterviewScreen key={route.slug} slug={route.slug} />
+          : route.name === 'report' || route.name === 'interviews' ? <ComingSoon />
           : screens[route.name]()}
       </main>
+    </div>
+  );
+}
+
+/** Which nav item to light up: screens without their own item belong to one that has. */
+function navFor(name: Route['name']): Route['name'] {
+  if (name === 'solve') return 'path';
+  if (name === 'import') return 'settings';
+  if (name === 'interview' || name === 'interviews' || name === 'report') return 'problems';
+  return name;
+}
+
+/** Stands in for the interview report and history until they're built. */
+function ComingSoon() {
+  return (
+    <div class="screen empty-state">
+      <p>Report coming soon.</p>
+      <a href="#/problems">Back to problems</a>
     </div>
   );
 }

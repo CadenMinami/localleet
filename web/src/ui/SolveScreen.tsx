@@ -48,7 +48,8 @@ interface Props {
   renderHints?: (props: HintSlotProps) => preact.ComponentChildren;
 }
 
-function describeFailure(r: TestResult): string {
+/** A failed test in three short lines: what went in, what was wanted, what came out. */
+export function describeFailure(r: TestResult): string {
   return `Input: ${r.input}\nExpected: ${r.expected}\nGot: ${r.error ?? r.actual}`;
 }
 

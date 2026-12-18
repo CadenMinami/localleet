@@ -1,0 +1,225 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { InterviewScreen } from './InterviewScreen';
+import { Services, type InterviewDeps } from '../app/services';
+import { LocalStore } from '../store/db';
+import { MicError } from '../interview/capture';
+import type { TurnRequest } from '../interview/interviewClient';
+import type { RunOutcome } from '../runner/client';
+import type { Bundle, InterviewRecord, Problem, TestResult } from '../domain/types';
+
+// The real editor needs a browser layout engine; a textarea stands in for it here.
+vi.mock('./Editor', () => ({
+  Editor: (props: { value: string; onChange: (v: string) => void }) => (
+    <textarea aria-label="Code" value={props.value}
+      onInput={(e) => props.onChange((e.target as HTMLTextAreaElement).value)} />
+  ),
+}));
+
+const problem: Problem = {
+  slug: 'two-sum', title: 'Two Sum', unit: 'arrays-hashing', difficulty: 'easy', url: 'https://leetcode.com/problems/two-sum/',
+  authored: true, statement: 'Find **two** indices.', constraints: ['2 <= n'], starter: 'class Solution:\n    pass\n',
+  kind: 'function', method: 'twoSum', tests: [{ args: [[2, 7], 9], expected: [0, 1], example: true }],
+};
+const bundle: Bundle = { units: [{ slug: 'arrays-hashing', title: 'Arrays & Hashing' }], problems: [problem], judge: {} };
+
+const pass = (i: number): TestResult => ({ index: i, passed: true, input: '[2, 7], 9', expected: '[0, 1]', actual: '[0, 1]', stdout: '', error: null });
+
+interface Opts {
+  status?: Awaited<ReturnType<InterviewDeps['status']>>;
+  heard?: string[];
+  turn?: (req: TurnRequest) => string;
+  mic?: 'ok' | 'denied' | 'unsupported';
+  settings?: Record<string, unknown>;
+  outcome?: RunOutcome;
+}
+
+let n = 0;
+async function setup(opts: Opts = {}) {
+  const store = new LocalStore(`interview-${++n}`);
+  if (opts.settings) await store.putKv('settings', opts.settings);
+  const heard = [...(opts.heard ?? [])];
+  const turns: TurnRequest[] = [];
+  const runs: string[] = [];
+  const spoken: string[] = [];
+  let onSegment: ((audio: Float32Array, durationSec: number) => void) | null = null;
+  const capture = { stop: vi.fn() };
+  const speaker = { speaking: false, say: vi.fn(async (text: string) => { spoken.push(text); }), cancel: vi.fn() };
+  const interview: InterviewDeps = {
+    status: async () => opts.status ?? { speech: true, model: 'm' },
+    transcribe: async () => heard.shift() ?? '',
+    turn: async (req) => { turns.push(req); return opts.turn ? opts.turn(req) : 'unreachable'; },
+    grade: async () => 'unreachable',
+    startCapture: async (fn) => {
+      if (opts.mic === 'denied' || opts.mic === 'unsupported') throw new MicError(opts.mic, 'no');
+      onSegment = fn;
+      return capture;
+    },
+    speaker,
+  };
+  const runner = {
+    warmUp: async () => {},
+    runTests: async (_c: string, _p: Problem, which: 'examples' | 'all') => {
+      runs.push(which);
+      return opts.outcome ?? { timedOut: false as const, results: [pass(0)] };
+    },
+    trace: async () => ({ timedOut: true as const }),
+  };
+  const view = render(
+    <Services.Provider value={{ bundle, store, sync: null, runner, interview, today: () => '2026-12-17' }}>
+      <InterviewScreen slug="two-sum" />
+    </Services.Provider>,
+  );
+  /** Pretend the microphone finished a sentence. */
+  const speak = async () => {
+    await act(async () => { onSegment?.(new Float32Array(16000), 1); });
+  };
+  return { store, turns, runs, spoken, capture, speaker, speak, ...view };
+}
+
+/** Run the mic check (hearing the first queued line) and start the interview. */
+async function startInterview(s: Awaited<ReturnType<typeof setup>>) {
+  fireEvent.click(await screen.findByRole('button', { name: 'Start mic check' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Start interview' })).toBeTruthy());
+  await s.speak();
+  const start = await screen.findByRole('button', { name: 'Start interview' }) as HTMLButtonElement;
+  await waitFor(() => expect(start.disabled).toBe(false));
+  fireEvent.click(start);
+  await screen.findByRole('timer');
+}
+
+afterEach(() => { location.hash = ''; });
+
+test('says how to start the Mac when it cannot be reached', async () => {
+  await setup({ status: 'unreachable' });
+  expect(await screen.findByText('Mock interviews need your Mac. Start it with make serve, then try again.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Back' })).toBeTruthy();
+});
+
+test('says how to install speech when the Mac has none', async () => {
+  await setup({ status: { speech: false, model: 'm' } });
+  expect(await screen.findByText(/Speech isn't set up on the Mac\./)).toBeTruthy();
+  expect(screen.getByText(".venv/bin/pip install -e '.[speech]'")).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+});
+
+test('the mic check enables Start only after a sentence is heard', async () => {
+  const s = await setup({ heard: ['testing one two'] });
+  expect(await screen.findByText('Two Sum')).toBeTruthy();
+  expect(screen.getByText(/35 minutes/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Start mic check' }));
+  const start = await screen.findByRole('button', { name: 'Start interview' }) as HTMLButtonElement;
+  expect(start.disabled).toBe(true);
+  await s.speak();
+  expect(await screen.findByText('I heard: testing one two')).toBeTruthy();
+  expect(start.disabled).toBe(false);
+});
+
+test('a blocked microphone says how to allow it', async () => {
+  await setup({ mic: 'denied' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Start mic check' }));
+  expect(await screen.findByText('The browser blocked the microphone. Allow it for this site and try again.')).toBeTruthy();
+});
+
+test('a spoken question gets the interviewer answer in Talk', async () => {
+  const s = await setup({ heard: ['hello', 'Can I assume the input has an answer?'], turn: () => 'Yes, exactly one answer.' });
+  await startInterview(s);
+  await s.speak();
+  fireEvent.click(screen.getByRole('tab', { name: 'Talk' }));
+  expect(await screen.findByText('Yes, exactly one answer.')).toBeTruthy();
+  expect(screen.getByText('Can I assume the input has an answer?')).toBeTruthy();
+  expect(s.turns[0]).toMatchObject({ mode: 'answer', title: 'Two Sum', question: 'Can I assume the input has an answer?', constraints: ['2 <= n'] });
+  expect(s.spoken).toContain('Yes, exactly one answer.');
+});
+
+test('typing instead adds a line to the transcript', async () => {
+  const s = await setup({ heard: ['hello'] });
+  await startInterview(s);
+  fireEvent.click(screen.getByRole('tab', { name: 'Talk' }));
+  fireEvent.input(screen.getByLabelText('Type instead'), { target: { value: 'I will use a hash map' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(await screen.findByText('I will use a hash map')).toBeTruthy();
+  expect((screen.getByLabelText('Type instead') as HTMLInputElement).value).toBe('');
+});
+
+test('finishing runs every test, saves the attempt and record, and opens the report', async () => {
+  const s = await setup({ heard: ['hello'], turn: (req) => (req.mode === 'edge_case' ? 'What if both numbers are equal?' : 'ok') });
+  await startInterview(s);
+  fireEvent.click(screen.getByRole('button', { name: "I'm done" }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Talk' }));
+  expect(await screen.findByText("What's the time and space complexity of your solution?")).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
+  expect(await screen.findByText('What if both numbers are equal?')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
+  expect(await screen.findByText('How would you test this?')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
+
+  await waitFor(() => expect(location.hash).toMatch(/^#\/report\//));
+  const id = location.hash.slice('#/report/'.length);
+  const [attempt] = await s.store.allAttempts();
+  expect(attempt).toMatchObject({ problemSlug: 'two-sum', kind: 'solve', passed: true, rating: 'easy', maxHintLevel: 0, localDay: '2026-12-17' });
+  const record = await s.store.getKv<InterviewRecord>(`interview:${id}`);
+  expect(record).toMatchObject({ id, slug: 'two-sum', minutes: 35, scorecard: null, attemptId: attempt.id, tests: { passed: 1, total: 1, firstFailure: null } });
+  expect(record?.transcript.at(-1)?.text).toBe("Thanks, that's everything I wanted to ask.");
+  expect(s.runs).toEqual(['all']);
+  expect(s.capture.stop).toHaveBeenCalled();
+});
+
+test('a timed-out final run counts as nothing passed', async () => {
+  const s = await setup({ heard: ['hello'], outcome: { timedOut: true } });
+  await startInterview(s);
+  fireEvent.click(screen.getByRole('button', { name: "I'm done" }));
+  for (let i = 0; i < 3; i++) fireEvent.click(await screen.findByRole('button', { name: 'Next question' }));
+  await waitFor(() => expect(location.hash).toMatch(/^#\/report\//));
+  const record = await s.store.getKv<InterviewRecord>(`interview:${location.hash.slice('#/report/'.length)}`);
+  expect(record?.tests).toMatchObject({ passed: 0, firstFailure: expect.stringMatching(/time limit/i) });
+  expect((await s.store.allAttempts())[0]).toMatchObject({ passed: false, rating: 'failed' });
+});
+
+test('the Run button only shows when the setting is on', async () => {
+  const off = await setup({ heard: ['hello'] });
+  await startInterview(off);
+  expect(screen.queryByRole('button', { name: 'Run examples' })).toBeNull();
+  off.unmount();
+
+  const on = await setup({ heard: ['hello'], settings: { interviewRun: true } });
+  await startInterview(on);
+  fireEvent.click(await screen.findByRole('button', { name: 'Run examples' }));
+  expect(await screen.findByText('1 of 1 examples passed')).toBeTruthy();
+  expect(on.runs).toEqual(['examples']);
+});
+
+test('the back link asks before ending, and leaving stops the mic and voice', async () => {
+  const s = await setup({ heard: ['hello'] });
+  await startInterview(s);
+  fireEvent.click(screen.getByRole('link', { name: 'End interview' }));
+  expect(screen.getByText("End this interview? It won't be graded.")).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Keep going' }));
+  expect(screen.queryByText("End this interview? It won't be graded.")).toBeNull();
+  s.unmount();
+  // Preact runs an unmounted screen's cleanups just after the next paint.
+  await waitFor(() => expect(s.capture.stop).toHaveBeenCalled());
+  expect(s.speaker.cancel).toHaveBeenCalled();
+  // Leaving early keeps the interview as a draft for the history.
+  await waitFor(async () => expect((await s.store.allKv()).some((r) => r.key.startsWith('interview:'))).toBe(true));
+});
+
+test('closing the tab saves a draft record', async () => {
+  const s = await setup({ heard: ['hello'] });
+  await startInterview(s);
+  window.dispatchEvent(new Event('pagehide'));
+  await waitFor(async () => {
+    const keys = (await s.store.allKv()).map((r) => r.key).filter((k) => k.startsWith('interview:'));
+    expect(keys).toHaveLength(1);
+  });
+  const draft = (await s.store.allKv()).find((r) => r.key.startsWith('interview:'))?.value as InterviewRecord;
+  expect(draft).toMatchObject({ slug: 'two-sum', scorecard: null, attemptId: '', tests: { passed: 0, total: 0, firstFailure: null } });
+});
+
+test('a lost Mac mid-interview says so and keeps going', async () => {
+  const s = await setup({ heard: ['hello', 'unreachable'] });
+  await startInterview(s);
+  await s.speak();
+  expect(await screen.findByText("Lost the Mac; your speech isn't being heard.")).toBeTruthy();
+  expect(screen.getByRole('timer')).toBeTruthy();
+});

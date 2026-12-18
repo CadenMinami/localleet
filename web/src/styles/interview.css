@@ -1,0 +1,131 @@
+/* ---------- mock interview ----------
+   Built on the calm solve layout (.screen.solve.calm, .pane, .action-bar). This file
+   only adds what an interview has that solving doesn't: the clock, the mic dot, the
+   Talk pane, and the mic check card. */
+
+/* On a phone the interview takes the whole screen, like solving does. */
+@media (max-width: 767px) {
+  .route-interview .nav { display: none; }
+  .route-interview .main { padding-bottom: 0; }
+}
+
+/* The status check, the "needs your Mac" messages, and the mic check. */
+.interview-gate { display: grid; gap: var(--space-4); align-content: start; max-width: 36rem; }
+.interview-gate .back { justify-self: start; }
+.gate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.gate-actions a { min-height: var(--tap); display: inline-flex; align-items: center; }
+.interview-gate code { overflow-wrap: anywhere; }
+
+.mic-check {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-5);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.mic-check h1 { margin: 0; }
+.mic-check p { margin: 0; }
+.mic-check-kicker { font-size: var(--text-sm); font-weight: 600; }
+.mic-heard {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-small);
+  background: var(--green-wash);
+  font-weight: 600;
+}
+
+/* Header: the clock and the mic dot sit after the title. */
+.interview-clock {
+  flex: none;
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+/* Orange, not red: red is only for failing tests. */
+.interview-clock.is-low { color: var(--orange-text); font-weight: 700; }
+
+.mic-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.mic-dot.is-muted { background: var(--line-ink); }
+.mic-dot.is-sending { background: var(--blue); animation: mic-sending 1s ease-in-out infinite alternate; }
+@keyframes mic-sending { from { opacity: 1; } to { opacity: 0.35; } }
+
+.interview-lost {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--cream-wash);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* A small dot on the Talk tab when the interviewer said something you haven't seen. */
+.unread-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: var(--space-1);
+  border-radius: 50%;
+  background: var(--blue);
+  vertical-align: middle;
+}
+
+/* Talk: the transcript scrolls, the "type instead" row stays at the bottom. */
+.pane-talk.is-active { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.transcript {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.line { display: grid; gap: 2px; max-width: 60ch; }
+.line p { margin: 0; }
+.line-who { font-size: var(--text-sm); font-weight: 600; color: var(--muted); }
+/* The interviewer's lines sit on a soft blue card so they stand apart from yours. */
+.line-interviewer {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius-small);
+  background: var(--blue-wash);
+}
+.line-interviewer .line-who { color: var(--blue-text); }
+
+.type-instead {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 2px solid var(--line);
+  background: var(--surface);
+}
+.type-instead input { flex: 1; min-width: 0; }
+
+.run-summary { font-size: var(--text-sm); font-weight: 600; }
+
+/* Wide screens show everything at once: Problem over Talk on the left, Code on the
+   right, so the tabs aren't needed. */
+@media (min-width: 900px) {
+  .interview .solve-tabs { display: none; }
+  .interview .solve-body {
+    display: grid;
+    grid-template-columns: minmax(20rem, 1fr) minmax(24rem, 1.25fr);
+    grid-template-rows: 1fr 1fr;
+  }
+  .interview .pane.pane-problem { display: block; grid-column: 1; grid-row: 1; border-right: 2px solid var(--line); border-bottom: 2px solid var(--line); }
+  .interview .pane.pane-talk { display: flex; flex-direction: column; padding: 0; overflow: hidden; grid-column: 1; grid-row: 2; border-right: 2px solid var(--line); }
+  .interview .pane.pane-code { display: flex; flex-direction: column; padding: 0; overflow: hidden; grid-column: 2; grid-row: 1 / span 2; border-bottom: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-dot.is-sending { animation: none; }
+}
