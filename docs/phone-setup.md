@@ -18,4 +18,42 @@ The phone reaches the Mac through [Tailscale](https://tailscale.com), a private 
 
 When you build a new version on the Mac, open devices pick it up automatically the next time they open the app.
 
+## Keep the server running
+
+The phone can only sync, get hints, or check your streak while the server is running on the Mac. To run it in the background from now on, with no terminal window:
+
+```sh
+make install-service
+```
+
+It starts at login and restarts if it stops. `make uninstall-service` turns it off. A sleeping Mac still can't answer, so keep it plugged in if you want the phone to reach it.
+
+## Get a daily reminder
+
+A web app on an iPhone can't schedule its own notifications. So the phone's Shortcuts app does the timing, and asks the Mac one question: is today's practice done?
+
+The Mac answers at `/api/reminder` with one line of text. It is `done` when today's goal is met. Otherwise it is a sentence such as `5-day streak. One problem today keeps it going.` Try it on the Mac:
+
+```sh
+curl http://localhost:8000/api/reminder
+```
+
+Set up the automation on the phone:
+
+1. Open **Shortcuts**, go to the **Automation** tab, and tap **+**.
+2. Choose **Time of Day**. Set the time (for example 6:00 PM) and **Daily**. Choose **Run Immediately**, then **Next**.
+3. Tap **New Blank Automation**.
+4. Add the action **Get Contents of URL**. Set the URL to your Tailscale address followed by `/api/reminder`, such as `https://your-mac.your-tailnet.ts.net/api/reminder`.
+5. Add the action **If**. Set it to: **Contents of URL** · **is not** · `done`.
+6. Inside the If, add **Show Notification**. Tap its text and pick the **Contents of URL** variable. Set the title to `leetlocal`.
+7. Tap **Done**.
+
+To test it, open the automation and tap the play button. Before you solve a problem you get the notification. After you solve one and the phone has synced, you get nothing.
+
+Things to know:
+
+- Tailscale must be connected on the phone when the automation runs.
+- If the Mac is asleep or out of reach, the request fails. Shortcuts then shows its own "couldn't connect" message in place of the reminder.
+- The Mac decides what "today" is, by its own clock.
+
 [Back to the README](../README.md)

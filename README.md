@@ -40,6 +40,7 @@ Good to know:
 
 - Without Ollama the app still runs. Only hints, the smarter mistake notes, and mock interviews need the model.
 - `make serve` runs under `caffeinate -s`, which keeps the Mac awake while it's plugged in, so a phone can sync and get hints. Stop it with Ctrl-C.
+- To keep the server running without a terminal, run `make install-service`.
 - To use it on a phone, follow [Use it on your phone](docs/phone-setup.md).
 
 ## Features
@@ -54,6 +55,8 @@ Good to know:
 | Mock interviews | Solve out loud against a clock while your Mac listens, then get a graded report that quotes what you said. | [docs/mock-interview.md](docs/mock-interview.md) |
 | Reflections | After each attempt, rate how it felt and note what you missed. A **Last time** card shows it when you come back. | |
 | Review sheet | Solved problems come back for another go: in 3 days if shaky, in a week if easy, then twice as long each time. | |
+| Streak calendar | Tap the streak to see the month: days you met your goal, days a freeze saved, and your longest streak. | |
+| Daily reminder | Your phone asks the Mac at a set time whether you've practised, and nudges you if not. | [docs/phone-setup.md](docs/phone-setup.md#get-a-daily-reminder) |
 | Sync | Progress syncs through your Mac whenever a device can reach it. Nothing is lost while it can't. | [How it works](#how-it-works) |
 
 ## How it works
@@ -68,6 +71,8 @@ phone / laptop (browser app)                     Mac
 │                                │ /api/run-note│ Whisper: speech to text      │
 │                                │─────────────▶│                              │
 │                                │/api/interview│                              │
+│                                │─────────────▶│                              │
+│ phone's daily automation       │/api/reminder │                              │
 │                                │─────────────▶│                              │
 └───────────────────────────────┘              └──────────────────────────────┘
 ```
@@ -88,6 +93,7 @@ Design detail: [docs/superpowers/specs/2026-12-13-leetlocal-design.md](docs/supe
 | `server/leetlocal_server/` | FastAPI app: sync, hints, run notes, mock interviews (`interview/`), and serving the built web app |
 | `tools/` | Problem schema, bundle builder, and the hint and interview-grader checks |
 | `web/src/` | The app (Preact + TypeScript): `domain/` rules, `store/` storage + sync, `runner/` Python worker, `notes/` run notes, `interview/` mic capture and the interview rules, `ui/` screens |
+| `scripts/` | `service.sh`, which runs the server in the background at login |
 | `tests/` | Python tests |
 | `docs/` | Feature guides, screenshots, and the design write-ups |
 
