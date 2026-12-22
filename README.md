@@ -93,7 +93,7 @@ Design detail: [docs/superpowers/specs/2026-12-17-interviewer-mode-design.md](do
 
 ## Quickstart (on the Mac)
 
-You need Python 3.11 or later, Node 20.19 or later, and [Ollama](https://ollama.com) with a model pulled.
+You need Python 3.12 or later, Node 20.19 or later, and [Ollama](https://ollama.com) with a model pulled.
 
 ```sh
 make setup                 # Python venv + web dependencies (also copies Pyodide into web/public)
