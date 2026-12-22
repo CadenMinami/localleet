@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/CadenMinami/localleet/actions/workflows/ci.yml/badge.svg)](https://github.com/CadenMinami/localleet/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
+> Basically felt really undisciplined with my keeping a streak leetcoding, but found i was able to keep a duolingo streak so tried to create a duolingo inspired local leetcode to help keep me accountable and easy to use on phone. 
 > Practise the NeetCode 150 in Python on your phone or laptop, offline, with hints from a model running on your Mac.
 
 <p>
