@@ -1,13 +1,14 @@
-"""Builds the server: sync, hints, and (once built) the web app itself.
+"""Builds the server: sync, hints, the phone reminder, and (once built) the web app itself.
 
 Run on the Mac with `make serve`.
 """
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import date
 
 from fastapi import FastAPI
 
-from leetlocal_server import sync
+from leetlocal_server import reminder, sync
 from leetlocal_server.config import Settings
 from leetlocal_server.hints import routes as hint_routes
 from leetlocal_server.hints.ollama import OllamaProvider
@@ -32,6 +33,8 @@ def create_app(
 
     app = FastAPI(title="leetlocal", lifespan=lifespan)
     app.state.settings = settings
+    # The Mac's own calendar day. A function, so tests can pin it to a known date.
+    app.state.today = date.today
     app.state.hint_provider = hint_provider or OllamaProvider(settings.ollama_url, settings.hint_model)
     app.state.transcriber = transcriber or WhisperTranscriber()
 
@@ -42,6 +45,7 @@ def create_app(
     app.include_router(sync.router)
     app.include_router(hint_routes.router)
     app.include_router(interview_routes.router)
+    app.include_router(reminder.router)
     # Last, so it only answers paths the API didn't claim.
     app.include_router(static_router(settings.web_dist))
     return app

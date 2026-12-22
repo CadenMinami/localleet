@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { addDays } from './schedule';
 import { streakState } from './streak';
 import { solve } from '../test/factories';
@@ -44,4 +46,15 @@ test('failed or import attempts do not count toward the goal; the goal can be hi
 
 test('no attempts at all', () => {
   expect(streakState([], 1, '2026-12-01')).toEqual({ current: 0, freezes: 0, metToday: false, days: {} });
+});
+
+// The Mac server has its own copy of these rules, in Python, so it can word the
+// phone reminder. Both copies must agree on this shared list of examples.
+interface SharedCase { name: string; solvedDays: string[]; dailyGoal: number; today: string; expect: object }
+// The web tests always run from the web/ folder, so the path starts there.
+const sharedCases: SharedCase[] = JSON.parse(
+  readFileSync(resolve(process.cwd(), '../tests/fixtures/streak_cases.json'), 'utf8'));
+
+test.each(sharedCases)('shared with the server: $name', ({ solvedDays, dailyGoal, today, expect: expected }) => {
+  expect(streakState(solvedOn(solvedDays), dailyGoal, today)).toMatchObject(expected);
 });

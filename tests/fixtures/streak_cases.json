@@ -1,0 +1,163 @@
+[
+ {
+  "name": "no attempts",
+  "solvedDays": [],
+  "dailyGoal": 1,
+  "today": "2026-12-03",
+  "expect": {
+   "current": 0,
+   "freezes": 0,
+   "metToday": false
+  }
+ },
+ {
+  "name": "today not yet met keeps the streak",
+  "solvedDays": [
+   "2026-12-01",
+   "2026-12-02"
+  ],
+  "dailyGoal": 1,
+  "today": "2026-12-03",
+  "expect": {
+   "current": 2,
+   "freezes": 0,
+   "metToday": false
+  }
+ },
+ {
+  "name": "a missed day with no freeze resets",
+  "solvedDays": [
+   "2026-12-01",
+   "2026-12-03"
+  ],
+  "dailyGoal": 1,
+  "today": "2026-12-03",
+  "expect": {
+   "current": 1,
+   "freezes": 0,
+   "metToday": true
+  }
+ },
+ {
+  "name": "seven days earn a freeze",
+  "solvedDays": [
+   "2026-12-01",
+   "2026-12-02",
+   "2026-12-03",
+   "2026-12-04",
+   "2026-12-05",
+   "2026-12-06",
+   "2026-12-07"
+  ],
+  "dailyGoal": 1,
+  "today": "2026-12-07",
+  "expect": {
+   "current": 7,
+   "freezes": 1,
+   "metToday": true
+  }
+ },
+ {
+  "name": "a freeze covers one missed day",
+  "solvedDays": [
+   "2026-12-01",
+   "2026-12-02",
+   "2026-12-03",
+   "2026-12-04",
+   "2026-12-05",
+   "2026-12-06",
+   "2026-12-07",
+   "2026-12-09"
+  ],
+  "dailyGoal": 1,
+  "today": "2026-12-09",
+  "expect": {
+   "current": 8,
+   "freezes": 0,
+   "metToday": true
+  }
+ },
+ {
+  "name": "a second miss resets",
+  "solvedDays": [
+   "2026-12-01",
+   "2026-12-02",
+   "2026-12-03",
+   "2026-12-04",
+   "2026-12-05",
+   "2026-12-06",
+   "2026-12-07"
+  ],
+  "dailyGoal": 1,
+  "today": "2026-12-10",
+  "expect": {
+   "current": 0,
+   "freezes": 0,
+   "metToday": false
+  }
+ },
+ {
+  "name": "freezes cap at two",
+  "solvedDays": [
+   "2026-12-01",
+   "2026-12-02",
+   "2026-12-03",
+   "2026-12-04",
+   "2026-12-05",
+   "2026-12-06",
+   "2026-12-07",
+   "2026-12-08",
+   "2026-12-09",
+   "2026-12-10",
+   "2026-12-11",
+   "2026-12-12",
+   "2026-12-13",
+   "2026-12-14",
+   "2026-12-15",
+   "2026-12-16",
+   "2026-12-17",
+   "2026-12-18",
+   "2026-12-19",
+   "2026-12-20",
+   "2026-12-21"
+  ],
+  "dailyGoal": 1,
+  "today": "2026-12-21",
+  "expect": {
+   "current": 21,
+   "freezes": 2,
+   "metToday": true
+  }
+ },
+ {
+  "name": "a goal of two needs two solves in a day",
+  "solvedDays": [
+   "2026-12-01",
+   "2026-12-01",
+   "2026-12-02"
+  ],
+  "dailyGoal": 2,
+  "today": "2026-12-02",
+  "expect": {
+   "current": 1,
+   "freezes": 0,
+   "metToday": false
+  }
+ },
+ {
+  "name": "a streak crosses the end of a month",
+  "solvedDays": [
+   "2026-11-29",
+   "2026-11-30",
+   "2026-12-01",
+   "2026-12-02"
+  ],
+  "dailyGoal": 1,
+  "today": "2026-12-02",
+  "expect": {
+   "current": 4,
+   "freezes": 0,
+   "metToday": true
+  }
+ }
+]
