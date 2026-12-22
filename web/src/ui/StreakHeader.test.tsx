@@ -13,13 +13,15 @@ function progressFixture(): Progress {
     attempts: [],
     settings: { ...DEFAULT_SETTINGS, dailyGoal: 1 },
     path: { units: [], dueToday: [], nextSlug: null, currentUnitSlug: null },
-    streak: { current: 12, freezes: 0, metToday: true, days: { '2026-12-14': 'met' } },
+    streak: { current: 12, freezes: 0, metToday: true, days: { '2026-12-10': 'met', '2026-12-12': 'frozen', '2026-12-14': 'met' } },
     solvedToday: 1,
     totalXp: 340,
     level: levelFor(340),
     duck: { stage: 'duck', mood: 'happy' },
   };
 }
+
+beforeEach(() => localStorage.clear());
 
 function renderHeader() {
   const runner = { warmUp: async () => {}, runTests: async () => ({ timedOut: true as const }), trace: async () => ({ timedOut: true as const }) };
@@ -36,7 +38,31 @@ test('the header shows the duck, the streak, and a met goal; the streak opens th
   expect(screen.getByText('12')).toBeTruthy();
   expect(container.querySelector('.goal')!.classList.contains('is-met')).toBe(true);
 
-  expect(screen.queryByLabelText('Last 12 weeks')).toBeNull();
+  expect(screen.queryByLabelText('Streak calendar')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /12 day streak/ }));
-  expect(screen.getByLabelText('Last 12 weeks')).toBeTruthy();
+  expect(screen.getByLabelText('Streak calendar')).toBeTruthy();
+});
+
+test('the calendar shows this month, marks the days, and steps back no further than the first practised month', () => {
+  renderHeader();
+  fireEvent.click(screen.getByRole('button', { name: /12 day streak/ }));
+  expect(screen.getByRole('heading', { name: 'December 2026' })).toBeTruthy();
+  expect(screen.getByRole('img', { name: 'Monday, December 14: goal met' })).toBeTruthy();
+  expect(screen.getByRole('img', { name: 'Saturday, December 12: freeze used' })).toBeTruthy();
+  expect(screen.getByRole('img', { name: 'Sunday, December 13: missed' })).toBeTruthy();
+  // Days before the first practised day, and days still to come, are not called missed.
+  expect(screen.getByRole('img', { name: 'Wednesday, December 9' })).toBeTruthy();
+  expect(screen.getByRole('img', { name: 'Tuesday, December 15' })).toBeTruthy();
+  expect(screen.getByText('12 days')).toBeTruthy();
+  // The only marked day is in December, so there is nothing earlier or later to show.
+  expect((screen.getByRole('button', { name: 'Previous month' }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole('button', { name: 'Next month' }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test('the calendar stays open the next time the header is shown', () => {
+  const first = renderHeader();
+  fireEvent.click(screen.getByRole('button', { name: /12 day streak/ }));
+  first.unmount();
+  renderHeader();
+  expect(screen.getByLabelText('Streak calendar')).toBeTruthy();
 });
